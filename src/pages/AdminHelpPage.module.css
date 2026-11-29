@@ -5,56 +5,27 @@
   padding-block-end: var(--space-10);
 }
 
-.head {
-  display: grid;
-  gap: var(--space-2);
-  padding-block-start: var(--space-4);
-}
-
-.crumbs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-sm);
-}
-
-.crumbRoot {
-  color: var(--color-text-muted);
-  text-decoration: none;
-}
-
-.crumbRoot:hover {
-  color: var(--color-text-body);
-  text-decoration: underline;
-}
-
-.crumbSep {
-  color: var(--color-text-muted);
-}
-
-.crumbHere {
-  color: var(--color-primary);
-  font-weight: var(--font-weight-medium);
-}
-
-.title {
-  margin: 0;
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: -0.02em;
-  color: var(--color-text-strong);
-}
-
-.subtitle {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
 .contacts {
   display: grid;
   gap: var(--space-4);
+  grid-column: 1 / -1;
+}
+
+/* Wide screens: questions take the main column, the "still need help" card sits beside them. */
+@media (min-width: 1024px) {
+  .page {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.helpArt {
+  display: block;
+  width: 100%;
+  max-width: 14rem;
+  margin: 0 auto var(--space-3);
+  color: var(--color-primary);
+  line-height: 0;
 }
 
 /* The contact heading exists for heading navigation only. */
@@ -83,12 +54,18 @@
   gap: var(--space-2);
   padding: var(--space-4);
   border: 1px solid var(--color-border-subtle);
+  border-top: 3px solid var(--color-primary);
   border-radius: var(--radius-lg);
   background: var(--color-surface-card);
   box-shadow: var(--shadow-sm);
+  transition:
+    transform var(--motion-duration-fast) ease,
+    box-shadow var(--motion-duration-fast) ease;
 }
 
 .contact:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
   border-color: var(--color-border-default);
   background: var(--color-surface-sunken);
 }
@@ -152,8 +129,8 @@
   height: 36px;
   flex: none;
   border-radius: var(--radius-md);
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
+  background: var(--color-primary);
+  color: #fff;
 }
 
 .contactText {
@@ -197,6 +174,13 @@
 
 .faqItem {
   border-top: 1px solid var(--color-border-subtle);
+  border-left: 3px solid transparent;
+  padding-left: var(--space-3);
+}
+
+.faqItem[open] {
+  border-left-color: var(--color-primary);
+  background: linear-gradient(90deg, var(--color-primary-soft), transparent 40%);
 }
 
 .faqItem:first-child {

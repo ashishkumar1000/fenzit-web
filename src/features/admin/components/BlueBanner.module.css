@@ -1,0 +1,107 @@
+.frame {
+  /* Jira-style look for the staff pages: tokens re-pointed locally, app theme untouched. */
+  --color-primary: #0c66e4;
+  --color-primary-hover: #0055cc;
+  --color-primary-active: #09326c;
+  --color-primary-soft: #e9f2ff;
+  --color-text-strong: #172b4d;
+  --color-text-body: #44546f;
+  --color-text-muted: #626f86;
+  --color-border-subtle: #cce0ff;
+  --color-border-default: #b3b9c4;
+  --color-surface-sunken: #e9f2ff;
+  --color-ring-focus: #388bff;
+  /* Hooks read by SectionCard, Table and the idle cards; unset elsewhere, so other pages keep their look. */
+  --card-accent: #0c66e4;
+  --tile-bg: #0c66e4;
+  --tile-fg: #fff;
+  --head-bg: #e9f2ff;
+  --empty-art: block;
+  --row-hover: #e9f2ff;
+  --row-zebra: #f7faff;
+  --table-edge: #cce0ff;
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.banner {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-5) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, #0c66e4, #09326c);
+  box-shadow: var(--shadow-sm);
+}
+
+.banner > :not(.art) {
+  position: relative;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: #cce0ff;
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: #cce0ff;
+}
+
+.crumbRoot {
+  color: #cce0ff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.crumbRoot:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  color: #fff;
+}
+
+.subtitle {
+  margin: 0;
+  max-width: 52ch;
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-relaxed);
+  color: #dee9fc;
+}
+
+.art {
+  position: absolute;
+  right: var(--space-4);
+  bottom: 0;
+  width: 14rem;
+  color: rgb(255 255 255 / 0.4);
+  pointer-events: none;
+  line-height: 0;
+}
+
+@media (min-width: 768px) {
+  .banner {
+    padding: var(--space-6);
+  }
+
+  .title {
+    font-size: var(--font-size-3xl);
+  }
+
+  .art {
+    right: var(--space-6);
+    width: 20rem;
+  }
+}

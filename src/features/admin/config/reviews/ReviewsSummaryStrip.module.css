@@ -1,0 +1,139 @@
+.strip {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+}
+
+.headline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.avg {
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-extra);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1;
+  color: var(--color-text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.avgSide {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.caption {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.numbers {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.number {
+  flex: 1;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+}
+
+.numberHot {
+  composes: number;
+  box-shadow: inset 3px 0 0 var(--color-warning);
+}
+
+.numLabel {
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.numValue {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.bars {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr 2.5rem;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.barLabel {
+  font-variant-numeric: tabular-nums;
+}
+
+.barTrack {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  overflow: hidden;
+}
+
+.barFill {
+  display: block;
+  width: var(--w);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--palette-amber-400);
+}
+
+.barCount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-strong);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .strip {
+    grid-template-columns: auto auto 1fr;
+    align-items: center;
+    gap: var(--space-6);
+    padding: var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .barFill {
+    animation: bar-grow 0.9s var(--motion-ease-out) backwards;
+    animation-delay: calc(0.2s + var(--d));
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    width: 0;
+  }
+}

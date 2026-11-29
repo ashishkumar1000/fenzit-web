@@ -1,0 +1,14 @@
+.row {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.on {
+  --icon-accent: var(--palette-amber-500);
+  --icon-accent-soft: var(--palette-amber-300);
+}
+
+.off {
+  --icon-accent: var(--color-border-strong);
+  --icon-accent-soft: transparent;
+}

@@ -1,0 +1,115 @@
+.tile {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  --tone: var(--color-success);
+}
+
+.tileBad {
+  composes: tile;
+  --tone: var(--color-danger);
+  border-color: var(--color-status-cancelled-border);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.label {
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.badge {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  background: var(--color-status-done-bg);
+  color: var(--color-status-done-fg);
+}
+
+.badgeBad {
+  composes: badge;
+  background: var(--color-status-cancelled-bg);
+  color: var(--color-status-cancelled-fg);
+}
+
+.badgeNone {
+  composes: badge;
+  background: var(--color-status-neutral-bg);
+  color: var(--color-status-neutral-fg);
+}
+
+.dial {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+
+.svg {
+  width: 100%;
+  max-width: 11rem;
+  overflow: visible;
+}
+
+.rail,
+.arc {
+  fill: none;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.rail {
+  stroke: var(--color-surface-sunken);
+}
+
+.arc {
+  stroke: var(--tone);
+  stroke-dasharray: var(--dash) 200;
+}
+
+.marker {
+  stroke: var(--color-danger);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 2 3;
+}
+
+.value {
+  position: absolute;
+  bottom: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .arc {
+    animation: gauge-sweep 1.2s var(--motion-ease-out) 0.3s backwards;
+  }
+}
+
+@keyframes gauge-sweep {
+  from {
+    stroke-dasharray: 0 200;
+  }
+}

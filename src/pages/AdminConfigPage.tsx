@@ -1,132 +1,134 @@
-// eslint-disable-next-line no-restricted-imports -- the effect announces the save outcome through the toast layer once; no server reads here
+// eslint-disable-next-line no-restricted-imports -- the effect announces action outcomes through the toast layer once; no server reads here
 import { useEffect, useRef } from "react";
-import { useActionData, useLoaderData, useNavigation, useRevalidator } from "react-router";
+import {
+  useActionData,
+  useLoaderData,
+  useNavigation,
+  useRevalidator,
+  useLocation,
+} from "react-router";
 import { Button } from "../components/ui/Button";
 import { pushToast } from "../components/ui/toastStore";
-import type {
-  adminConfigAction,
-  adminConfigLoader,
-  ConfigActionData,
-} from "../features/admin/config/configLoaders";
 import { ConfigForm } from "../features/admin/config/ConfigForm";
+import { ConfigTabs } from "../features/admin/config/ConfigTabs";
+import { ConfigSkeleton } from "../features/admin/config/ConfigSkeleton";
+import type {
+  AdminConfigActionData,
+  adminConfigLoader,
+  ConfigTab,
+} from "../features/admin/config/configLoaders";
+import { tabFromUrl } from "../features/admin/config/configLoaders";
+import { PlayTab } from "../features/admin/config/play/PlayTab";
+import { ReviewsTab } from "../features/admin/config/reviews/ReviewsTab";
+import { BannerArt } from "../features/admin/config/configGlyphs";
 import styles from "./AdminConfigPage.module.css";
 
 /**
- * Super-admin Config page: the force-update rule for each platform and the
- * support contact. The BE checks the caller on every read and write. The
- * layout above already shows the page's one h1.
+ * Staff-only App settings: Mobile apps · Play Console · Reviews · Support.
+ * Each tab is its own address (`?tab=`) and loads only its data. The BE
+ * checks the caller on every read and write. The layout owns the page's h1.
  */
 export function AdminConfigPage() {
   const data = useLoaderData<typeof adminConfigLoader>();
-  const result = useActionData<typeof adminConfigAction>();
+  const result = useActionData<AdminConfigActionData>();
   const navigation = useNavigation();
   const revalidator = useRevalidator();
-  const busy = navigation.state !== "idle" || revalidator.state !== "idle";
+  const location = useLocation();
 
-  // The save's outcome also lands in the toast layer (§4): the form's notice
-  // scrolls away with the page, and the person saving is not always staring
-  // at it. The ref guard keeps one submission announced exactly once — a new
-  // save produces a new result object, so it announces again.
-  const announced = useRef<ConfigActionData | undefined>(undefined);
-  useEffect(() => {
-    if (result === undefined || announced.current === result) return;
-    announced.current = result;
-    if (result.state === "saved") {
-      pushToast(
-        "Saved. Installed apps pick this up on their next launch or when they come back to the foreground.",
-        "success",
-      );
-    } else if (result.state === "error") {
-      pushToast(result.message, "error");
-    } else if (result.state === "forbidden") {
-      pushToast("Only super admins can change these settings.", "error");
-    }
-    // invalid: the inline field errors anchor to the fields to fix — no toast.
-  }, [result]);
+  // A tab switch is a navigation to the same page with a new ?tab=; show the
+  // target tab's skeleton while it loads instead of the old tab's content.
+  const pendingTab =
+    navigation.state === "loading" && navigation.location.pathname === location.pathname
+      ? tabFromUrl(new URL(navigation.location.pathname + navigation.location.search, "http://x"))
+      : null;
+  const shownTab: ConfigTab = data.state === "forbidden" ? "mobile" : (pendingTab ?? data.tab);
+  const switching = pendingTab !== null && data.state !== "forbidden" && pendingTab !== data.tab;
+
+  useAnnounce(result);
 
   if (data.state === "forbidden") {
-    return <ForbiddenView />;
-  }
-
-  if (data.state === "failed") {
     return (
-      <div className={styles.page}>
-        <Intro />
-        <p className={styles.alert} role="alert">
-          We could not load the settings. Check your connection and try again.
-        </p>
-        <div>
-          <Button variant="secondary" onClick={() => revalidator.revalidate()} disabled={busy}>
-            {busy ? "Trying again…" : "Try again"}
-          </Button>
-        </div>
-      </div>
+      <section className={styles.page} aria-labelledby="config-forbidden-title">
+        <h2 id="config-forbidden-title" className={styles.title}>
+          You do not have access to this page
+        </h2>
+        <p className={styles.helper}>Only Fenzit staff can change app settings.</p>
+      </section>
     );
   }
 
-  const serverErrors = result?.state === "invalid" ? result.fieldErrors : {};
+  const busy = navigation.state !== "idle" || revalidator.state !== "idle";
+  const saving =
+    navigation.state === "submitting" && navigation.formMethod?.toLowerCase() === "put";
+  const serverErrors =
+    result !== undefined &&
+    "kind" in result &&
+    result.kind === "config" &&
+    result.state === "invalid"
+      ? result.fieldErrors
+      : {};
 
   return (
     <div className={styles.page}>
-      <Intro />
-      {/* A save revalidates the same address: the form stays put (its own
-          saving state, then the shell's overlay after the delay, carry the
-          cue) and restarts from what the server now holds. */}
-      <ConfigForm
-        key={JSON.stringify(data.config)}
-        config={data.config}
-        serverErrors={serverErrors}
-        saving={navigation.state !== "idle"}
-        notice={<Notice result={result} />}
-      />
+      <header className={styles.intro}>
+        <BannerArt className={styles.art} />
+        <p className={styles.eyebrow}>Fenzit staff</p>
+        <h1 className={styles.title}>App settings</h1>
+        <p className={styles.helper}>
+          Control the mobile apps, watch Google Play, answer reviews and keep support details right.
+          Installed apps pick up setting changes on their next launch.
+        </p>
+      </header>
+
+      <ConfigTabs current={shownTab} />
+
+      <div className={styles.panel} key={shownTab} aria-busy={switching}>
+        {switching ? (
+          <ConfigSkeleton tab={shownTab} />
+        ) : data.state === "failed" ? (
+          <div className={styles.failed} role="alert">
+            <p className={styles.failedTitle}>We could not load this tab</p>
+            <p className={styles.helper}>Check your connection and try again.</p>
+            <div>
+              <Button variant="secondary" onClick={() => revalidator.revalidate()} disabled={busy}>
+                {busy ? "Trying again…" : "Try again"}
+              </Button>
+            </div>
+          </div>
+        ) : data.tab === "play" ? (
+          <PlayTab overview={data.overview} vitals={data.vitals} />
+        ) : data.tab === "reviews" ? (
+          <ReviewsTab reviews={data.reviews} filters={data.filters} />
+        ) : (
+          <ConfigForm
+            key={JSON.stringify(data.config)}
+            tab={data.tab}
+            config={data.config}
+            countries={data.tab === "support" ? data.countries : []}
+            serverErrors={serverErrors}
+            saving={saving}
+          />
+        )}
+      </div>
     </div>
   );
 }
 
-/** Shown to anyone who is not a super admin. Not a redirect, so the reason is visible. */
-function ForbiddenView() {
-  return (
-    <section className={styles.page} aria-labelledby="config-forbidden-title">
-      <h2 id="config-forbidden-title" className={styles.title}>
-        You do not have access to this page
-      </h2>
-      <p className={styles.helper}>Only super admins can change app settings.</p>
-    </section>
-  );
-}
-
-function Intro() {
-  return (
-    <header className={styles.intro}>
-      <h2 className={styles.title}>App settings</h2>
-      <p className={styles.helper}>
-        Changes take effect for installed apps on their next launch or when they return to the
-        foreground.
-      </p>
-    </header>
-  );
-}
-
-function Notice({ result }: { result: ConfigActionData | undefined }) {
-  if (result === undefined) return null;
-  if (result.state === "saved") {
-    return (
-      <p className={styles.success} role="status">
-        Saved. Installed apps pick this up on their next launch or when they come back to the
-        foreground.
-      </p>
-    );
-  }
-  if (result.state === "forbidden") {
-    return (
-      <p className={styles.alert} role="alert">
-        Only super admins can change these settings.
-      </p>
-    );
-  }
-  return (
-    <p className={styles.alert} role="alert">
-      {result.message}
-    </p>
-  );
+/** Config saves land in the toast layer once per result (fetcher results show in place). */
+function useAnnounce(result: AdminConfigActionData | undefined) {
+  const announced = useRef<AdminConfigActionData | undefined>(undefined);
+  useEffect(() => {
+    if (result === undefined || announced.current === result) return;
+    announced.current = result;
+    if (!("kind" in result)) {
+      pushToast("Only Fenzit staff can change these settings.", "error");
+      return;
+    }
+    if (result.kind !== "config") return;
+    if (result.state === "saved") {
+      pushToast("Saved. Installed apps pick this up on their next launch.", "success");
+    } else if (result.state === "error") {
+      pushToast(result.message, "error");
+    }
+  }, [result]);
 }

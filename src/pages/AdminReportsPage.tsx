@@ -4,6 +4,8 @@ import type { adminReportsAction, adminReportsLoader } from "../features/admin/a
 import type { ReportReason, ReportRow } from "../features/admin/reportsApi";
 import { SectionCard } from "../features/admin/components/SectionCard";
 import { fmtWhen } from "../features/admin/format";
+import { BlueBanner } from "../features/admin/components/BlueBanner";
+import { ReportsArt } from "../features/admin/components/BannerArt";
 import styles from "./AdminReportsPage.module.css";
 
 const REASON_LABELS: Record<ReportReason, string> = {
@@ -22,11 +24,17 @@ export function AdminReportsPage() {
 
   if (data.state === "failed") {
     return (
-      <SectionCard title="Photo reports">
-        <p className={styles.alert} role="alert">
-          The report list could not load. Refresh the page to try again.
-        </p>
-      </SectionCard>
+      <BlueBanner
+        title="Reports"
+        subtitle="Review job photos people have reported. Hide a photo or dismiss the report."
+        art={<ReportsArt />}
+      >
+        <SectionCard title="Photo reports">
+          <p className={styles.alert} role="alert">
+            The report list could not load. Refresh the page to try again.
+          </p>
+        </SectionCard>
+      </BlueBanner>
     );
   }
 
@@ -39,36 +47,42 @@ export function AdminReportsPage() {
     navigation.state === "submitting" ? String(navigation.formData?.get("reportId") ?? "") : "";
 
   return (
-    <SectionCard title="Photo reports" meta={String(data.rows.length)}>
-      {/* The list never swaps for a skeleton: this page has no address that
+    <BlueBanner
+      title="Reports"
+      subtitle="Review job photos people have reported. Hide a photo or dismiss the report."
+      art={<ReportsArt />}
+    >
+      <SectionCard title="Photo reports" meta={String(data.rows.length)}>
+        {/* The list never swaps for a skeleton: this page has no address that
           refetches — a hide/dismiss POST revalidates the same address, and
           the contract keeps the rows there (the item's own busy button, then
           the shell's overlay after the delay, carry the cue). */}
-      {actionError ? (
-        <p className={styles.alert} role="alert">
-          {actionError}
-        </p>
-      ) : null}
-      {data.rows.length === 0 ? (
-        <p className={styles.quiet}>No reports are waiting. New reports appear here.</p>
-      ) : (
-        <ul className={styles.list}>
-          {data.rows.map((row) => (
-            <ReportItem
-              key={row.id}
-              row={row}
-              confirming={confirmingId === row.id}
-              busy={pendingId === row.id}
-              error={
-                result?.state === "error" && result.reportId === row.id ? result.message : null
-              }
-              onAskHide={() => setConfirmingId(row.id)}
-              onCancelHide={() => setConfirmingId(null)}
-            />
-          ))}
-        </ul>
-      )}
-    </SectionCard>
+        {actionError ? (
+          <p className={styles.alert} role="alert">
+            {actionError}
+          </p>
+        ) : null}
+        {data.rows.length === 0 ? (
+          <p className={styles.quiet}>No reports are waiting. New reports appear here.</p>
+        ) : (
+          <ul className={styles.list}>
+            {data.rows.map((row) => (
+              <ReportItem
+                key={row.id}
+                row={row}
+                confirming={confirmingId === row.id}
+                busy={pendingId === row.id}
+                error={
+                  result?.state === "error" && result.reportId === row.id ? result.message : null
+                }
+                onAskHide={() => setConfirmingId(row.id)}
+                onCancelHide={() => setConfirmingId(null)}
+              />
+            ))}
+          </ul>
+        )}
+      </SectionCard>
+    </BlueBanner>
   );
 }
 

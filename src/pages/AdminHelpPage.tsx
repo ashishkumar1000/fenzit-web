@@ -1,10 +1,12 @@
 import { useRef, useState } from "react";
-import { Link } from "react-router";
 import { Check, ChevronDown, Copy, Mail, Phone } from "lucide-react";
 import { LinkButton } from "../components/ui/LinkButton";
 import { SectionCard } from "../features/admin/components/SectionCard";
 import { pushToast } from "../components/ui/toastStore";
 import { CONTACT_EMAIL, SALES_PHONE_DISPLAY, SALES_PHONE_HREF } from "../config/contact";
+import { BlueBanner } from "../features/admin/components/BlueBanner";
+import { HelpCardArt } from "../features/admin/components/CardArt";
+import { HelpArt } from "../features/admin/components/BannerArt";
 import styles from "./AdminHelpPage.module.css";
 
 /**
@@ -94,105 +96,99 @@ function CopyContactButton({
 
 export function AdminHelpPage() {
   return (
-    <div className={styles.page}>
-      <header className={styles.head}>
-        <nav className={styles.crumbs} aria-label="Breadcrumb">
-          <Link to="/admin" className={styles.crumbRoot}>
-            Console
-          </Link>
-          <span className={styles.crumbSep} aria-hidden="true">
-            ›
-          </span>
-          <span className={styles.crumbHere} aria-current="page">
-            Help &amp; Support
-          </span>
-        </nav>
-        <h1 className={styles.title}>Help &amp; Support</h1>
-        <p className={styles.subtitle}>Answers and a direct line to the Fenzit team.</p>
-      </header>
-
-      {/* The contact cards are the page's primary action; the heading is
+    <BlueBanner
+      breadcrumb
+      title="Help &amp; Support"
+      subtitle="Answers and a direct line to the Fenzit team."
+      art={<HelpArt />}
+    >
+      <div className={styles.page}>
+        {/* The contact cards are the page's primary action; the heading is
           visually hidden so heading navigation reaches them without changing
           the design. */}
-      <h2 className={styles.srOnly}>Contact us</h2>
-      <div className={styles.contacts}>
-        <div className={styles.contact}>
-          <a className={styles.contactLink} href={`mailto:${CONTACT_EMAIL}`}>
-            <span className={styles.contactIcon} aria-hidden="true">
-              <Mail size={18} strokeWidth={1.75} />
-            </span>
-            <span className={styles.contactText}>
-              <span className={styles.contactLabel}>Email us</span>
-              <span className={styles.contactValue}>{CONTACT_EMAIL}</span>
-              <span className={styles.contactHint}>We reply within one working day.</span>
-            </span>
-          </a>
-          <CopyContactButton
-            value={CONTACT_EMAIL}
-            label="Copy email address"
-            toast="Email address copied to clipboard"
-          />
+        <h2 className={styles.srOnly}>Contact us</h2>
+        <div className={styles.contacts}>
+          <div className={styles.contact}>
+            <a className={styles.contactLink} href={`mailto:${CONTACT_EMAIL}`}>
+              <span className={styles.contactIcon} aria-hidden="true">
+                <Mail size={18} strokeWidth={1.75} />
+              </span>
+              <span className={styles.contactText}>
+                <span className={styles.contactLabel}>Email us</span>
+                <span className={styles.contactValue}>{CONTACT_EMAIL}</span>
+                <span className={styles.contactHint}>We reply within one working day.</span>
+              </span>
+            </a>
+            <CopyContactButton
+              value={CONTACT_EMAIL}
+              label="Copy email address"
+              toast="Email address copied to clipboard"
+            />
+          </div>
+          <div className={styles.contact}>
+            <a className={styles.contactLink} href={SALES_PHONE_HREF}>
+              <span className={styles.contactIcon} aria-hidden="true">
+                <Phone size={18} strokeWidth={1.75} />
+              </span>
+              <span className={styles.contactText}>
+                <span className={styles.contactLabel}>Call us</span>
+                <span className={styles.contactValue}>{SALES_PHONE_DISPLAY}</span>
+                <span className={styles.contactHint}>Mon to Sat, 10am to 7pm IST.</span>
+              </span>
+            </a>
+            <CopyContactButton
+              value={SALES_PHONE_DISPLAY}
+              label="Copy phone number"
+              toast="Phone number copied to clipboard"
+            />
+          </div>
         </div>
-        <div className={styles.contact}>
-          <a className={styles.contactLink} href={SALES_PHONE_HREF}>
-            <span className={styles.contactIcon} aria-hidden="true">
-              <Phone size={18} strokeWidth={1.75} />
-            </span>
-            <span className={styles.contactText}>
-              <span className={styles.contactLabel}>Call us</span>
-              <span className={styles.contactValue}>{SALES_PHONE_DISPLAY}</span>
-              <span className={styles.contactHint}>Mon to Sat, 10am to 7pm IST.</span>
-            </span>
-          </a>
-          <CopyContactButton
-            value={SALES_PHONE_DISPLAY}
-            label="Copy phone number"
-            toast="Phone number copied to clipboard"
-          />
-        </div>
-      </div>
 
-      <SectionCard
-        title="Common questions"
-        subtitle="Quick guides on common workflows and system functions."
-        headingLevel={2}
-        meta={
-          <span className={styles.topicCount}>
-            {FAQS.length} {FAQS.length === 1 ? "topic" : "topics"}
+        <SectionCard
+          title="Common questions"
+          subtitle="Quick guides on common workflows and system functions."
+          headingLevel={2}
+          meta={
+            <span className={styles.topicCount}>
+              {FAQS.length} {FAQS.length === 1 ? "topic" : "topics"}
+            </span>
+          }
+        >
+          <div className={styles.faq}>
+            {FAQS.map((faq, index) => (
+              <details key={faq.question} className={styles.faqItem} open={index === 0}>
+                <summary className={styles.faqQuestion}>
+                  <span>{faq.question}</span>
+                  <ChevronDown className={styles.chevron} size={16} aria-hidden="true" />
+                </summary>
+                <p className={styles.faqAnswer}>{faq.answer}</p>
+              </details>
+            ))}
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          title="Still need help?"
+          subtitle="Write to us and a person will get back to you."
+          headingLevel={2}
+        >
+          <span className={styles.helpArt} aria-hidden="true">
+            <HelpCardArt />
           </span>
-        }
-      >
-        <div className={styles.faq}>
-          {FAQS.map((faq, index) => (
-            <details key={faq.question} className={styles.faqItem} open={index === 0}>
-              <summary className={styles.faqQuestion}>
-                <span>{faq.question}</span>
-                <ChevronDown className={styles.chevron} size={16} aria-hidden="true" />
-              </summary>
-              <p className={styles.faqAnswer}>{faq.answer}</p>
-            </details>
-          ))}
-        </div>
-      </SectionCard>
-
-      <SectionCard
-        title="Still need help?"
-        subtitle="Write to us and a person will get back to you."
-        headingLevel={2}
-      >
-        <p className={styles.tipsLead}>What to include</p>
-        <ul className={styles.tips}>
-          <li>The employee&rsquo;s name and employee code, if the question is about someone.</li>
-          <li>The screen you were on, and what you expected to happen.</li>
-          <li>A screenshot, if something looked wrong.</li>
-        </ul>
-        <div className={styles.actions}>
-          <LinkButton href={`mailto:${CONTACT_EMAIL}`} variant="primary">
-            <Mail size={16} aria-hidden="true" />
-            Email support
-          </LinkButton>
-        </div>
-      </SectionCard>
-    </div>
+          <p className={styles.tipsLead}>What to include</p>
+          <ul className={styles.tips}>
+            <li>The employee&rsquo;s name and employee code, if the question is about someone.</li>
+            <li>The screen you were on, and what you expected to happen.</li>
+            <li>A screenshot, if something looked wrong.</li>
+          </ul>
+          <div className={styles.actions}>
+            <LinkButton href={`mailto:${CONTACT_EMAIL}`} variant="primary">
+              <Mail size={16} aria-hidden="true" />
+              Email support
+            </LinkButton>
+          </div>
+        </SectionCard>
+      </div>
+    </BlueBanner>
   );
 }

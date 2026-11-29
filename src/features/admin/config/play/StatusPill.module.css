@@ -1,0 +1,73 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.good {
+  composes: pill;
+  background: var(--color-status-done-bg);
+  color: var(--color-status-done-fg);
+  border-color: var(--color-status-done-border);
+}
+
+.progress {
+  composes: pill;
+  background: var(--color-status-progress-bg);
+  color: var(--color-status-progress-fg);
+  border-color: var(--color-status-progress-border);
+}
+
+.warn {
+  composes: pill;
+  background: var(--color-status-checkout-missing-bg);
+  color: var(--color-status-checkout-missing-fg);
+  border-color: var(--color-status-checkout-missing-border);
+}
+
+.bad {
+  composes: pill;
+  background: var(--color-status-cancelled-bg);
+  color: var(--color-status-cancelled-fg);
+  border-color: var(--color-status-cancelled-border);
+}
+
+.neutral {
+  composes: pill;
+  background: var(--color-status-neutral-bg);
+  color: var(--color-status-neutral-fg);
+  border-color: var(--color-status-neutral-border);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+}
+
+.dotLive {
+  composes: dot;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dotLive {
+    box-shadow: 0 0 0 0 currentColor;
+    animation: pill-ping 2s ease-out infinite;
+  }
+}
+
+@keyframes pill-ping {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}

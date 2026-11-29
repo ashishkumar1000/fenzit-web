@@ -36,7 +36,11 @@ export type CurrentUser = {
 /** GET /api/v1/users/me on fenzit-be. Needs the signed-in token. */
 export function fetchCurrentUser(token: string, signal?: AbortSignal): Promise<CurrentUser> {
   return apiFetch<CurrentUser>("/api/v1/users/me", {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      // Which client made this call ('web' here, 'app' from fenzit-app).
+      "X-Client": "web",
+    },
     signal,
   });
 }

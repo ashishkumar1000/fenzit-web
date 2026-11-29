@@ -17,10 +17,24 @@ export interface SupportContact {
   phone: string;
 }
 
+/** In-app behaviour. apiTimeoutMs null = never set (the app uses its default). */
+export interface AppBehaviour {
+  maintenanceBanner: string;
+  apiTimeoutMs: number | null;
+}
+
+export interface LastChange {
+  at: string;
+  byName: string | null;
+}
+export type LastChanges = Record<"android" | "ios" | "app" | "support", LastChange | null>;
+
 export interface AppRoadblockConfig {
   android: PlatformRoadblock;
   ios: PlatformRoadblock;
   support: SupportContact;
+  app: AppBehaviour;
+  lastChange: LastChanges;
   /**
    * Live on Google Play. null: the server could not check. undefined: the server
    * does not send the field yet. Read-only.
@@ -28,8 +42,13 @@ export interface AppRoadblockConfig {
   liveAndroidVersion?: string | null;
 }
 
-/** What the page sends. The live version is read-only, so it is not sent back. */
-export type AppRoadblockSave = Omit<AppRoadblockConfig, "liveAndroidVersion">;
+/** What the page sends. `app` is left out when the timeout was never set and is still empty. */
+export interface AppRoadblockSave {
+  android: PlatformRoadblock;
+  ios: PlatformRoadblock;
+  support: SupportContact;
+  app?: { maintenanceBanner: string; apiTimeoutMs: number };
+}
 
 const PATH = "/api/v1/admin/config/app-roadblocks";
 
@@ -53,6 +72,30 @@ function readLiveVersion(value: unknown): string | null | undefined {
   return undefined;
 }
 
+function readApp(value: unknown): AppBehaviour {
+  if (!isRecord(value)) return { maintenanceBanner: "", apiTimeoutMs: null };
+  const timeout = value.apiTimeoutMs;
+  return {
+    maintenanceBanner: typeof value.maintenanceBanner === "string" ? value.maintenanceBanner : "",
+    apiTimeoutMs: typeof timeout === "number" && Number.isInteger(timeout) ? timeout : null,
+  };
+}
+
+function readChange(value: unknown): LastChange | null {
+  if (!isRecord(value) || typeof value.at !== "string") return null;
+  return { at: value.at, byName: typeof value.byName === "string" ? value.byName : null };
+}
+
+function readLastChanges(value: unknown): LastChanges {
+  const v = isRecord(value) ? value : {};
+  return {
+    android: readChange(v.android),
+    ios: readChange(v.ios),
+    app: readChange(v.app),
+    support: readChange(v.support),
+  };
+}
+
 /** Checks the shape of a config answer. A bad answer is a read error, not a half-filled form. */
 export function parseAppRoadblockConfig(value: unknown): AppRoadblockConfig {
   if (
@@ -69,6 +112,8 @@ export function parseAppRoadblockConfig(value: unknown): AppRoadblockConfig {
     android: value.android,
     ios: value.ios,
     support: { email: value.support.email, phone: value.support.phone },
+    app: readApp(value.app),
+    lastChange: readLastChanges(value.lastChange),
     liveAndroidVersion: readLiveVersion(value.liveAndroidVersion),
   };
 }

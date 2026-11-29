@@ -1,0 +1,21 @@
+.grid {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Wide screens: two columns; the banner, releases and health span both (their own .cardWide / .full). */
+.full {
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-5);
+  }
+
+  .full {
+    grid-column: 1 / -1;
+  }
+}

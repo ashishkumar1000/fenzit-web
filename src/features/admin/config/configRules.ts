@@ -1,3 +1,4 @@
+import type { CountryCode } from "../../../services/countryCodes";
 import type { AppRoadblockConfig, AppRoadblockSave } from "./configApi";
 
 /**
@@ -7,6 +8,10 @@ import type { AppRoadblockConfig, AppRoadblockSave } from "./configApi";
  */
 
 export const MESSAGE_MAX = 500;
+export const BANNER_MAX = 200;
+export const TIMEOUT_MIN_SEC = 5;
+export const TIMEOUT_MAX_SEC = 120;
+const BANNER_PATTERN = /^[^<>\p{Cc}]*$/u;
 const EMAIL_MAX = 254;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -27,6 +32,9 @@ export const FIELD_KEYS = [
   "ios.message",
   "support.email",
   "support.phone",
+  "app.maintenanceBanner",
+  // Shown in whole seconds; keyed by the BE's 422 name so its errors land here.
+  "app.apiTimeoutMs",
 ] as const;
 
 export type FieldKey = (typeof FIELD_KEYS)[number];
@@ -44,7 +52,15 @@ export function draftFromConfig(config: AppRoadblockConfig): ConfigDraft {
     "ios.message": config.ios.message,
     "support.email": config.support.email,
     "support.phone": config.support.phone,
+    "app.maintenanceBanner": config.app.maintenanceBanner,
+    "app.apiTimeoutMs": secondsText(config.app.apiTimeoutMs),
   };
+}
+
+/** Stored ms as the seconds the field shows ("" when never set). */
+export function secondsText(ms: number | null): string {
+  if (ms === null) return "";
+  return String(Math.round(ms / 1000));
 }
 
 /** Trimmed values, the form that is sent and compared. */
@@ -56,9 +72,30 @@ function trimmed(draft: ConfigDraft): ConfigDraft {
   return result;
 }
 
-export function toConfigBody(draft: ConfigDraft): AppRoadblockSave {
+/**
+ * `storedTimeoutMs` lets an untouched timeout go back exactly as stored (it
+ * may not be a whole second). `app` is left out when the form had no app
+ * fields (an old page) or the timeout was never set and is still empty.
+ */
+export function toConfigBody(
+  draft: ConfigDraft,
+  storedTimeoutMs: number | null = null,
+  hasAppFields = true,
+): AppRoadblockSave {
   const value = trimmed(draft);
+  const seconds = value["app.apiTimeoutMs"];
+  const timeoutMs =
+    seconds === ""
+      ? null
+      : seconds === secondsText(storedTimeoutMs)
+        ? storedTimeoutMs
+        : Number(seconds) * 1000;
+  const app =
+    hasAppFields && timeoutMs !== null
+      ? { maintenanceBanner: value["app.maintenanceBanner"], apiTimeoutMs: timeoutMs }
+      : undefined;
   return {
+    ...(app ? { app } : {}),
     android: {
       minVersion: value["android.minVersion"],
       storeUrl: value["android.storeUrl"],
@@ -150,6 +187,22 @@ function messageError(value: string): string | null {
   return null;
 }
 
+function bannerError(value: string): string | null {
+  if (value.length > BANNER_MAX) return `Keep the banner to ${BANNER_MAX} characters or fewer.`;
+  if (!BANNER_PATTERN.test(value)) return "Use plain text only: no < or > and no line breaks.";
+  return null;
+}
+
+function timeoutError(value: string): string | null {
+  // Required: an empty timeout would leave `app` out of the save, so a banner edit would be lost.
+  if (value === "") return "Enter how many seconds the app waits, like 30.";
+  const n = Number(value);
+  if (!/^\d+$/.test(value) || n < TIMEOUT_MIN_SEC || n > TIMEOUT_MAX_SEC) {
+    return `Enter whole seconds from ${TIMEOUT_MIN_SEC} to ${TIMEOUT_MAX_SEC}.`;
+  }
+  return null;
+}
+
 function emailError(value: string): string | null {
   if (value === "") return "Enter the support email address.";
   if (value.length > EMAIL_MAX || !EMAIL_PATTERN.test(value)) {
@@ -176,6 +229,8 @@ const RULES: Record<FieldKey, (value: string) => string | null> = {
   "ios.message": messageError,
   "support.email": emailError,
   "support.phone": phoneError,
+  "app.maintenanceBanner": bannerError,
+  "app.apiTimeoutMs": timeoutError,
 };
 
 /**
@@ -227,4 +282,17 @@ export function draftFromForm(form: FormData): ConfigDraft {
     result[key] = typeof raw === "string" ? raw : "";
   }
   return result;
+}
+
+/** Longest dial code first, so "+1 268" is not read as "+1". */
+export function splitPhone(
+  phone: string,
+  countries: CountryCode[],
+): { dial: string; number: string } {
+  const compact = phone.replace(/\s/g, "");
+  const match = [...countries]
+    .sort((a, b) => b.dialCode.length - a.dialCode.length)
+    .find((c) => compact.startsWith(c.dialCode));
+  if (match === undefined) return { dial: "+91", number: compact.replace(/^\+/, "") };
+  return { dial: match.dialCode, number: compact.slice(match.dialCode.length) };
 }

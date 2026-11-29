@@ -1,0 +1,73 @@
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  margin: 0 calc(var(--space-4) * -1);
+  padding: var(--space-2) var(--space-4) 0;
+  background: color-mix(in srgb, var(--color-primary-soft) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--color-border-subtle);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.rail {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  gap: var(--space-1);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-comfort);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color var(--motion-duration-fast) var(--motion-ease-standard),
+    background var(--motion-duration-fast) var(--motion-ease-standard);
+  --icon-accent: var(--color-text-muted);
+}
+
+.tab:hover {
+  color: var(--color-text-strong);
+  background: var(--color-surface-sunken);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--color-ring-focus);
+  outline-offset: -2px;
+}
+
+.tabActive {
+  composes: tab;
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+  background: var(--color-surface-card);
+  box-shadow: inset 0 -3px 0 var(--color-primary);
+  --icon-accent: var(--color-primary);
+}
+
+@media (min-width: 768px) {
+  .bar {
+    margin: 0;
+    padding: var(--space-2) 0 0;
+  }
+
+  .tab {
+    padding: 0 var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab {
+    transition: none;
+  }
+}

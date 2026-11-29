@@ -541,6 +541,11 @@ function pageHasOwnHeader(pathname: string): boolean {
 }
 
 const PAGES_WITH_OWN_HEADER = new Set([
+  "/admin/config",
+  "/admin/inspect",
+  "/admin/account",
+  "/admin/reports",
+  "/admin/deletion-requests",
   "/admin/company",
   "/admin/company/employees",
   "/admin/company/customers",

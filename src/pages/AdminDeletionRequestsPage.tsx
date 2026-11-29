@@ -6,6 +6,8 @@ import type {
 import type { DeletionRequestRow } from "../features/admin/deletionRequestsApi";
 import { SectionCard } from "../features/admin/components/SectionCard";
 import { fmtWhen } from "../features/admin/format";
+import { BlueBanner } from "../features/admin/components/BlueBanner";
+import { DeletionArt } from "../features/admin/components/BannerArt";
 import styles from "./AdminDeletionRequestsPage.module.css";
 
 /** The page holds up to 50 open requests; the BE returns the oldest 50 first. */
@@ -23,19 +25,25 @@ export function AdminDeletionRequestsPage() {
 
   if (data.state === "failed") {
     return (
-      <SectionCard title="Deletion requests">
-        <p className={styles.alert} role="alert">
-          The request list could not load.{" "}
-          <button
-            type="button"
-            className={styles.quietButton}
-            onClick={() => revalidator.revalidate()}
-            disabled={revalidator.state !== "idle"}
-          >
-            {revalidator.state !== "idle" ? "Retrying…" : "Try again"}
-          </button>
-        </p>
-      </SectionCard>
+      <BlueBanner
+        title="Delete requests"
+        subtitle="Review requests from people who want their data deleted."
+        art={<DeletionArt />}
+      >
+        <SectionCard title="Deletion requests">
+          <p className={styles.alert} role="alert">
+            The request list could not load.{" "}
+            <button
+              type="button"
+              className={styles.quietButton}
+              onClick={() => revalidator.revalidate()}
+              disabled={revalidator.state !== "idle"}
+            >
+              {revalidator.state !== "idle" ? "Retrying…" : "Try again"}
+            </button>
+          </p>
+        </SectionCard>
+      </BlueBanner>
     );
   }
 
@@ -47,40 +55,46 @@ export function AdminDeletionRequestsPage() {
       : null;
 
   return (
-    <SectionCard title="Deletion requests" meta={String(data.rows.length)}>
-      <p className={styles.note}>
-        Marking a request done records your review only. It does not delete the account or its data
-        yet.
-      </p>
-      {/* The list never swaps for a skeleton: a complete/reject POST
+    <BlueBanner
+      title="Delete requests"
+      subtitle="Review requests from people who want their data deleted."
+      art={<DeletionArt />}
+    >
+      <SectionCard title="Deletion requests" meta={String(data.rows.length)}>
+        <p className={styles.note}>
+          Marking a request done records your review only. It does not delete the account or its
+          data yet.
+        </p>
+        {/* The list never swaps for a skeleton: a complete/reject POST
           revalidates the same address, and the contract keeps the rows there
           (the item's own busy button, then the shell's overlay after the
           delay, carry the cue). */}
-      {actionError ? (
-        <p className={styles.alert} role="alert">
-          {actionError}
-        </p>
-      ) : null}
-      {data.rows.length === 0 ? (
-        <p className={styles.quiet}>No requests are waiting. New requests appear here.</p>
-      ) : (
-        <ul className={styles.list}>
-          {data.rows.map((row) => (
-            <RequestItem
-              key={row.id}
-              row={row}
-              busy={pendingId === row.id}
-              error={
-                result?.state === "error" && result.requestId === row.id ? result.message : null
-              }
-            />
-          ))}
-        </ul>
-      )}
-      {data.rows.length >= QUEUE_LIMIT ? (
-        <p className={styles.quiet}>Showing the oldest {QUEUE_LIMIT} open requests.</p>
-      ) : null}
-    </SectionCard>
+        {actionError ? (
+          <p className={styles.alert} role="alert">
+            {actionError}
+          </p>
+        ) : null}
+        {data.rows.length === 0 ? (
+          <p className={styles.quiet}>No requests are waiting. New requests appear here.</p>
+        ) : (
+          <ul className={styles.list}>
+            {data.rows.map((row) => (
+              <RequestItem
+                key={row.id}
+                row={row}
+                busy={pendingId === row.id}
+                error={
+                  result?.state === "error" && result.requestId === row.id ? result.message : null
+                }
+              />
+            ))}
+          </ul>
+        )}
+        {data.rows.length >= QUEUE_LIMIT ? (
+          <p className={styles.quiet}>Showing the oldest {QUEUE_LIMIT} open requests.</p>
+        ) : null}
+      </SectionCard>
+    </BlueBanner>
   );
 }
 

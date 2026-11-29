@@ -1,6 +1,18 @@
 import { Badge } from "./components/Badge";
 import { humanize } from "./status";
 import { SectionCard } from "./components/SectionCard";
+import {
+  AttendanceIcon,
+  CompaniesIcon,
+  HistoryIcon,
+  InvitesIcon,
+  JobsIcon,
+  LeaveIcon,
+  NotificationsIcon,
+  OfficesIcon,
+  ReportsIcon,
+  SkillsIcon,
+} from "./components/CardIcons";
 import { DataTable, type TableCell } from "./components/Table";
 import type {
   DossierAttendance,
@@ -27,7 +39,11 @@ function more(total: number, shown: number, what: string) {
 
 export function CompaniesSection({ memberships }: { memberships: DossierMembership[] }) {
   return (
-    <SectionCard title="Companies" meta={memberships.length > 0 ? `${memberships.length}` : null}>
+    <SectionCard
+      icon={<CompaniesIcon />}
+      title="Companies"
+      meta={memberships.length > 0 ? `${memberships.length}` : null}
+    >
       <DataTable
         columns={["Company Name", "Role", "Status", "Company Code", "Invited By", "Joined On"]}
         empty="This person is not part of any company."
@@ -46,7 +62,7 @@ export function CompaniesSection({ memberships }: { memberships: DossierMembersh
 
 export function CompanySummarySection({ company }: { company: DossierCompany }) {
   return (
-    <SectionCard title="Company" meta={company.name.trim()}>
+    <SectionCard icon={<CompaniesIcon />} title="Company" meta={company.name.trim()}>
       <DataTable
         columns={[
           "Team Members",
@@ -76,7 +92,12 @@ export function CompanySummarySection({ company }: { company: DossierCompany }) 
 
 export function JobsSection({ jobs, total }: { jobs: DossierJob[]; total: number }) {
   return (
-    <SectionCard title="Jobs" meta={String(total)} footer={more(total, jobs.length, "jobs")}>
+    <SectionCard
+      icon={<JobsIcon />}
+      title="Jobs"
+      meta={String(total)}
+      footer={more(total, jobs.length, "jobs")}
+    >
       <DataTable
         columns={[
           "Job Number",
@@ -112,6 +133,7 @@ export function AttendanceSection({ attendance }: { attendance: DossierAttendanc
   ];
   return (
     <SectionCard
+      icon={<AttendanceIcon />}
       title="Attendance"
       meta={`Showing ${attendance.records} attendance records.${
         attendance.records > 5 ? " Latest 5 are shown." : ""
@@ -165,6 +187,7 @@ export function AttendanceSection({ attendance }: { attendance: DossierAttendanc
 export function LeaveSection({ d }: { d: LookupResponse }) {
   return (
     <SectionCard
+      icon={<LeaveIcon />}
       title="Leave"
       meta={String(d.counts.leaveRequests)}
       footer={more(d.counts.leaveRequests, d.leave.length, "requests")}
@@ -201,7 +224,7 @@ function LeaveDayChip({ day }: { day: DossierLeaveDay }) {
 /** The leave timeline as its own card — applying, cancelling, revoking. */
 export function LeaveEventsSection({ d }: { d: LookupResponse }) {
   return (
-    <SectionCard title="Leave History" meta={String(d.leaveEvents.length)}>
+    <SectionCard icon={<LeaveIcon />} title="Leave History" meta={String(d.leaveEvents.length)}>
       <DataTable
         columns={["Activity", "Changed By", "Leave Dates", "Date and Time"]}
         empty="No leave activity found."
@@ -218,7 +241,7 @@ export function LeaveEventsSection({ d }: { d: LookupResponse }) {
 
 export function SkillsSection({ skills }: { skills: string[] }) {
   return (
-    <SectionCard title="Skills" meta={String(skills.length)}>
+    <SectionCard icon={<SkillsIcon />} title="Skills" meta={String(skills.length)}>
       {skills.length === 0 ? (
         <DataTable columns={[]} rows={[]} empty="No skills added yet." />
       ) : (
@@ -243,6 +266,7 @@ export function InvitesSection({
 }) {
   return (
     <SectionCard
+      icon={<InvitesIcon />}
       title="Invitations Sent"
       meta={String(total)}
       footer={
@@ -270,7 +294,11 @@ export function ModerationsSection({
   corrections: LookupResponse["authored"]["corrections"];
 }) {
   return (
-    <SectionCard title="Attendance Changes" meta={String(corrections.length)}>
+    <SectionCard
+      icon={<AttendanceIcon />}
+      title="Attendance Changes"
+      meta={String(corrections.length)}
+    >
       <DataTable
         columns={["Date", "Employee", "Reason"]}
         empty="No attendance changes recorded."
@@ -293,6 +321,7 @@ export function NotificationsSection({
 }) {
   return (
     <SectionCard
+      icon={<NotificationsIcon />}
       title="Notifications"
       meta={String(total)}
       footer={more(total, notifications.length, "notifications")}
@@ -314,6 +343,7 @@ export function NotificationsSection({
 export function AuditSection({ rows, total }: { rows: LookupResponse["audit"]; total: number }) {
   return (
     <SectionCard
+      icon={<HistoryIcon />}
       title="Change History"
       meta={String(total)}
       footer={more(total, rows.length, "changes")}
@@ -340,6 +370,7 @@ export function ActivitySection({
 }) {
   return (
     <SectionCard
+      icon={<HistoryIcon />}
       title="Recent Activity"
       meta={String(total)}
       footer={more(total, rows.length, "activities")}
@@ -359,7 +390,12 @@ export function ActivitySection({
 
 export function ReportsSection({ rows, total }: { rows: DossierReport[]; total: number }) {
   return (
-    <SectionCard title="Reports" meta={String(total)} footer={more(total, rows.length, "reports")}>
+    <SectionCard
+      icon={<ReportsIcon />}
+      title="Reports"
+      meta={String(total)}
+      footer={more(total, rows.length, "reports")}
+    >
       <DataTable
         columns={["Report Type", "Status", "Date and Time"]}
         empty="No reports have been requested yet."
@@ -375,7 +411,7 @@ export function ReportsSection({ rows, total }: { rows: DossierReport[]; total: 
 
 export function OfficesSection({ offices }: { offices: DossierOffice[] }) {
   return (
-    <SectionCard title="Office Assignments" meta={String(offices.length)}>
+    <SectionCard icon={<OfficesIcon />} title="Office Assignments" meta={String(offices.length)}>
       <DataTable
         columns={["Office Name", "Address", "Attendance Area", "Validity"]}
         empty="No office has been assigned."

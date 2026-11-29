@@ -20,6 +20,8 @@ const baseConfig: AppRoadblockConfig = {
     storeUrl: "https://apps.apple.com/app/id0000000000",
   },
   support: { email: "help@fenzit.com", phone: "+919279230451" },
+  app: { maintenanceBanner: "", apiTimeoutMs: 30000 },
+  lastChange: { android: null, ios: null, app: null, support: null },
   liveAndroidVersion: "1.4.3",
 };
 
@@ -87,7 +89,7 @@ describe("validateDraft — Android minimum against the live Play version", () =
 
 describe("the live version is read-only", () => {
   it("is not sent back on save", () => {
-    const body = toConfigBody(draftFromConfig(baseConfig)) as Record<string, unknown>;
+    const body = toConfigBody(draftFromConfig(baseConfig)) as unknown as Record<string, unknown>;
 
     expect(body).not.toHaveProperty("liveAndroidVersion");
   });

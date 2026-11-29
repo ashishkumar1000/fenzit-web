@@ -1,0 +1,7 @@
+/* Glyph base: block so no inline gap, and the accent defaults to the primary
+   colour; a parent can set --icon-accent / --icon-accent-soft to recolour. */
+.glyph {
+  display: block;
+  flex: none;
+  --icon-accent: var(--color-primary);
+}

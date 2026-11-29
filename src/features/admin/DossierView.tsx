@@ -1,5 +1,6 @@
 import { Badge } from "./components/Badge";
 import { CompanyPicker } from "./components/CompanyPicker";
+import { DossierArt } from "./components/CardArt";
 import { GlyphMe, GlyphShield } from "./components/glyphs";
 import { StatTiles, type StatTile } from "./components/StatTiles";
 import type { LookupResponse } from "./dossier-types";
@@ -65,6 +66,9 @@ export function DossierView({
             {d.company?.isFounder ? <Badge label="Founder" tone="done" /> : null}
           </p>
         </div>
+        <span className={styles.art} aria-hidden="true">
+          <DossierArt />
+        </span>
         <span className={styles.shield} aria-hidden="true">
           <GlyphShield size={22} />
         </span>

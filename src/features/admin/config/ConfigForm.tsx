@@ -1,152 +1,192 @@
-import { useState, type FormEvent, type ReactNode } from "react";
-import { Form } from "react-router";
-import { Button } from "../../../components/ui/Button";
-import { TextInput } from "../../../components/ui/TextInput";
-import { SectionCard } from "../components/SectionCard";
+import { useState, type FormEvent } from "react";
+import { Form, useBlocker, useLocation, useNavigate } from "react-router";
+import { useUnsavedWarning } from "../../../hooks/useUnsavedWarning";
+import type { CountryCode } from "../../../services/countryCodes";
+import { UnsavedDialog } from "./form/UnsavedDialog";
 import type { AppRoadblockConfig } from "./configApi";
-import { ForceUpdateFields, type ConfigFieldProps } from "./ForceUpdateFields";
-import { MinVersionDialog } from "./MinVersionDialog";
-import { LiveVersionStrip } from "./LiveVersionStrip";
 import {
   androidMinVersionRefusal,
   draftFromConfig,
+  FIELD_KEYS,
   isDirty,
   validateDraft,
-  type MinVersionRefusal,
   type ConfigDraft,
   type FieldErrors,
   type FieldKey,
+  type MinVersionRefusal,
 } from "./configRules";
+import { BannerCard } from "./form/BannerCard";
+import { LifecycleCard, type FieldApi } from "./form/LifecycleCard";
+import type { Platform } from "./form/PlatformSwitch";
+import { SaveBar } from "./form/SaveBar";
+import { SupportCard } from "./form/SupportCard";
+import { MinVersionDialog } from "./MinVersionDialog";
 import styles from "./ConfigForm.module.css";
 
-interface ConfigFormProps {
-  /** The server's current config. The parent keys this form on it, so a fresh load starts a fresh draft. */
-  config: AppRoadblockConfig;
-  /** Field errors from the last save attempt. Hidden for a field once the user edits it. */
-  serverErrors: FieldErrors;
-  saving: boolean;
-  /** Plain-English result line, shown just above the save bar. */
-  notice: ReactNode;
+/** Fields each tab shows; every other field rides as a hidden input so one PUT never clears it. */
+const SHOWN: Record<"mobile" | "support", ReadonlyArray<FieldKey>> = {
+  mobile: [
+    "android.minVersion",
+    "android.storeUrl",
+    "android.message",
+    "ios.minVersion",
+    "ios.storeUrl",
+    "ios.message",
+    "app.maintenanceBanner",
+    "app.apiTimeoutMs",
+  ],
+  support: ["support.email", "support.phone"],
+};
+
+/** The tab a field lives on, so a blocked save can send the user to it. */
+function tabOf(key: FieldKey): "mobile" | "support" {
+  return SHOWN.mobile.includes(key) ? "mobile" : "support";
 }
 
-const STATUS_ID = "config-save-status";
-
 /**
- * The editable form. The draft is what the user is typing; it starts from the
- * server's values and resets only when the parent gives a new config. Errors
- * show after the first submit attempt, then update as the user types.
+ * The editable settings form for the Mobile apps and Support tabs. The draft
+ * starts from the server's values and resets when the parent gives a new
+ * config. Errors show after the first submit, then update as the user types.
  */
-export function ConfigForm({ config, serverErrors, saving, notice }: ConfigFormProps) {
+export function ConfigForm({
+  tab,
+  config,
+  countries,
+  serverErrors,
+  saving,
+}: {
+  tab: "mobile" | "support";
+  config: AppRoadblockConfig;
+  countries: CountryCode[];
+  serverErrors: FieldErrors;
+  saving: boolean;
+}) {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [draft, setDraft] = useState<ConfigDraft>(() => draftFromConfig(config));
   const [submitted, setSubmitted] = useState(false);
   const [edited, setEdited] = useState<ReadonlySet<FieldKey>>(() => new Set());
   const [refusal, setRefusal] = useState<MinVersionRefusal | null>(null);
+  const [platform, setPlatform] = useState<Platform>(
+    () => firstErrorPlatform(serverErrors) ?? "android",
+  );
 
-  const liveAndroidVersion = config.liveAndroidVersion ?? null;
-  const storedMinVersion = config.android.minVersion;
-  const clientErrors = validateDraft(draft, liveAndroidVersion, storedMinVersion);
+  const live = config.liveAndroidVersion ?? null;
+  const clientErrors = validateDraft(draft, live, config.android.minVersion);
   const errorFor = (key: FieldKey): string | undefined => {
     if (submitted && clientErrors[key] !== undefined) return clientErrors[key];
     return edited.has(key) ? undefined : serverErrors[key];
   };
-
   const onChange = (key: FieldKey, value: string) => {
-    setDraft((previous) => ({ ...previous, [key]: value }));
-    setEdited((previous) => new Set(previous).add(key));
+    setDraft((prev) => ({ ...prev, [key]: value }));
+    setEdited((prev) => new Set(prev).add(key));
   };
+  const fields: FieldApi = { values: draft, errorFor, onChange };
+
+  const dirty = isDirty(draft, config) && !saving;
+  // Any move away (another tab or page) asks first; the save's own revalidation is not a navigation.
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirty &&
+      (currentLocation.pathname !== nextLocation.pathname ||
+        currentLocation.search !== nextLocation.search),
+  );
+  useUnsavedWarning(dirty);
+
+  const visibleErrors = submitted
+    ? SHOWN[tab].filter((k) => clientErrors[k] !== undefined).length
+    : 0;
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     setSubmitted(true);
-    // A minimum that cannot be saved gets a popup with a way out, not only a field error.
-    const minRefusal = androidMinVersionRefusal(draft, liveAndroidVersion, storedMinVersion);
-    if (minRefusal !== null) {
+    const minRefusal = androidMinVersionRefusal(draft, live, config.android.minVersion);
+    if (minRefusal !== null && tab === "mobile") {
       event.preventDefault();
+      setPlatform("android");
       setRefusal(minRefusal);
       return;
     }
-    // Stop the send while the screen still has a problem to fix. Keep the
-    // edited fields as they are, so a server error on a corrected field stays hidden.
-    if (Object.keys(clientErrors).length > 0) {
+    const keys = Object.keys(clientErrors) as FieldKey[];
+    if (keys.length > 0) {
       event.preventDefault();
+      // Every error sits on the other tab: move there so the reason is visible.
+      if (!keys.some((k) => SHOWN[tab].includes(k))) {
+        const target = tabOf(keys[0]);
+        navigate({ search: target === "mobile" ? "" : `?tab=${target}` });
+        return;
+      }
+      const p = firstErrorPlatform(clientErrors);
+      if (p !== null) setPlatform(p);
       return;
     }
     setEdited(new Set());
   };
 
-  const dirty = isDirty(draft, config);
-  const status = saving
-    ? "Saving your changes…"
-    : dirty
-      ? "You have changes that are not saved yet."
-      : "No changes to save";
-  const fieldProps: ConfigFieldProps = { values: draft, errorFor, onChange };
+  const discard = () => {
+    setDraft(draftFromConfig(config));
+    setEdited(new Set());
+    setSubmitted(false);
+  };
 
   return (
-    <Form method="put" className={styles.form} noValidate onSubmit={onSubmit}>
-      <SectionCard title="Force update">
-        <p className={styles.note}>
-          An installed app older than the minimum version stops at a full-screen update screen with
-          a link to the store.
-        </p>
-        <LiveVersionStrip live={config.liveAndroidVersion} />
-        <ForceUpdateFields {...fieldProps} />
-      </SectionCard>
+    <Form
+      method="put"
+      action={`${location.pathname}${location.search}`}
+      className={styles.form}
+      noValidate
+      onSubmit={onSubmit}
+    >
+      <input type="hidden" name="intent" value="save-config" />
+      <input type="hidden" name="storedTimeoutMs" value={config.app.apiTimeoutMs ?? ""} />
+      {FIELD_KEYS.filter((k) => !SHOWN[tab].includes(k)).map((key) => (
+        <input key={key} type="hidden" name={key} value={draft[key]} />
+      ))}
 
-      <SectionCard title="Support contact">
-        <p className={styles.note}>
-          Users see these on the update and blocked screens, so they know who to contact.
-        </p>
-        <div className={styles.stack}>
-          <TextInput
-            id="config-support-email"
-            name="support.email"
-            label="Support email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            value={draft["support.email"]}
-            onChange={(value) => onChange("support.email", value)}
-            error={errorFor("support.email")}
+      {tab === "mobile" ? (
+        <>
+          <LifecycleCard
+            fields={fields}
+            platform={platform}
+            onPlatform={setPlatform}
+            live={config.liveAndroidVersion}
+            lastChange={newest(config.lastChange.android, config.lastChange.ios)}
           />
-          <TextInput
-            id="config-support-phone"
-            name="support.phone"
-            label="Support phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            value={draft["support.phone"]}
-            onChange={(value) => onChange("support.phone", value)}
-            hint="Include the country code, like +91 92792 30451."
-            error={errorFor("support.phone")}
-          />
-        </div>
-      </SectionCard>
+          <BannerCard fields={fields} lastChange={config.lastChange.app} />
+        </>
+      ) : (
+        <SupportCard fields={fields} countries={countries} lastChange={config.lastChange.support} />
+      )}
 
-      {refusal !== null && (
+      {refusal !== null ? (
         <MinVersionDialog
           refusal={refusal}
           enteredValue={draft["android.minVersion"].trim()}
-          onUseLive={(live) => {
-            onChange("android.minVersion", live);
+          onUseLive={(v) => {
+            onChange("android.minVersion", v);
             setRefusal(null);
           }}
           onClose={() => setRefusal(null)}
         />
-      )}
+      ) : null}
 
-      {notice}
+      <SaveBar dirty={dirty} saving={saving} errorCount={visibleErrors} onDiscard={discard} />
 
-      <div className={styles.saveBar}>
-        <p id={STATUS_ID} className={styles.status}>
-          {status}
-        </p>
-        <div className={styles.saveAction}>
-          <Button type="submit" size="large" disabled={!dirty || saving} describedBy={STATUS_ID}>
-            {saving ? "Saving…" : "Save changes"}
-          </Button>
-        </div>
-      </div>
+      {blocker.state === "blocked" ? (
+        <UnsavedDialog onStay={() => blocker.reset()} onLeave={() => blocker.proceed()} />
+      ) : null}
     </Form>
   );
+}
+
+function firstErrorPlatform(errors: FieldErrors): Platform | null {
+  const keys = Object.keys(errors);
+  if (keys.some((k) => k.startsWith("android."))) return "android";
+  if (keys.some((k) => k.startsWith("ios."))) return "ios";
+  return null;
+}
+
+function newest<T extends { at: string } | null>(a: T, b: T): T {
+  if (a === null) return b;
+  if (b === null) return a;
+  return a.at >= b.at ? a : b;
 }

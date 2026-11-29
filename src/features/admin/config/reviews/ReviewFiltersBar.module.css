@@ -1,0 +1,212 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+.stars {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.visuallyHidden {
+  composes: legend;
+}
+
+.check {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.chip {
+  position: relative;
+  cursor: pointer;
+}
+
+.chipFace {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  color: var(--color-text-body);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard),
+    transform var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.check:checked + .chipFace {
+  background: var(--color-text-strong);
+  border-color: var(--color-text-strong);
+  color: var(--color-surface-card);
+}
+
+.check:focus-visible + .chipFace,
+.check:focus-visible + .switchTrack {
+  outline: 2px solid var(--color-ring-focus);
+  outline-offset: 2px;
+}
+
+.chip:active .chipFace {
+  transform: scale(0.94);
+}
+
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-body);
+  cursor: pointer;
+}
+
+.switchTrack {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-default);
+  transition: background var(--motion-duration-base) var(--motion-ease-standard);
+}
+
+.switchThumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--motion-duration-base) var(--motion-ease-out);
+}
+
+.check:checked + .switchTrack {
+  background: var(--color-primary);
+}
+
+.check:checked + .switchTrack .switchThumb {
+  transform: translateX(16px);
+}
+
+.search {
+  display: flex;
+  flex: 1 1 18rem;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.fieldBox {
+  position: relative;
+  flex: 1 1 10rem;
+  display: flex;
+  min-width: 0;
+}
+
+.fieldBoxShort {
+  composes: fieldBox;
+  flex: 0 1 7rem;
+}
+
+/* Label sits on the field's top border and cuts it (same look as TextInput's floating variant). */
+.floatLabel {
+  position: absolute;
+  top: 0;
+  left: calc(var(--space-4) - var(--space-1));
+  z-index: 1;
+  transform: translateY(-50%);
+  padding: 0 var(--space-1);
+  background: linear-gradient(
+    to bottom,
+    var(--field-label-bg, var(--color-surface-card)) 0 calc(50% + 1px),
+    var(--color-surface-card) calc(50% + 1px)
+  );
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.2;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  font: inherit;
+  font-size: var(--font-size-base);
+  color: var(--color-text-strong);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--color-ring-focus);
+  outline-offset: 1px;
+}
+
+.apply {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.apply:hover {
+  background: var(--color-primary-hover);
+}
+
+.apply:focus-visible,
+.reset:focus-visible {
+  outline: 2px solid var(--color-ring-focus);
+  outline-offset: 2px;
+}
+
+.reset {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-2);
+  color: var(--color-text-link);
+  font-weight: var(--font-weight-semibold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chipFace,
+  .switchTrack,
+  .switchThumb {
+    transition: none;
+  }
+}

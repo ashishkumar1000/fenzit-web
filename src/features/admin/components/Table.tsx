@@ -1,6 +1,7 @@
 import { type ReactNode } from "react";
 import { SkeletonBlock, SkeletonList } from "../../../components/ui/Skeleton";
 import { StatusBadge } from "./Badge";
+import { EmptyArt } from "./CardArt";
 import styles from "./Table.module.css";
 
 export interface TableCell {
@@ -27,9 +28,14 @@ type TableProps = {
 export function DataTable({ columns, rows, empty }: TableProps) {
   if (rows.length === 0) {
     return (
-      <p className={styles.empty} aria-live="polite">
-        {empty}
-      </p>
+      <div className={styles.empty}>
+        <span className={styles.emptyArt} aria-hidden="true">
+          <EmptyArt />
+        </span>
+        <p className={styles.emptyText} aria-live="polite">
+          {empty}
+        </p>
+      </div>
     );
   }
   return (

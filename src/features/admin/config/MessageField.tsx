@@ -20,7 +20,7 @@ export function MessageField({ id, name, label, value, onChange, error }: Messag
 
   return (
     <div className={styles.field}>
-      <label className={styles.label} htmlFor={id}>
+      <label className={styles.floatLabel} htmlFor={id}>
         {label}
       </label>
       <textarea
