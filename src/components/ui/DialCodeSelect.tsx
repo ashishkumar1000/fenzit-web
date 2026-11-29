@@ -15,6 +15,9 @@ type DialCodeSelectProps = {
    *  a dial code, so the ISO code tells them apart. Each option's native
    *  tooltip carries the full country name in both modes. */
   compact?: boolean;
+  /** The control is on its own, not joined to a phone field: it draws its own
+   *  box and focus ring instead of a divider on its right edge. */
+  standalone?: boolean;
 };
 
 function countryLabel(country: CountryCode): string {
@@ -33,12 +36,13 @@ export function DialCodeSelect({
   onChange,
   disabled = false,
   compact = false,
+  standalone = false,
 }: DialCodeSelectProps) {
   const selected = countries.find((country) => country.dialCode === value);
   const labelFor = (country: CountryCode): string =>
     compact ? `${country.iso2} ${country.dialCode}` : countryLabel(country);
   return (
-    <span className={styles.dialField}>
+    <span className={standalone ? `${styles.dialField} ${styles.standalone}` : styles.dialField}>
       <label htmlFor={id} className={styles.visuallyHidden}>
         Country Code
       </label>

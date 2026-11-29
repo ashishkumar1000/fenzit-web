@@ -1,4 +1,4 @@
-import type { ChangeEvent } from "react";
+import { useState, type ChangeEvent } from "react";
 import { useBlocker } from "react-router";
 import { useUnsavedWarning } from "../../../hooks/useUnsavedWarning";
 import { Button } from "../../../components/ui/Button";
@@ -14,8 +14,11 @@ import { ADDRESS_MIN_LENGTH } from "./addressRules";
 import { ImportResults } from "./ImportResults";
 import { importButtonLabel, submitBlockedReason, summarise } from "./importSummary";
 import type { SheetRow } from "./importModel";
+import { downloadSampleCsv, downloadSampleXlsx } from "./sampleFile";
 import { useImportSheet } from "./useImportSheet";
 import styles from "./BulkImportPanel.module.css";
+
+const SAMPLE_FAILED_MESSAGE = "Could not build the sample file. Try the .csv sample instead.";
 
 type LocationBarProps = {
   rows: SheetRow[];
@@ -81,6 +84,7 @@ type BulkImportPanelProps = {
  */
 export function BulkImportPanel({ companyId, countries }: BulkImportPanelProps) {
   const importer = useImportSheet(companyId);
+  const [sampleError, setSampleError] = useState<string | null>(null);
   // A loaded sheet that is not imported yet is work in progress: ask before leaving it.
   const unsaved = importer.sheet !== null && importer.commit.state !== "done";
   useUnsavedWarning(unsaved);
@@ -97,6 +101,15 @@ export function BulkImportPanel({ companyId, countries }: BulkImportPanelProps) 
   const busy = commit.state === "submitting" || commit.state === "done";
   const summary = summarise(sheet?.rows ?? []);
   const blockedReason = submitBlockedReason({ commit: commit.state, checking, summary });
+
+  async function onSampleXlsx(): Promise<void> {
+    setSampleError(null);
+    try {
+      await downloadSampleXlsx();
+    } catch {
+      setSampleError(SAMPLE_FAILED_MESSAGE);
+    }
+  }
 
   function onFileChange(event: ChangeEvent<HTMLInputElement>): void {
     const file = event.target.files?.[0];
@@ -115,16 +128,35 @@ export function BulkImportPanel({ companyId, countries }: BulkImportPanelProps) 
         />
 
         <div className={styles.upload}>
-          <label className={styles.uploadButton}>
-            Choose a .xlsx or .csv file
-            <input
-              type="file"
-              accept=".xlsx,.csv"
-              className={styles.fileInput}
-              disabled={reading || busy}
-              onChange={onFileChange}
-            />
-          </label>
+          <p className={styles.note}>
+            The sample has one example row, named &quot;EXAMPLE - delete this row&quot;. Delete it
+            before you upload.
+          </p>
+          {/* The picker and both samples share one row: three ways to get a
+              sheet, side by side, wrapping only when the width runs out. */}
+          <div className={styles.uploadRow}>
+            <label className={styles.uploadButton}>
+              Choose a .xlsx or .csv file
+              <input
+                type="file"
+                accept=".xlsx,.csv"
+                className={styles.fileInput}
+                disabled={reading || busy}
+                onChange={onFileChange}
+              />
+            </label>
+            <Button variant="secondary" onClick={() => void onSampleXlsx()}>
+              Download sample .xlsx
+            </Button>
+            <Button variant="secondary" onClick={downloadSampleCsv}>
+              Download sample .csv
+            </Button>
+          </div>
+          {sampleError ? (
+            <p className={styles.error} role="alert">
+              {sampleError}
+            </p>
+          ) : null}
           <p className={styles.note}>
             {sheet
               ? "Choosing a new file replaces the rows on this screen."

@@ -24,6 +24,8 @@
   display: grid;
   gap: var(--space-2);
   justify-items: start;
+  /* A quiet block, set apart from the column table above it. */
+  padding-top: var(--space-1);
 }
 
 .countryLabel {
@@ -33,25 +35,8 @@
   color: var(--color-text-strong);
 }
 
-.samples {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.sampleCopy {
+.countryHelp {
   margin: 0;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
-}
-
-.sampleButtons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-.error {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-danger);
 }

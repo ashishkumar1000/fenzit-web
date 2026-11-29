@@ -5,6 +5,24 @@
   border-right: 1px solid var(--color-border-default);
 }
 
+/* On its own the control is a field, not half of one: its own box, focus ring
+   and full height, with no divider looking for a phone input that is not there. */
+.standalone {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+}
+
+.standalone:focus-within {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.standalone .dialSelect {
+  min-height: var(--touch-comfort);
+  border-radius: var(--radius-md);
+}
+
 /* The select and its sizer share one grid cell, so the cell is as wide as the chosen country. */
 .selectSizer {
   position: relative;

@@ -110,6 +110,25 @@ describe("states before any file", () => {
     expect(screen.getByRole("button", { name: "Download sample .csv" })).toBeTruthy();
   });
 
+  it("puts the file picker and both sample downloads in one action row", () => {
+    renderPanel(<BulkImportPanel companyId={COMPANY} countries={COUNTRIES} />);
+    const picker = screen.getByLabelText("Choose a .xlsx or .csv file").closest("label");
+    const xlsx = screen.getByRole("button", { name: "Download sample .xlsx" });
+    const csv = screen.getByRole("button", { name: "Download sample .csv" });
+    // Three ways to get a sheet sit on one line, not three stacked rows.
+    expect(picker?.parentElement).toBe(xlsx.parentElement);
+    expect(xlsx.parentElement).toBe(csv.parentElement);
+  });
+
+  it("explains what the sheet-wide phone country is for, right beside it", () => {
+    renderPanel(<BulkImportPanel companyId={COMPANY} countries={COUNTRIES} />);
+    expect(
+      screen.getByText(
+        "Used only when a row's phone has no +country code. A code in the row wins.",
+      ),
+    ).toBeTruthy();
+  });
+
   it("shows the format's required and optional columns, with address_details named as the sheet names it", () => {
     renderPanel(<BulkImportPanel companyId={COMPANY} countries={COUNTRIES} />);
     expect(screen.getByRole("rowheader", { name: "address_details" })).toBeTruthy();
