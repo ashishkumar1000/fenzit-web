@@ -58,7 +58,7 @@ export function AdminCustomersPage() {
     return (
       <>
         <TopBar />
-        <Tabs basePath={CUSTOMERS_PATH} tabs={TABS} current={data.tab} />
+        <Tabs basePath={CUSTOMERS_PATH} tabs={TABS} current={data.tab} preserveSearch />
         <div className={styles.card}>
           <p className={styles.failed} role="alert">
             We could not load the customer list. Please go back to the menu and open this page
@@ -74,11 +74,13 @@ export function AdminCustomersPage() {
       <>
         <TopBar />
         <PageHead selfName={data.selfName} lede="Upload your customer list from a spreadsheet." />
-        <Tabs basePath={CUSTOMERS_PATH} tabs={TABS} current={data.tab} />
-        {/* The panel's card title is an <h3>; this keeps the page's outline
-            descending (h1 → h2 → h3) without a second visible heading. */}
-        <h2 className={styles.visuallyHidden}>Bulk import</h2>
-        <BulkImportPanel companyId={data.companyId} countries={data.countries} />
+        <Tabs basePath={CUSTOMERS_PATH} tabs={TABS} current={data.tab} preserveSearch />
+        <div className={styles.cardSlot}>
+          {/* The panel's card title is an <h3>; this keeps the page's outline
+              descending (h1 → h2 → h3) without a second visible heading. */}
+          <h2 className={styles.visuallyHidden}>Bulk import</h2>
+          <BulkImportPanel companyId={data.companyId} countries={data.countries} />
+        </div>
       </>
     );
   }
@@ -142,7 +144,7 @@ export function AdminCustomersPage() {
           </>
         }
       />
-      <Tabs basePath={CUSTOMERS_PATH} tabs={TABS} current={data.tab} />
+      <Tabs basePath={CUSTOMERS_PATH} tabs={TABS} current={data.tab} preserveSearch />
       <ConsoleTiles tiles={tiles} />
       <div className={styles.card}>
         <div className={styles.filterBar}>

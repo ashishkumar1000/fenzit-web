@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import styles from "./Tabs.module.css";
 
 /**
@@ -16,6 +16,7 @@ export function Tabs({
   basePath,
   tabs,
   current,
+  preserveSearch = false,
 }: {
   basePath: string;
   /** `badge`, when present, is a small count beside the label — e.g. the
@@ -30,13 +31,31 @@ export function Tabs({
   }>;
   /** The active tab's value. */
   current: string;
+  /** Carry the current address's other params (filters, sort, page) into the
+   *  tab links, so switching tabs and coming back returns to the same view.
+   *  Off by default: a tab whose params mean something different per section
+   *  would otherwise inherit them. */
+  preserveSearch?: boolean;
 }) {
+  const location = useLocation();
+  // `tab` is the tab strip's own param; everything else belongs to the page.
+  const carried = new URLSearchParams(preserveSearch ? location.search : "");
+  carried.delete("tab");
+  const query = carried.toString();
+
+  const hrefFor = (tab: { value: string; to?: string }): string => {
+    if (tab.to !== undefined) return tab.to;
+    const isFirst = tab.value === tabs[0]?.value;
+    if (query === "") return isFirst ? basePath : `${basePath}?tab=${tab.value}`;
+    return `${basePath}?${query}${isFirst ? "" : `&tab=${tab.value}`}`;
+  };
+
   return (
     <nav className={styles.bar} aria-label="Page sections">
       {tabs.map((tab) => (
         <Link
           key={tab.value}
-          to={tab.to ?? (tab.value === tabs[0]?.value ? basePath : `${basePath}?tab=${tab.value}`)}
+          to={hrefFor(tab)}
           className={tab.value === current ? styles.tabActive : styles.tab}
           aria-current={tab.value === current ? "page" : undefined}
         >

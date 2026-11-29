@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import styles from "./Button.module.css";
 
 type ButtonProps = {
@@ -14,6 +14,8 @@ type ButtonProps = {
   autoFocus?: boolean;
   /** Extra classes from the calling component's module (spacing, hit area). */
   className?: string;
+  /** The button element, for a caller that must move focus or measure it. */
+  ref?: Ref<HTMLButtonElement>;
   children: ReactNode;
 };
 
@@ -27,12 +29,14 @@ export function Button({
   describedBy,
   autoFocus = false,
   className,
+  ref,
   children,
 }: ButtonProps) {
   const variantClass = variant === "primary" ? styles.primary : styles.secondary;
   const sizeClass = size === "large" ? styles.large : size === "compact" ? styles.compact : "";
   return (
     <button
+      ref={ref}
       type={type}
       className={`${styles.base} ${variantClass} ${sizeClass}${className === undefined ? "" : ` ${className}`}`}
       disabled={disabled}

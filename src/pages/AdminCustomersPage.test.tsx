@@ -310,6 +310,31 @@ describe("AdminCustomersPage: the Bulk Import tab", () => {
     expect(pageCalls()).toBe(afterListVisit + 1);
   });
 
+  it("carries the list's filters into the tab links and back again", async () => {
+    renderCustomers("/admin/company/customers?q=sharma&bucket=repeat&sort=name_az");
+    await screen.findByText("Sharma General Store");
+    const importLink = screen.getByRole("link", { name: "Bulk Import" });
+    expect(importLink.getAttribute("href")).toBe(
+      "/admin/company/customers?q=sharma&bucket=repeat&sort=name_az&tab=import",
+    );
+
+    fireEvent.click(importLink);
+    expect(await screen.findByText("Import customers from a sheet")).toBeTruthy();
+    const back = screen.getByRole("link", { name: "All Customers" });
+    // The list's view is remembered — and `tab` itself is not carried back.
+    expect(back.getAttribute("href")).toBe(
+      "/admin/company/customers?q=sharma&bucket=repeat&sort=name_az",
+    );
+
+    fireEvent.click(back);
+    await screen.findByText("Sharma General Store");
+    const pageCalls = sentRequests().filter((r) => r.url.includes("/customers/page"));
+    const last = new URL(pageCalls.at(-1)?.url ?? "");
+    expect(last.searchParams.get("search")).toBe("sharma");
+    expect(last.searchParams.get("filter")).toBe("repeat");
+    expect(last.searchParams.get("sort")).toBe("name_az");
+  });
+
   it("keeps the heading outline descending (h1, h2, h3) for screen readers", async () => {
     renderCustomers("/admin/company/customers?tab=import");
     await screen.findByText("Import customers from a sheet");

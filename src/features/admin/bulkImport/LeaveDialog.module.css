@@ -1,22 +1,27 @@
-/* The dialog sits over the page; the page behind is dimmed so the choice is the only thing to act on. */
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: var(--space-4);
-  background: rgb(0 0 0 / 0.4);
-}
-
+/* A native modal dialog: the browser centers it in the top layer, over the
+   dimmed page, and does the focus trapping itself. There is no backdrop div —
+   ::backdrop is the dim. */
 .dialog {
-  display: grid;
-  gap: var(--space-4);
-  width: min(100%, 28rem);
+  width: min(calc(100vw - 2 * var(--space-4)), 28rem);
+  max-width: none;
+  max-height: calc(100vh - 2 * var(--space-4));
+  margin: auto;
   padding: var(--space-5);
+  border: none;
   border-radius: var(--radius-lg);
   background: var(--color-surface-card);
   box-shadow: var(--shadow-sm);
+}
+
+/* The UA hides a closed dialog with `display: none`; an author `display` must
+   therefore only apply while it is open, or it would render unopened. */
+.dialog[open] {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
 }
 
 .title {
