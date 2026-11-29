@@ -660,6 +660,31 @@
     height: 24px;
   }
 
+  /* At rest the collapsed rail is icons only — the expand control appears
+     when the rail is hovered or focused, the way an icon rail's own controls
+     show up as you approach them. It keeps its 24px slot, so nothing moves
+     when it appears, and pointer-events are off while invisible, so a click
+     on empty rail space cannot expand it by accident. */
+  .sidebar[data-collapsed="true"] .railToggle {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-duration-fast) ease;
+  }
+
+  .sidebar[data-collapsed="true"]:hover .railToggle,
+  .sidebar[data-collapsed="true"]:focus-within .railToggle {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* A touch screen has no hover to reveal it with, so there it stays visible. */
+  @media (hover: none) {
+    .sidebar[data-collapsed="true"] .railToggle {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
   .sidebar[data-collapsed="true"] .nav {
     align-items: center;
     width: 100%;
