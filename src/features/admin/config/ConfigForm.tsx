@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Form, useBlocker, useLocation, useNavigate } from "react-router";
 import { useUnsavedWarning } from "../../../hooks/useUnsavedWarning";
 import type { CountryCode } from "../../../services/countryCodes";
-import { UnsavedDialog } from "./form/UnsavedDialog";
+import { UnsavedDialog } from "../../../components/ui/UnsavedDialog";
 import type { AppRoadblockConfig } from "./configApi";
 import {
   androidMinVersionRefusal,

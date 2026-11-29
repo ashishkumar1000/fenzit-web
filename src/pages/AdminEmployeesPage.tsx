@@ -23,6 +23,8 @@ import {
   ZapIcon,
 } from "../components/ui/consoleIcons";
 import { JOB_WORDS, ROLE_WORDS, SORT_WORDS } from "../features/admin/employeesLabels";
+import { Tabs } from "../features/admin/components/Tabs";
+import { EMPLOYEE_TABS, EMPLOYEES_PATH } from "../features/admin/employeeImport/employeeTabs";
 import styles from "./AdminEmployeesPage.module.css";
 
 /**
@@ -102,6 +104,7 @@ export function AdminEmployeesPage() {
   return (
     <>
       <TopBar />
+      <Tabs basePath={EMPLOYEES_PATH} tabs={EMPLOYEE_TABS} current="employees" />
       <header className={styles.pageHead}>
         <div>
           <h1 className={styles.heading}>

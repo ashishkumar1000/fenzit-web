@@ -1,4 +1,7 @@
 .dialog {
+  /* The global `* { margin: 0 }` reset removes the native dialog's auto
+     centring. Put it back here (the holiday popup idiom). */
+  margin: auto;
   width: min(32rem, calc(100% - var(--space-8)));
   max-height: calc(100dvh - var(--space-12));
   padding: var(--space-6);

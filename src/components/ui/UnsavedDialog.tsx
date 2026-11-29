@@ -1,9 +1,26 @@
 import { useCallback } from "react";
-import { Button } from "../../../../components/ui/Button";
+import { Button } from "./Button";
 import styles from "./UnsavedDialog.module.css";
 
-/** Asked before leaving the settings with edits not saved. Escape = stay. */
-export function UnsavedDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+type Props = {
+  /** The question in the heading. */
+  title?: string;
+  /** What the user will lose, in plain English. */
+  body?: string;
+  /** The label on the leave button. */
+  leaveLabel?: string;
+  onStay: () => void;
+  onLeave: () => void;
+};
+
+/** Asked before leaving a screen with unsaved work. Escape = stay. */
+export function UnsavedDialog({
+  title = "Leave without saving?",
+  body = "You changed some settings and did not save them. If you leave now, those changes are lost.",
+  leaveLabel = "Leave and lose changes",
+  onStay,
+  onLeave,
+}: Props) {
   const attach = useCallback((el: HTMLDialogElement | null) => {
     if (el !== null && !el.open) el.showModal();
   }, []);
@@ -19,14 +36,14 @@ export function UnsavedDialog({ onStay, onLeave }: { onStay: () => void; onLeave
       }}
     >
       <h3 id="unsaved-title" className={styles.title}>
-        Leave without saving?
+        {title}
       </h3>
       <p id="unsaved-body" className={styles.body}>
-        You changed some settings and did not save them. If you leave now, those changes are lost.
+        {body}
       </p>
       <div className={styles.actions}>
         <Button variant="secondary" onClick={onLeave}>
-          Leave and lose changes
+          {leaveLabel}
         </Button>
         <Button onClick={onStay} autoFocus>
           Stay and keep editing

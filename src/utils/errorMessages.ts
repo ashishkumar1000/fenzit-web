@@ -54,6 +54,16 @@ const MESSAGES_BY_CODE = new Map<string, string>([
     "HIERARCHY_DEPTH",
     "That would make the team more than 20 levels deep. Pick a manager higher up.",
   ],
+  // Employee bulk import (plan 8). The 409 does not name the running batch, so the copy points to waiting.
+  [
+    "IMPORT_ALREADY_RUNNING",
+    "Another import is still running for your company. Wait for it to finish, then try again.",
+  ],
+  // The key was sent with different rows. The import screen starts a new attempt.
+  [
+    "IDEMPOTENCY_KEY_REUSED",
+    "These rows changed since you last tried. Check them and confirm the import again.",
+  ],
 ]);
 
 export const NO_COMPANY_MESSAGE =

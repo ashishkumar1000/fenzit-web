@@ -247,6 +247,34 @@ export const routes: RouteObject[] = [
             },
           },
           {
+            // Story 8 (employee bulk import): the upload and review page. Owner only.
+            path: "company/employees/import",
+            lazy: async () => {
+              const [page, loaderModule] = await Promise.all([
+                import("../pages/AdminEmployeeImportPage"),
+                import("../features/admin/employeeImport/loaders"),
+              ]);
+              return {
+                Component: page.AdminEmployeeImportPage,
+                loader: loaderModule.employeeImportLoader,
+              };
+            },
+          },
+          {
+            // Story 9: one import batch, live while it runs, then the result. Owner only.
+            path: "company/employees/import/:batchId",
+            lazy: async () => {
+              const [page, loaderModule] = await Promise.all([
+                import("../pages/AdminEmployeeBatchPage"),
+                import("../features/admin/employeeImport/batchLoader"),
+              ]);
+              return {
+                Component: page.AdminEmployeeBatchPage,
+                loader: loaderModule.batchLoader,
+              };
+            },
+          },
+          {
             path: "company/employees",
             lazy: async () => {
               const [page, loaderModule] = await Promise.all([
