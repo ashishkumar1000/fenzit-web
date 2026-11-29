@@ -88,7 +88,7 @@ export function BulkImportPanel({ companyId, countries }: BulkImportPanelProps) 
   if (companyId === null) {
     return (
       <SectionCard title="Import customers">
-        <p className={styles.note}>Pick a company above before you import its customers.</p>
+        <p className={styles.note}>Select a company before importing its customers.</p>
       </SectionCard>
     );
   }

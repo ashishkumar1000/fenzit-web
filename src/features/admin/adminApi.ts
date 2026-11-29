@@ -26,6 +26,11 @@ export type CurrentUser = {
     billingCycle?: string;
     autoRenews?: boolean;
   } | null;
+  /** The caller's own company, from their membership — never a header the
+   *  browser chose. `/users/me` sends it for a company admin and an employee;
+   *  optional so an older backend never breaks this shape, and null/absent
+   *  means the page must not run company-scoped work. */
+  tenant?: { id: string } | null;
   /** Epic 22 (CAP-1) — the employee's own job switches. Present for
    *  employees; absent (undefined) on other shapes of the profile. Display
    *  truth only — the create endpoint re-checks server-side. */

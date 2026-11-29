@@ -98,7 +98,7 @@ afterEach(() => {
 describe("states before any file", () => {
   it("asks for a company when none is picked, and offers no file input", () => {
     renderPanel(<BulkImportPanel companyId={null} countries={COUNTRIES} />);
-    expect(screen.getByText("Pick a company above before you import its customers.")).toBeTruthy();
+    expect(screen.getByText("Select a company before importing its customers.")).toBeTruthy();
     expect(screen.queryByLabelText("Choose a .xlsx or .csv file")).toBeNull();
   });
 

@@ -1,5 +1,9 @@
 import { Link, useLoaderData, useLocation, useNavigation } from "react-router";
+import type { ReactNode } from "react";
 import type { adminCustomersLoader } from "../features/admin/adminBrowseLoaders";
+import { BulkImportPanel } from "../features/admin/bulkImport/BulkImportPanel";
+import { Tabs } from "../features/admin/components/Tabs";
+import { CUSTOMERS_PATH } from "../features/admin/customersUrl";
 import { ConsoleTiles, type ConsoleTile } from "../features/admin/components/ConsoleTiles";
 import { CustomersTable } from "../features/admin/components/CustomersTable";
 import { TableSkeleton } from "../features/admin/components/Table";
@@ -22,12 +26,27 @@ import {
 } from "../components/ui/consoleIcons";
 import styles from "./AdminCustomersPage.module.css";
 
+/** The page's two sections, one tab each — the same pattern as the Jobs page:
+ *  a tab change is navigation (`?tab=`), and the loader fetches only the
+ *  active tab's data. */
+const TABS = [
+  { value: "customers", label: "All Customers" },
+  { value: "import", label: "Bulk Import" },
+];
+
+/** The list tab's greeting line; the import tab passes its own. */
+const LIST_LEDE =
+  "Manage all your customers, their phone numbers, addresses and booked jobs in one place.";
+
 /**
  * The customers page in the console's new design: a top bar (breadcrumb), the
  * greeting block with its actions, the four console tiles, then the customers
  * card — bucket chips, search and sort dropdown, the paged table, and the
  * pager with rows-per-page and go-to. Every filter state is the URL's; the
  * loader asks /customers/page for exactly that view.
+ *
+ * Bulk Import is the page's second tab: the shipped panel, given the owner's
+ * own company, with no tiles and no add/export actions of its own.
  */
 
 export function AdminCustomersPage() {
@@ -37,11 +56,27 @@ export function AdminCustomersPage() {
 
   if (data.state === "failed") {
     return (
-      <div className={styles.card}>
-        <p className={styles.failed} role="alert">
-          We could not load the customer list. Please go back to the menu and open this page again.
-        </p>
-      </div>
+      <>
+        <TopBar />
+        <Tabs basePath={CUSTOMERS_PATH} tabs={TABS} current={data.tab} />
+        <div className={styles.card}>
+          <p className={styles.failed} role="alert">
+            We could not load the customer list. Please go back to the menu and open this page
+            again.
+          </p>
+        </div>
+      </>
+    );
+  }
+
+  if (data.tab === "import") {
+    return (
+      <>
+        <TopBar />
+        <PageHead selfName={data.selfName} lede="Upload your customer list from a spreadsheet." />
+        <Tabs basePath={CUSTOMERS_PATH} tabs={TABS} current={data.tab} />
+        <BulkImportPanel companyId={data.companyId} countries={data.countries} />
+      </>
     );
   }
 
@@ -95,24 +130,16 @@ export function AdminCustomersPage() {
   return (
     <>
       <TopBar />
-      <header className={styles.pageHead}>
-        <div>
-          <h1 className={styles.heading}>
-            {selfName === null ? "Hello" : `Hello, ${selfName}`}
-            <span className={styles.rolePill}>
-              <CrownIcon size={13} className={styles.rolePillIcon} />
-              Owner
-            </span>
-          </h1>
-          <p className={styles.lede}>
-            Manage all your customers, their phone numbers, addresses and booked jobs in one place.
-          </p>
-        </div>
-        <div className={styles.pageActions}>
-          <AddCustomerControl countries={countries} />
-          <ExportCustomersButton />
-        </div>
-      </header>
+      <PageHead
+        selfName={selfName}
+        actions={
+          <>
+            <AddCustomerControl countries={countries} />
+            <ExportCustomersButton />
+          </>
+        }
+      />
+      <Tabs basePath={CUSTOMERS_PATH} tabs={TABS} current={data.tab} />
       <ConsoleTiles tiles={tiles} />
       <div className={styles.card}>
         <div className={styles.filterBar}>
@@ -176,6 +203,36 @@ export function AdminCustomersPage() {
         )}
       </div>
     </>
+  );
+}
+
+/** The greeting block, on both tabs: the owner's name and the Owner pill. The
+ *  `lede` follows the tab, since each one is a different job. The list tab
+ *  carries the page's two actions; the import tab passes none — it adds
+ *  customers from a sheet, not one at a time, and has nothing to export. */
+function PageHead({
+  selfName,
+  lede = LIST_LEDE,
+  actions,
+}: {
+  selfName: string | null;
+  lede?: string;
+  actions?: ReactNode;
+}) {
+  return (
+    <header className={styles.pageHead}>
+      <div>
+        <h1 className={styles.heading}>
+          {selfName === null ? "Hello" : `Hello, ${selfName}`}
+          <span className={styles.rolePill}>
+            <CrownIcon size={13} className={styles.rolePillIcon} />
+            Owner
+          </span>
+        </h1>
+        <p className={styles.lede}>{lede}</p>
+      </div>
+      {actions === undefined ? null : <div className={styles.pageActions}>{actions}</div>}
+    </header>
   );
 }
 

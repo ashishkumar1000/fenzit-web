@@ -62,17 +62,45 @@ import { settle, type Slice } from "./slice";
 
 export type BrowseFail = { state: "failed" };
 
+/** The Customers page's tabs. The list and the bulk import each live on one
+ *  tab, and the loader fetches only the active tab's data — a tab change is
+ *  navigation, so the list's page is never asked for while the import is open. */
+export type CustomersTab = "customers" | "import";
+
+/** The tab an address names — the first tab when the address is bare, and the
+ *  list tab for anything unknown (a hand-edited `?tab=jobs` included). */
+export function resolveCustomersTab(request: Request): CustomersTab {
+  const requested = new URL(request.url).searchParams.get("tab") ?? "";
+  return requested === "import" ? "import" : "customers";
+}
+
+/** One tab's data. Every variant carries `tab`, so a failed load still renders
+ *  the tab strip instead of guessing which section the owner asked for. */
 export type CustomersData =
+  | { state: "failed"; tab: CustomersTab }
   | {
       state: "ok";
+      tab: "customers";
       result: CustomersPageResult;
       filters: CustomersFilters;
       /** The signed-in owner's display name for the greeting. */
       selfName: string | null;
-      /** Country choices for the add-customer dialog's phone field. */
+      /** Country choices for the add-customer dialog's phone field, and for
+       *  the import tab's sheet-wide dial code. */
       countries: CountryCode[];
     }
-  | BrowseFail;
+  | {
+      state: "ok";
+      tab: "import";
+      /** The signed-in owner's display name for the greeting. */
+      selfName: string | null;
+      /** Country choices for the sheet-wide dial code. */
+      countries: CountryCode[];
+      /** The owner's own company — the import's target on every call. Null
+       *  only if the profile carried no company (the panel then refuses
+       *  rather than sending a company-scoped request). */
+      companyId: string | null;
+    };
 
 /** The Customers page's filters, all carried in the URL — the same contract
  *  as the Employees page: the loader owns the reading and the defaults, so
@@ -175,8 +203,23 @@ export const JOBS_PAGE_SIZES = [10, 25, 50] as const;
 export async function adminCustomersLoader({
   request,
 }: LoaderFunctionArgs): Promise<CustomersData> {
+  // Read before the access check, so a failed load still names the tab the
+  // owner asked for and the strip keeps its place.
+  const tab = resolveCustomersTab(request);
   try {
     const { token, me } = await requireConsoleRole(request, ["owner"]);
+    // The import tab asks the backend for nothing until the owner uploads a
+    // sheet — only the dial-code list is read here.
+    if (tab === "import") {
+      const countries = await loadCountries(request);
+      return {
+        state: "ok",
+        tab,
+        selfName: me.name,
+        countries,
+        companyId: me.tenant?.id ?? null,
+      };
+    }
     const filters = readCustomersFilters(new URL(request.url));
     const [result, countries] = await Promise.all([
       fetchCustomersPage(
@@ -192,7 +235,7 @@ export async function adminCustomersLoader({
       ),
       loadCountries(request),
     ]);
-    return { state: "ok", result, filters, selfName: me.name, countries };
+    return { state: "ok", tab, result, filters, selfName: me.name, countries };
   } catch (error) {
     if (error instanceof Response) throw error;
     if (isAuthError(error)) {
@@ -200,7 +243,7 @@ export async function adminCustomersLoader({
       throw redirect("/login");
     }
     if (request.signal.aborted) throw error;
-    return { state: "failed" };
+    return { state: "failed", tab };
   }
 }
 

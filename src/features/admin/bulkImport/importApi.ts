@@ -4,10 +4,12 @@ import { companyScopedHeaders } from "../companyContext";
 import { IMPORT_COLUMNS, type ImportFlag, type RowReason, type SheetRow } from "./importModel";
 
 /**
- * Clients for the staff customer import, matched to the backend contract in
- * fenzit-be (customers/import and places/geocode). Every call is staff-only and
- * company-scoped: X-Company-Id is the company the staff member picked, and
- * companyScopedHeaders throws before any request if none is picked.
+ * Clients for the customer import, matched to the backend contract in
+ * fenzit-be (customers/import and places/geocode). Every call needs
+ * `customer.write` (a company owner or Fenzit staff — never an employee or a
+ * viewer) and is company-scoped: X-Company-Id is the company the sheet is for
+ * — staff pick it, and the owner's own page passes their own — and
+ * companyScopedHeaders throws before any request if none is given.
  * Row keys are the sheet's snake_case headers. Cells go out as text, blank as "".
  */
 
@@ -66,7 +68,7 @@ export function toPayload(row: SheetRow): RowPayload {
   return payload;
 }
 
-/** Headers for a staff call: the token, the picked company, and any extras. */
+/** Headers for an import call: the token, the company, and any extras. */
 function staffHeaders(
   companyId: string | null,
   extra: Record<string, string> = {},

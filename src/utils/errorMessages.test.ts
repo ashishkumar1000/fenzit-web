@@ -14,6 +14,7 @@ describe("messageForError: known codes", () => {
     ["LEAVE_NOT_PENDING", /no longer waiting/i],
     ["LEAVE_NOT_REVOKABLE", /not started yet/i],
     ["LEAVE_INVALID_TRANSITION", /already moved on/i],
+    ["SUBSCRIPTION_EXPIRED", /plan has ended/i],
   ])("maps %s to its own copy", (code, expected) => {
     expect(messageForError(new ApiError(400, "technical", code))).toMatch(expected);
   });

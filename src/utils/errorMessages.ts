@@ -13,6 +13,13 @@ const MESSAGES_BY_CODE = new Map<string, string>([
   ["ALREADY_IN_TEAM", "This person is already part of your team."],
   ["RATE_LIMIT_EXCEEDED", "Too many attempts. Please wait a few minutes and try again."],
   ["RATE_LIMITED", "Too many attempts. Please wait a few minutes and try again."],
+  // The owner's writes in a lapsed company get a 402, not a 403. Saying so is
+  // the difference between "ask support to renew" and a retry that cannot work.
+  // Screen-neutral: this one map serves every owner write, not just the import.
+  [
+    "SUBSCRIPTION_EXPIRED",
+    "Your company's plan has ended. Ask Fenzit support to renew it before making changes.",
+  ],
   ["INVALID_OTP", "That code is not right. Check it and try again."],
   ["OTP_EXPIRED", "That code has expired. Ask for a new one."],
   ["OTP_SESSION_LOCKED", "Too many wrong codes. Wait before you try again."],

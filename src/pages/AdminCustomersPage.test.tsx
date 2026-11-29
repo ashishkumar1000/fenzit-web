@@ -29,10 +29,13 @@ afterAll(() => {
 });
 
 let customersAnswer: () => Response;
+/** The company `/users/me` reports. Tests that need a company-less profile set it to null. */
+let meTenant: { id: string } | null = { id: "tenant-1" };
 
 beforeEach(() => {
   customersAnswer = () =>
     customersEnvelope(seededRows(), 12, { total: 12, new: 5, single: 3, repeat: 4 });
+  meTenant = { id: "tenant-1" };
   installFetchMock();
   setRespond(respondDefault);
 });
@@ -95,12 +98,55 @@ function respondDefault(url: string): Response {
       phoneNumber: "9900000001",
       employeeCode: null,
       status: "active",
+      tenant: meTenant,
     });
   }
   if (url.includes("/customers/page")) return customersAnswer();
-  // The add-customer dialog's dial codes: an empty list degrades to the
-  // India fallback.
-  if (url.includes("/country-codes")) return jsonResponse([]);
+  if (url.includes("/customers/import/validate")) {
+    // Two clean rows: the panel counts them and enables the import button.
+    return jsonResponse({
+      rows: [0, 1].map((rowIndex) => ({
+        rowIndex,
+        status: "valid",
+        reasons: [],
+        flags: [],
+        existingCustomerId: null,
+      })),
+      summary: { total: 2, valid: 2, invalid: 0, willUpdateExisting: 0, noMapPin: 2 },
+    });
+  }
+  if (url.includes("/places/geocode")) {
+    return jsonResponse({
+      formattedAddress: "1 Park St, Bengaluru 560001, India",
+      latitude: 12.97,
+      longitude: 77.59,
+      approximate: false,
+      city: "Bengaluru",
+      state: "Karnataka",
+      pincode: "560001",
+    });
+  }
+  if (url.includes("/customers/import/commit")) {
+    return jsonResponse({
+      batchId: "b-1",
+      rows: [0, 1].map((rowIndex) => ({
+        rowIndex,
+        status: "created",
+        customerId: `c-new-${rowIndex}`,
+        reasons: [],
+      })),
+      summary: { total: 2, created: 2, updated: 0, failed: 0 },
+    });
+  }
+  // The add-customer dialog's dial codes, and the import tab's sheet-wide dial
+  // code: two countries, so a test can prove the loader's list reaches the
+  // panel and not just the built-in India fallback.
+  if (url.includes("/country-codes")) {
+    return jsonResponse([
+      { dialCode: "+91", countryName: "India", iso2: "IN" },
+      { dialCode: "+1", countryName: "United States", iso2: "US" },
+    ]);
+  }
   throw new TypeError(`offline in tests: ${url}`);
 }
 
@@ -212,5 +258,123 @@ describe("AdminCustomersPage: the owner's customers page", () => {
     expect(
       await screen.findByText("No customers found. Try changing your search or filters."),
     ).toBeTruthy();
+  });
+});
+
+/** The panel's file picker, driven the way a browser does. */
+function chooseImportFile(text: string): void {
+  const input = screen.getByLabelText("Choose a .xlsx or .csv file") as HTMLInputElement;
+  Object.defineProperty(input, "files", {
+    value: [new File([text], "sheet.csv", { type: "text/csv" })],
+    configurable: true,
+  });
+  fireEvent.change(input);
+}
+
+const TWO_IMPORT_ROWS = "name,address,phone\nAsha,1 Park St,9876543210\nRavi,2 Lake Rd,9123456780";
+
+describe("AdminCustomersPage: the Bulk Import tab", () => {
+  beforeEach(() => {
+    writeSession({ token: "tok-1", name: "Beta" });
+  });
+
+  it("opens the shipped panel and never asks for the customer page", async () => {
+    renderCustomers("/admin/company/customers?tab=import");
+    expect(await screen.findByText("Import customers from a sheet")).toBeTruthy();
+    expect(screen.getByLabelText("Choose a .xlsx or .csv file")).toBeTruthy();
+    // The greeting stays; the list's own furniture does not.
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Hello, Beta Yela");
+    expect(screen.queryByText("Total Customers")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add Customer" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Download Customer List/ })).toBeNull();
+    // One fetch per tab: the list's endpoint is not called on this one.
+    expect(sentRequests().some((r) => r.url.includes("/customers/page"))).toBe(false);
+  });
+
+  it("the tab strip moves both ways, and the import tab never refetches the list", async () => {
+    renderCustomers();
+    expect(await screen.findByText("Sharma General Store")).toBeTruthy();
+    const pageCalls = (): number =>
+      sentRequests().filter((r) => r.url.includes("/customers/page")).length;
+    const afterListVisit = pageCalls();
+    expect(afterListVisit).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(screen.getByRole("link", { name: "Bulk Import" }));
+    expect(await screen.findByText("Import customers from a sheet")).toBeTruthy();
+    // The import tab is its own data: opening it asks for no customer page.
+    expect(pageCalls()).toBe(afterListVisit);
+
+    fireEvent.click(screen.getByRole("link", { name: "All Customers" }));
+    expect(await screen.findByText("Sharma General Store")).toBeTruthy();
+    // Coming back is exactly one fresh read of the list, not two.
+    expect(pageCalls()).toBe(afterListVisit + 1);
+  });
+
+  it("the dial-code select offers the loader's country list, not the built-in fallback", async () => {
+    renderCustomers("/admin/company/customers?tab=import");
+    const select = (await screen.findByLabelText("Country Code")) as HTMLSelectElement;
+    // The fixture answers two countries; the India-only fallback offers one.
+    expect(within(select).getByRole("option", { name: "United States (+1)" })).toBeTruthy();
+    expect(select.options).toHaveLength(2);
+  });
+
+  it("falls back to the list tab for an unknown tab value", async () => {
+    renderCustomers("/admin/company/customers?tab=jobs");
+    expect(await screen.findByText("Sharma General Store")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "All Customers" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("refuses to import when the profile carries no company, instead of calling blind", async () => {
+    meTenant = null;
+    renderCustomers("/admin/company/customers?tab=import");
+    expect(
+      await screen.findByText("Select a company before importing its customers."),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText("Choose a .xlsx or .csv file")).toBeNull();
+    expect(sentRequests().some((r) => r.url.includes("/customers/import"))).toBe(false);
+  });
+
+  it("asks before leaving a loaded sheet when the owner switches tab, and stays on request", async () => {
+    renderCustomers("/admin/company/customers?tab=import");
+    await screen.findByLabelText("Choose a .xlsx or .csv file");
+    chooseImportFile(TWO_IMPORT_ROWS);
+    expect(await screen.findByText("2 ready, 0 need fixing.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "All Customers" }));
+    expect(await screen.findByRole("alertdialog")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Stay on this page" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    // Still on the import tab, with the sheet intact.
+    expect(screen.getByText("2 ready, 0 need fixing.")).toBeTruthy();
+  });
+
+  it("sends the owner's own company with every import call", async () => {
+    renderCustomers("/admin/company/customers?tab=import");
+    await screen.findByLabelText("Choose a .xlsx or .csv file");
+    chooseImportFile(TWO_IMPORT_ROWS);
+    await screen.findByText("2 ready, 0 need fixing.");
+    const validate = sentRequests().find((r) => r.url.includes("/customers/import/validate"));
+    expect(validate?.headers.get("x-company-id")).toBe("tenant-1");
+
+    // A location lookup is the second call that must name the company.
+    fireEvent.click(screen.getByRole("button", { name: "Fetch locations for 2 rows" }));
+    await waitFor(
+      () => {
+        const geocodes = sentRequests().filter((r) => r.url.includes("/places/geocode"));
+        expect(geocodes).toHaveLength(2);
+      },
+      { timeout: 5000 },
+    );
+    const geocodes = sentRequests().filter((r) => r.url.includes("/places/geocode"));
+    expect(geocodes.every((r) => r.headers.get("x-company-id") === "tenant-1")).toBe(true);
+
+    // ...and the commit is the third.
+    fireEvent.click(await screen.findByRole("button", { name: "Import 2 customers" }));
+    await waitFor(() => {
+      const commit = sentRequests().find((r) => r.url.includes("/customers/import/commit"));
+      expect(commit?.headers.get("x-company-id")).toBe("tenant-1");
+    });
   });
 });

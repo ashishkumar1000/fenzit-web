@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
-import { adminAttendanceLoader, adminJobsLoader } from "./adminBrowseLoaders";
+import { adminAttendanceLoader, adminCustomersLoader, adminJobsLoader } from "./adminBrowseLoaders";
 import { istShifted, istToday } from "./format";
 import { clearSession, SESSION_KEY, writeSession } from "../../services/session";
 import {
@@ -124,11 +124,25 @@ function respondDefault(url: string): Response {
   if (url.includes("/attendance/monthly")) {
     return jsonResponse({ from: "2026-11-01", to: "2026-11-14", employees: [] });
   }
+  if (url.includes("/country-codes")) {
+    return jsonResponse([{ dialCode: "+91", countryName: "India", iso2: "IN" }]);
+  }
+  if (url.includes("/customers/page")) {
+    return jsonResponse({
+      data: [],
+      total: 0,
+      page: 1,
+      pageSize: 10,
+      pages: 1,
+      stats: { total: 0, new: 0, single: 0, repeat: 0 },
+    });
+  }
   throw new TypeError(`offline in tests: ${url}`);
 }
 
 type JobsArgs = Parameters<typeof adminJobsLoader>[0];
 type AttendanceArgs = Parameters<typeof adminAttendanceLoader>[0];
+type CustomersArgs = Parameters<typeof adminCustomersLoader>[0];
 
 function jobsArgs(path: string): JobsArgs {
   return {
@@ -139,6 +153,10 @@ function jobsArgs(path: string): JobsArgs {
 
 function attendanceArgs(path: string): AttendanceArgs {
   return jobsArgs(path) as unknown as AttendanceArgs;
+}
+
+function customersArgs(path: string): CustomersArgs {
+  return jobsArgs(path) as unknown as CustomersArgs;
 }
 
 function callsTo(fragment: string): number {
@@ -467,6 +485,53 @@ describe("adminJobsLoader: degradation, not blank screens", () => {
     writeSession({ token: "tok-1", name: "Beta" });
     setRespond((url) => (url.endsWith("/users/me") ? jsonResponse({}, 401) : respondDefault(url)));
     await expectRedirect(adminJobsLoader(jobsArgs("/admin/company/jobs")), "/login");
+    expect(window.localStorage.getItem(SESSION_KEY)).toBeNull();
+  });
+});
+
+describe("adminCustomersLoader: two tabs, and a failure keeps its tab", () => {
+  it("the bare address reads the list tab; the import tab asks for no customer page", async () => {
+    writeSession({ token: "tok-1", name: "Beta" });
+    const list = await adminCustomersLoader(customersArgs("/admin/company/customers"));
+    expect(list.state).toBe("ok");
+    expect(list.state === "ok" && list.tab).toBe("customers");
+    expect(callsTo("/customers/page")).toBe(1);
+
+    const before = callsTo("/customers/page");
+    const importing = await adminCustomersLoader(
+      customersArgs("/admin/company/customers?tab=import"),
+    );
+    expect(importing.state).toBe("ok");
+    expect(importing.state === "ok" && importing.tab).toBe("import");
+    // The import tab's own data only: the list is not asked for on this visit.
+    expect(callsTo("/customers/page")).toBe(before);
+  });
+
+  it("a hand-typed unknown tab falls back to the list tab", async () => {
+    writeSession({ token: "tok-1", name: "Beta" });
+    const data = await adminCustomersLoader(customersArgs("/admin/company/customers?tab=jobs"));
+    expect(data.state === "ok" && data.tab).toBe("customers");
+    expect(callsTo("/customers/page")).toBe(1);
+  });
+
+  it("a dead profile on the import tab fails that tab, not the list's", async () => {
+    writeSession({ token: "tok-1", name: "Beta" });
+    setRespond((url) => (url.endsWith("/users/me") ? jsonResponse({}, 500) : respondDefault(url)));
+    const data = await adminCustomersLoader(customersArgs("/admin/company/customers?tab=import"));
+    expect(data).toEqual({ state: "failed", tab: "import" });
+  });
+
+  it("the same failure on the bare address keeps the list tab", async () => {
+    writeSession({ token: "tok-1", name: "Beta" });
+    setRespond((url) => (url.endsWith("/users/me") ? jsonResponse({}, 500) : respondDefault(url)));
+    const data = await adminCustomersLoader(customersArgs("/admin/company/customers"));
+    expect(data).toEqual({ state: "failed", tab: "customers" });
+  });
+
+  it("an expired sign-in clears the session and sends the visitor to login", async () => {
+    writeSession({ token: "tok-1", name: "Beta" });
+    setRespond((url) => (url.endsWith("/users/me") ? jsonResponse({}, 401) : respondDefault(url)));
+    await expectRedirect(adminCustomersLoader(customersArgs("/admin/company/customers")), "/login");
     expect(window.localStorage.getItem(SESSION_KEY)).toBeNull();
   });
 });
