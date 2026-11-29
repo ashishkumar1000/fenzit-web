@@ -671,8 +671,10 @@
     transition: opacity var(--motion-duration-fast) ease;
   }
 
+  /* Hover, or keyboard focus on the control itself — not the mouse-click
+     focus a collapsed rail would otherwise keep after collapsing it. */
   .sidebar[data-collapsed="true"]:hover .railToggle,
-  .sidebar[data-collapsed="true"]:focus-within .railToggle {
+  .sidebar[data-collapsed="true"] .railToggle:focus-visible {
     opacity: 1;
     pointer-events: auto;
   }
