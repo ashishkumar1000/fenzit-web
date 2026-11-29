@@ -155,3 +155,18 @@
     padding: var(--space-4);
   }
 }
+
+/* The import panel's own title is an <h3>, so the page supplies the <h2> it
+   must sit under. Screen readers get the section; the eye keeps the tab and
+   the card's own title, neither of which duplicates this line visually. */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

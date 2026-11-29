@@ -75,6 +75,9 @@ export function AdminCustomersPage() {
         <TopBar />
         <PageHead selfName={data.selfName} lede="Upload your customer list from a spreadsheet." />
         <Tabs basePath={CUSTOMERS_PATH} tabs={TABS} current={data.tab} />
+        {/* The panel's card title is an <h3>; this keeps the page's outline
+            descending (h1 → h2 → h3) without a second visible heading. */}
+        <h2 className={styles.visuallyHidden}>Bulk import</h2>
         <BulkImportPanel companyId={data.companyId} countries={data.countries} />
       </>
     );

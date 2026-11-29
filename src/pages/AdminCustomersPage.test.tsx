@@ -310,6 +310,14 @@ describe("AdminCustomersPage: the Bulk Import tab", () => {
     expect(pageCalls()).toBe(afterListVisit + 1);
   });
 
+  it("keeps the heading outline descending (h1, h2, h3) for screen readers", async () => {
+    renderCustomers("/admin/company/customers?tab=import");
+    await screen.findByText("Import customers from a sheet");
+    // The panel's card title is an h3; the page supplies the h2 above it.
+    const levels = screen.getAllByRole("heading").map((h) => Number(h.tagName.slice(1)));
+    expect(levels).toEqual([1, 2, 3]);
+  });
+
   it("the dial-code select offers the loader's country list, not the built-in fallback", async () => {
     renderCustomers("/admin/company/customers?tab=import");
     const select = (await screen.findByLabelText("Country Code")) as HTMLSelectElement;

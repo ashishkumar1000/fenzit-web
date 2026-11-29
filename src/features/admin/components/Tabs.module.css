@@ -46,3 +46,12 @@
   font-size: var(--font-size-2xs);
   font-weight: var(--font-weight-semibold);
 }
+
+/* The console's focus ring, on the tab that has keyboard focus. The UA default
+   is not suppressed anywhere; this makes the strip match the buttons, links
+   and inputs around it. */
+.tab:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
