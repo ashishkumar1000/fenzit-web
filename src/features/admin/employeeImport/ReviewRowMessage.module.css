@@ -1,0 +1,64 @@
+.row {
+  background: var(--color-surface-sunken);
+}
+
+.cell {
+  padding: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.cell[data-level="error"] {
+  background: color-mix(in srgb, var(--color-danger) 6%, white);
+}
+
+.cell[data-level="warning"] {
+  background: color-mix(in srgb, var(--color-warning) 9%, white);
+}
+
+.strip {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+}
+
+.issues {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.issue {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-body);
+}
+
+.column {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-strong);
+}
+
+.done {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.done:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

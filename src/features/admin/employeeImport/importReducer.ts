@@ -3,8 +3,9 @@
 // always lands on its own row after a removal.
 
 import type { ImportCounts, ImportRow, RowResult } from "./employeeImportApi";
+import { rowLevel } from "./reviewRowStatus";
 
-export type ReviewFilter = "all" | "errors" | "warnings";
+export type ReviewFilter = "all" | "errors" | "warnings" | "ready";
 
 export type ReviewState = {
   /** The rows on screen, in sheet order. */
@@ -70,9 +71,7 @@ export function reviewReducer(state: ReviewState, action: ReviewAction): ReviewS
     case "edited":
       return {
         ...state,
-        rows: state.rows.map((r) =>
-          r.rowNumber === action.rowNumber ? { ...r, [action.column]: action.value } : r,
-        ),
+        rows: applyEdit(state.rows, action.rowNumber, action.column, action.value),
         checking: true,
         seq: state.seq + 1,
       };
@@ -116,9 +115,31 @@ export function reviewReducer(state: ReviewState, action: ReviewAction): ReviewS
   }
 }
 
+/**
+ * One cell's new value. A retyped cell is text now, so its old numeric verdict
+ * must go; every other column keeps its own. Used by the reducer and by the
+ * re-check that follows, so the two can never disagree.
+ */
+export function applyEdit(
+  rows: ImportRow[],
+  rowNumber: number,
+  column: keyof ImportRow,
+  value: string,
+): ImportRow[] {
+  return rows.map((r) =>
+    r.rowNumber === rowNumber
+      ? {
+          ...r,
+          [column]: value,
+          numericColumns: r.numericColumns?.filter((k) => k !== column),
+        }
+      : r,
+  );
+}
+
 /** The rows the filter chip shows, in sheet order. */
 export function visibleRows(state: ReviewState): ImportRow[] {
   if (state.filter === "all") return state.rows;
-  const want = state.filter === "errors" ? "error" : "warning";
-  return state.rows.filter((r) => state.results.get(r.rowNumber)?.status === want);
+  const want = state.filter === "ready" ? "ready" : state.filter === "errors" ? "error" : "warning";
+  return state.rows.filter((r) => rowLevel(state.results.get(r.rowNumber)) === want);
 }

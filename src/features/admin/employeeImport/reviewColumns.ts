@@ -11,6 +11,14 @@ export type ReviewColumn = {
   required?: boolean;
 };
 
+/** A sentence of help where the rule is not obvious, or null. */
+export function editorHelp(key: keyof ImportRow): string | null {
+  if (key === "mobile") return "10 digits, starting with 6, 7, 8 or 9.";
+  if (key === "dateOfJoining") return "DD/MM/YYYY, for example 15/03/2026.";
+  if (key === "skills") return "Separate skills with commas.";
+  return null;
+}
+
 /** The columns the review shows. Full detail stays in the sheet. */
 export const REVIEW_COLUMNS: ReviewColumn[] = [
   { key: "fullName", label: "Full name", issueColumn: "Full name", required: true },

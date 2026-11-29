@@ -1,5 +1,6 @@
 import type { ImportCounts } from "./employeeImportApi";
 import type { ReviewFilter } from "./importReducer";
+import { FilterChip } from "./FilterChip";
 import styles from "./ImportSummaryBar.module.css";
 
 type Props = {
@@ -9,19 +10,16 @@ type Props = {
   onFilter: (filter: ReviewFilter) => void;
   removed: boolean;
   removedRow: number | null;
+  /** The row put back by Undo, named so it is not silently off-page. */
+  restoredRow: number | null;
   onUndoRemove: () => void;
 };
 
-const CHIPS: { value: ReviewFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "errors", label: "Errors" },
-  { value: "warnings", label: "Warnings" },
-];
-
 /**
- * The counts line and the filter chips (P2, P6). While a check is pending the
- * counts say "Checking…" rather than showing stale numbers. A removed row can
- * be put back with the inline Undo, not a toast.
+ * The review card's header: how many rows, and the chips that carry their own
+ * counts (P2, P6). While a check is pending the count says "Checking…" rather
+ * than showing a number that is about to change. A removed row is restored
+ * from the inline line, not a toast.
  */
 export function ImportSummaryBar({
   counts,
@@ -30,27 +28,46 @@ export function ImportSummaryBar({
   onFilter,
   removed,
   removedRow,
+  restoredRow,
   onUndoRemove,
 }: Props) {
   return (
     <div className={styles.bar}>
-      <p className={styles.counts} aria-live="polite">
-        {checking || counts === null
-          ? "Checking…"
-          : `${counts.total} rows · ${counts.ready} ready · ${counts.warning} warnings · ${counts.error} errors`}
-      </p>
-      <div className={styles.chips} role="group" aria-label="Filter rows">
-        {CHIPS.map((c) => (
-          <button
-            key={c.value}
-            type="button"
-            className={`${styles.chip} ${filter === c.value ? styles.chipOn : ""}`}
-            aria-pressed={filter === c.value}
-            onClick={() => onFilter(c.value)}
-          >
-            {c.label}
-          </button>
-        ))}
+      <div className={styles.head}>
+        <div className={styles.titles}>
+          <h2 id="review-heading" className={styles.heading}>
+            Rows to import
+          </h2>
+          <p className={styles.counts} aria-live="polite">
+            {checking || counts === null ? "Checking…" : `${counts.total} rows`}
+          </p>
+        </div>
+        <div className={styles.chips} role="group" aria-label="Filter rows">
+          <FilterChip
+            label="All"
+            count={checking ? null : counts?.total}
+            pressed={filter === "all"}
+            onClick={() => onFilter("all")}
+          />
+          <FilterChip
+            label="Errors"
+            count={checking ? null : counts?.error}
+            pressed={filter === "errors"}
+            onClick={() => onFilter("errors")}
+          />
+          <FilterChip
+            label="Warnings"
+            count={checking ? null : counts?.warning}
+            pressed={filter === "warnings"}
+            onClick={() => onFilter("warnings")}
+          />
+          <FilterChip
+            label="Ready"
+            count={checking ? null : counts?.ready}
+            pressed={filter === "ready"}
+            onClick={() => onFilter("ready")}
+          />
+        </div>
       </div>
       {removed && removedRow !== null ? (
         <p className={styles.removed} aria-live="polite">
@@ -58,6 +75,10 @@ export function ImportSummaryBar({
           <button type="button" className={styles.undo} onClick={onUndoRemove}>
             Undo
           </button>
+        </p>
+      ) : restoredRow !== null ? (
+        <p className={styles.removed} aria-live="polite">
+          Row {restoredRow} restored.
         </p>
       ) : null}
     </div>

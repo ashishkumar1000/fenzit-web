@@ -1,0 +1,30 @@
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-xs);
+}
+
+.root {
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.root:hover {
+  color: var(--color-text-strong);
+}
+
+.sep {
+  color: var(--color-text-disabled);
+}
+
+.here {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.root:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

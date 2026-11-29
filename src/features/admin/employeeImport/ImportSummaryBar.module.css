@@ -1,45 +1,49 @@
 .bar {
   display: flex;
   flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-3);
+}
+
+.titles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
 }
 
 .counts {
   margin: 0;
   font-size: var(--font-size-sm);
-  color: var(--color-text-strong);
-  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .chips {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--space-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: var(--space-1);
 }
 
-.chip {
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-card);
-  color: var(--color-text-muted);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-}
-
-.chipOn {
-  border-color: var(--color-primary);
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  font-weight: var(--font-weight-medium);
-}
-
-.chip:focus-visible,
-.undo:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+.chips::-webkit-scrollbar {
+  height: 0;
 }
 
 .removed {
@@ -49,11 +53,37 @@
 }
 
 .undo {
-  min-height: 44px;
+  min-height: 36px;
   border: 0;
   background: none;
   color: var(--color-primary);
   font: inherit;
   font-weight: var(--font-weight-medium);
   cursor: pointer;
+}
+
+.undo:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  .bar {
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .chips {
+    flex-wrap: wrap;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+}
+
+@media (min-width: 900px) {
+  .head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
 }

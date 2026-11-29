@@ -1,15 +1,17 @@
 import { useState } from "react";
 import { Link, Navigate, useLoaderData } from "react-router";
+import { Clock } from "lucide-react";
 import type { batchLoader } from "../features/admin/employeeImport/batchLoader";
 import { useBatchPolling } from "../features/admin/employeeImport/useBatchPolling";
 import { BatchProgress } from "../features/admin/employeeImport/BatchProgress";
 import { BatchResult } from "../features/admin/employeeImport/BatchResult";
 import { UndoImportSection } from "../features/admin/employeeImport/UndoImportSection";
+import { StepStrip, type Step } from "../features/admin/employeeImport/StepStrip";
+import { ImportBreadcrumb } from "../features/admin/employeeImport/ImportBreadcrumb";
 import {
   downloadFailedRows,
   type BatchStatusView,
 } from "../features/admin/employeeImport/employeeImportApi";
-import { EMPLOYEES_PATH } from "../features/admin/employeeImport/employeeTabs";
 import { saveBlob } from "../features/admin/employeeImport/saveBlob";
 import { messageForError } from "../utils/errorMessages";
 import { SkeletonBlock } from "../components/ui/Skeleton";
@@ -28,7 +30,7 @@ export function AdminEmployeeBatchPage() {
         <p className={styles.notice} role="alert">
           This import was not found. It may belong to another company or the link is wrong.
         </p>
-        <Link to="/admin/company/employees/import" className={styles.link}>
+        <Link to="/admin/company/employees/import" className={styles.secondaryLink}>
           Back to import
         </Link>
       </div>
@@ -40,7 +42,7 @@ export function AdminEmployeeBatchPage() {
         <p className={styles.notice} role="alert">
           We could not load this import. Please try again.
         </p>
-        <Link to="/admin/company/employees/import" className={styles.link}>
+        <Link to="/admin/company/employees/import" className={styles.secondaryLink}>
           Back to import
         </Link>
       </div>
@@ -86,10 +88,10 @@ function BatchView({
   if (poll.phase === "loading") {
     return (
       <div className={styles.page} aria-busy="true">
-        <SkeletonBlock width="40%" height={20} />
+        <SkeletonBlock width="40%" height={24} />
         <SkeletonBlock width="100%" height={12} />
         <SkeletonBlock width="100%" height={12} />
-        <p className={styles.muted}>Loading the import…</p>
+        <p className={styles.lede}>Loading the import…</p>
       </div>
     );
   }
@@ -102,7 +104,7 @@ function BatchView({
         </p>
         <button
           type="button"
-          className={styles.secondary}
+          className={styles.secondaryLink}
           onClick={() => setRetryKey((k) => k + 1)}
         >
           Try again
@@ -113,34 +115,48 @@ function BatchView({
 
   const batch = poll.batch;
   const running = batch.status === "running";
+  const steps: Step[] = [
+    { label: "Download and fill", state: "done" },
+    { label: "Upload and fix", state: "done" },
+    { label: "Import", state: running ? "current" : "done" },
+  ];
+  const title =
+    batch.status === "undone"
+      ? "Import undone"
+      : running
+        ? "Importing employees"
+        : "Import finished";
+
   return (
     <div className={styles.page}>
+      <ImportBreadcrumb current="Bulk import" />
       <header className={styles.head}>
-        <h1 className={styles.fileName}>{batch.fileName}</h1>
-        <Link to="/admin/company/employees/import" className={styles.link}>
-          Back to import
-        </Link>
-        {running ? null : (
-          <Link to={EMPLOYEES_PATH} className={styles.link}>
-            Go to employees
+        <div className={styles.titles}>
+          <h1 className={styles.heading}>{title}</h1>
+          <p className={styles.lede}>
+            {batch.fileName}
+            {running ? " · keeps running if you leave the page" : ""}
+          </p>
+        </div>
+        <div className={styles.headerActions}>
+          <Link to="/admin/company/employees/import" className={styles.secondaryLink}>
+            <Clock size={16} aria-hidden="true" />
+            Import history
           </Link>
-        )}
+        </div>
       </header>
+
+      <StepStrip steps={steps} label="Import steps" />
+
       {running ? (
         <BatchProgress batch={batch} />
       ) : (
         <>
-          <BatchResult batch={batch} />
-          {batch.failed + batch.skipped > 0 ? (
-            <button
-              type="button"
-              className={styles.secondary}
-              onClick={handleFailedRows}
-              disabled={downloading}
-            >
-              {downloading ? "Preparing…" : "Download failed rows"}
-            </button>
-          ) : null}
+          <BatchResult
+            batch={batch}
+            onDownloadFailedRows={handleFailedRows}
+            downloading={downloading}
+          />
           <UndoImportSection
             token={token}
             batch={batch}

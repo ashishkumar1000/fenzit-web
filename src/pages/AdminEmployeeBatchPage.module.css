@@ -1,67 +1,72 @@
 .page {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
   max-width: var(--layout-content-max);
   margin: 0 auto;
   padding: var(--space-4) var(--layout-gutter-mobile);
   min-height: 100dvh;
-  box-sizing: border-box;
-}
-
-@media (min-width: 768px) {
-  .page {
-    max-width: none;
-    padding: var(--space-6) var(--layout-gutter-desktop);
-  }
 }
 
 .head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
-.fileName {
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.heading {
   margin: 0;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-strong);
-  overflow-wrap: anywhere;
 }
 
-.muted {
+.lede {
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
+  overflow-wrap: anywhere;
 }
 
-.link {
-  min-height: 44px;
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.secondaryLink {
   display: inline-flex;
   align-items: center;
-  color: var(--color-primary);
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
-}
-
-.secondary {
-  align-self: flex-start;
-  min-height: 44px;
+  gap: var(--space-2);
+  min-height: 40px;
   padding: 0 var(--space-4);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--color-surface-card);
   color: var(--color-text-strong);
   font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
   cursor: pointer;
 }
 
-.secondary:disabled {
+.secondaryLink:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.secondaryLink:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .notice {
@@ -71,4 +76,24 @@
   background: color-mix(in srgb, var(--color-danger) 8%, white);
   color: var(--color-danger);
   font-size: var(--font-size-sm);
+}
+
+@media (min-width: 768px) {
+  .page {
+    max-width: 960px;
+    margin: 0;
+    padding: var(--space-6) var(--layout-gutter-desktop);
+    gap: var(--space-5);
+  }
+
+  .head {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .headerActions {
+    justify-content: flex-end;
+  }
 }

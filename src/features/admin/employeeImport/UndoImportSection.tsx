@@ -1,10 +1,9 @@
 import { useRef, useState } from "react";
-import { ApiError } from "../../../services/api";
-import { messageForError } from "../../../utils/errorMessages";
 import { Button } from "../../../components/ui/Button";
 import { newIdempotencyKey } from "./importKey";
 import { undoImport, type BatchStatusView, type UndoBlocker } from "./employeeImportApi";
 import { blockerText } from "./undoText";
+import { undoFailure } from "./undoFailure";
 import styles from "./UndoImportSection.module.css";
 
 type Props = {
@@ -43,19 +42,15 @@ export function UndoImportSection({ token, batch, onUndone }: Props) {
       setOpen(false);
       onUndone();
     } catch (error) {
-      if (error instanceof ApiError && error.errorCode === "IMPORT_UNDO_BLOCKED") {
-        const body = error.body as { blockers?: UndoBlocker[] } | undefined;
-        setBlockers(Array.isArray(body?.blockers) ? body.blockers : []);
-        setMessage(
-          "These people are already in use, so the import cannot be undone. Nothing was changed.",
-        );
-        close();
-      } else if (error instanceof ApiError && error.errorCode === "IMPORT_ALREADY_UNDONE") {
+      const failure = undoFailure(error);
+      if (failure.kind === "already") {
         setDone(0);
         setOpen(false);
         onUndone();
       } else {
-        setMessage(messageForError(error));
+        setMessage(failure.message);
+        setBlockers(failure.kind === "blocked" ? failure.blockers : []);
+        close();
       }
     } finally {
       setBusy(false);
@@ -77,9 +72,18 @@ export function UndoImportSection({ token, batch, onUndone }: Props) {
       <p className={styles.muted}>
         Removes the employees this import added, if none of them is in use.
       </p>
-      <Button variant="secondary" ref={opener} onClick={() => setOpen(true)} disabled={busy}>
-        Undo this import
-      </Button>
+      <div className={styles.undoRow}>
+        <Button
+          variant="secondary"
+          ref={opener}
+          onClick={() => setOpen(true)}
+          disabled={busy}
+          className={styles.undoButton}
+        >
+          Undo this import
+        </Button>
+        <span className={styles.muted}>Available while none of them has used Fenzit.</span>
+      </div>
       {message !== null ? (
         <p className={styles.alert} role="alert">
           {message}

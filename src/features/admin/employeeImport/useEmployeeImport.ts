@@ -1,7 +1,7 @@
 import { useCallback, useReducer, useRef } from "react";
 import { messageForError } from "../../../utils/errorMessages";
 import { validateRows, type ImportRow, type ParseOutput } from "./employeeImportApi";
-import { EMPTY_REVIEW, reviewReducer, type ReviewFilter } from "./importReducer";
+import { EMPTY_REVIEW, applyEdit, reviewReducer, type ReviewFilter } from "./importReducer";
 
 /** Edits settle this long before the server is asked (P2). */
 export const VALIDATE_DEBOUNCE_MS = 300;
@@ -99,13 +99,4 @@ export function useEmployeeImport(token: string | null) {
   }, []);
 
   return { state, loadParsed, editCell, removeRow, restoreRow, recheck, setFilter, reset };
-}
-
-function applyEdit(
-  rows: ImportRow[],
-  rowNumber: number,
-  column: keyof ImportRow,
-  value: string,
-): ImportRow[] {
-  return rows.map((r) => (r.rowNumber === rowNumber ? { ...r, [column]: value } : r));
 }

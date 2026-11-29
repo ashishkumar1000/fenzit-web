@@ -1,0 +1,227 @@
+.row > * {
+  height: 44px;
+  padding: 0 var(--space-1);
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-card);
+  text-align: left;
+  vertical-align: middle;
+}
+
+/* The severity mark sits at the row's start, so the eye can run down one edge
+   and stop only where it must (DESIGN). The word lives in the status pill. */
+.colMark {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  width: 32px;
+  min-width: 32px;
+  max-width: 32px;
+  padding-right: 0;
+}
+
+.colRow {
+  position: sticky;
+  left: 32px;
+  z-index: 2;
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+.colName {
+  position: sticky;
+  left: 76px;
+  z-index: 2;
+  width: 150px;
+  min-width: 150px;
+  max-width: 150px;
+  box-shadow: 1px 0 0 var(--color-border-subtle);
+}
+
+.colMobile {
+  width: 124px;
+  min-width: 124px;
+  max-width: 124px;
+}
+
+.colRole {
+  width: 104px;
+  min-width: 104px;
+  max-width: 104px;
+}
+
+.colOffice {
+  width: 108px;
+  min-width: 108px;
+  max-width: 108px;
+}
+
+.colReports {
+  width: 104px;
+  min-width: 104px;
+  max-width: 104px;
+}
+
+.colSkills {
+  width: 104px;
+  min-width: 104px;
+  max-width: 104px;
+}
+
+.colJoining {
+  width: 100px;
+  min-width: 100px;
+  max-width: 100px;
+}
+
+.colStatus {
+  position: sticky;
+  right: 44px;
+  z-index: 2;
+  width: 156px;
+  min-width: 156px;
+  max-width: 156px;
+  box-shadow: -1px 0 0 var(--color-border-subtle);
+}
+
+.colRemove {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 36px;
+  padding: 0 var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-body);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cell:hover {
+  border-color: var(--color-border-subtle);
+}
+
+.cell:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+}
+
+.dot[data-level="error"] {
+  background: var(--color-danger);
+}
+
+.dot[data-level="warning"] {
+  background: var(--color-warning);
+}
+
+/* A word plus a colour, never colour alone (DESIGN). */
+.status {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 2px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-body);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  text-align: left;
+  cursor: pointer;
+}
+
+.status[data-level="error"] {
+  background: color-mix(in srgb, var(--color-danger) 8%, white);
+  color: var(--color-danger);
+}
+
+.status[data-level="warning"] {
+  background: color-mix(in srgb, var(--color-warning) 14%, white);
+  color: var(--color-text-strong);
+}
+
+.status[data-level="ready"] {
+  background: var(--color-status-done-bg);
+  color: var(--color-status-done-fg);
+}
+
+.status:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.statusWord {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.remove:hover {
+  color: var(--color-danger);
+}
+
+.remove:focus-visible {
+  outline: 2px solid var(--color-danger);
+  outline-offset: -2px;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

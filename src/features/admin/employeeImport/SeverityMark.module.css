@@ -1,0 +1,24 @@
+.mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
+
+.mark[data-level="error"] {
+  color: var(--color-danger);
+}
+
+.mark[data-level="warning"] {
+  color: var(--color-warning);
+}
+
+.mark[data-level="ready"] {
+  color: var(--color-success);
+}
+
+.mark[data-level="neutral"] {
+  color: var(--color-text-disabled);
+}

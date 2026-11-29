@@ -1,49 +1,151 @@
 import { useRef, useState } from "react";
 import type { ImportRow, RowResult } from "./employeeImportApi";
+import { REVIEW_COLUMNS } from "./reviewColumns";
+import {
+  COLUMN_CLASS,
+  MARK_CLASS,
+  REMOVE_CLASS,
+  ROW_CLASS,
+  STATUS_CLASS,
+} from "./reviewTableClasses";
+import { ReviewRow } from "./ReviewRow";
+import { ReviewCard } from "./ReviewCard";
+import { useIsPhone } from "./useIsPhone";
+import type { Cell, Office } from "./reviewTableTypes";
 import styles from "./ReviewTable.module.css";
-import { REVIEW_COLUMNS, type ReviewColumn } from "./reviewColumns";
-
-export type { ReviewColumn };
-
-type Offices = { id: string; name: string }[];
-type OnEdit = (rowNumber: number, key: keyof ImportRow, value: string) => void;
 
 type Props = {
   rows: ImportRow[];
   results: Map<number, RowResult>;
-  offices: Offices;
+  offices: Office[];
   roles: readonly string[];
-  onEdit: OnEdit;
+  onEdit: (rowNumber: number, key: keyof ImportRow, value: string) => void;
   onRemove: (rowNumber: number) => void;
 };
 
-/** Full name stays visible beside the sticky Row column (P8). */
-function cellClass(key: keyof ImportRow): string | undefined {
-  return key === "fullName" ? styles.stickyName : undefined;
-}
-
 /**
- * The review table (plan 8, P7). Each cell is a button whose accessible name
- * says the column, row and status. Its message is linked with aria-describedby
- * and shown on focus or tap, never hover-only. The edit draft lives in the row,
- * so typing re-renders one row, not the whole table. Cells stay enabled while
- * a check runs: edits are debounced and the latest check wins.
+ * The review table (DESIGN §2). One open cell at a time, held here rather than
+ * in each row so it can be enforced. Enter saves and returns focus without
+ * re-opening the editor; Escape cancels. On a phone the same state drives the
+ * stacked cards, so the two layouts cannot disagree.
  */
 export function ReviewTable({ rows, results, offices, roles, onEdit, onRemove }: Props) {
+  const isPhone = useIsPhone();
+  const [editing, setEditing] = useState<Cell | null>(null);
+  const [draft, setDraft] = useState("");
+  const [openRow, setOpenRow] = useState<number | null>(null);
+  // Enter, Escape and blur can all fire for one edit; only the first counts.
+  const settled = useRef(false);
+  const refocus = useRef<Cell | null>(null);
+  const statusRefocus = useRef<number | null>(null);
+
+  function startEdit(cell: Cell, current: string) {
+    settled.current = false;
+    setEditing(cell);
+    setDraft(current);
+    setOpenRow(cell.rowNumber);
+  }
+
+  function finish(cell: Cell, current: string, save: boolean, focusCell: boolean) {
+    if (settled.current) return;
+    settled.current = true;
+    if (save) {
+      const next = draft.trim();
+      if (next !== current) onEdit(cell.rowNumber, cell.key, next);
+    }
+    // A blur save must not pull focus back: the user clicked somewhere else.
+    if (focusCell) refocus.current = cell;
+    setEditing(null);
+  }
+
+  function toggleRow(rowNumber: number) {
+    settled.current = true;
+    setEditing(null);
+    setOpenRow(openRow === rowNumber ? null : rowNumber);
+  }
+
+  function closeRow(rowNumber: number) {
+    statusRefocus.current = rowNumber;
+    setOpenRow(null);
+    setEditing(null);
+  }
+
+  function consumeStatusRefocus(rowNumber: number): boolean {
+    if (statusRefocus.current === rowNumber) {
+      statusRefocus.current = null;
+      return true;
+    }
+    return false;
+  }
+
+  function consumeRefocus(rowNumber: number, key: keyof ImportRow): boolean {
+    const target = refocus.current;
+    if (target !== null && target.rowNumber === rowNumber && target.key === key) {
+      refocus.current = null;
+      return true;
+    }
+    return false;
+  }
+
+  const handlers = {
+    editing,
+    draft,
+    openRow,
+    consumeRefocus,
+    onStartEdit: startEdit,
+    onDraft: setDraft,
+    onFinish: finish,
+    onToggleRow: toggleRow,
+    onCloseRow: closeRow,
+    consumeStatusRefocus,
+    onRemove,
+  };
+
+  if (rows.length === 0) return null;
+
+  if (isPhone) {
+    return (
+      <ul className={styles.cards}>
+        {rows.map((row) => (
+          <ReviewCard
+            key={row.rowNumber}
+            row={row}
+            result={results.get(row.rowNumber)}
+            offices={offices}
+            roles={roles}
+            handlers={handlers}
+          />
+        ))}
+      </ul>
+    );
+  }
+
   return (
     <div className={styles.scroll}>
       <table className={styles.table}>
         <thead>
           <tr>
-            <th scope="col" className={`${styles.sticky} ${styles.stickyRow}`}>
+            <th scope="col" className={`${styles.headCell} ${MARK_CLASS}`}>
+              <span className={styles.sr}>Severity</span>
+            </th>
+            <th scope="col" className={`${styles.headCell} ${ROW_CLASS}`}>
               Row
             </th>
-            {REVIEW_COLUMNS.map((c) => (
-              <th key={c.key} scope="col">
-                {c.label}
+            {REVIEW_COLUMNS.map((col) => (
+              <th
+                key={col.key}
+                scope="col"
+                className={`${styles.headCell} ${COLUMN_CLASS[col.key] ?? ""}`}
+              >
+                {col.label}
               </th>
             ))}
-            <th scope="col">Remove</th>
+            <th scope="col" className={`${styles.headCell} ${STATUS_CLASS}`}>
+              Status
+            </th>
+            <th scope="col" className={`${styles.headCell} ${REMOVE_CLASS}`}>
+              <span className={styles.sr}>Remove</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -54,158 +156,11 @@ export function ReviewTable({ rows, results, offices, roles, onEdit, onRemove }:
               result={results.get(row.rowNumber)}
               offices={offices}
               roles={roles}
-              onEdit={onEdit}
-              onRemove={onRemove}
+              handlers={handlers}
             />
           ))}
         </tbody>
       </table>
     </div>
-  );
-}
-
-type RowProps = {
-  row: ImportRow;
-  result: RowResult | undefined;
-  offices: Offices;
-  roles: readonly string[];
-  onEdit: OnEdit;
-  onRemove: (rowNumber: number) => void;
-};
-
-function ReviewRow({ row, result, offices, roles, onEdit, onRemove }: RowProps) {
-  const [editingKey, setEditingKey] = useState<keyof ImportRow | null>(null);
-  const [draft, setDraft] = useState("");
-  const [active, setActive] = useState<string | null>(null);
-  // Enter, Escape and blur can all fire for one edit; only the first counts.
-  const settled = useRef(false);
-  // The cell to focus again after Enter or Escape (a blur must not pull focus back).
-  const refocus = useRef<keyof ImportRow | null>(null);
-  const status = result?.status ?? "ready";
-
-  function startEdit(key: keyof ImportRow, current: string) {
-    settled.current = false;
-    setEditingKey(key);
-    setDraft(current);
-  }
-
-  function finish(key: keyof ImportRow, current: string, save: boolean, focusCell: boolean) {
-    if (settled.current) return;
-    settled.current = true;
-    const next = draft.trim();
-    if (save && next !== current) onEdit(row.rowNumber, key, next);
-    if (focusCell) refocus.current = key;
-    setEditingKey(null);
-  }
-
-  function editor(col: ReviewColumn, current: string) {
-    const common = {
-      "aria-label": `${col.label}, row ${row.rowNumber}`,
-      value: draft,
-      onBlur: () => finish(col.key, current, true, false),
-      autoFocus: true,
-      className: styles.input,
-    };
-    const onKeyDown = (e: React.KeyboardEvent) => {
-      if (e.key === "Enter") finish(col.key, current, true, true);
-      if (e.key === "Escape") finish(col.key, current, false, true);
-    };
-    if (col.key === "role") {
-      return (
-        <select {...common} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKeyDown}>
-          <option value="">Choose a role</option>
-          {roles.map((r) => (
-            <option key={r} value={r}>
-              {r}
-            </option>
-          ))}
-        </select>
-      );
-    }
-    if (col.key === "office") {
-      return (
-        <select {...common} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKeyDown}>
-          <option value="">No office</option>
-          {offices.map((o) => (
-            <option key={o.id} value={o.name}>
-              {o.name}
-            </option>
-          ))}
-        </select>
-      );
-    }
-    return <input {...common} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKeyDown} />;
-  }
-
-  return (
-    <tr className={styles[status]}>
-      <th scope="row" className={`${styles.sticky} ${styles.stickyRow}`}>
-        {row.rowNumber}
-      </th>
-      {REVIEW_COLUMNS.map((col) => {
-        const message = (result?.issues ?? [])
-          .filter((i) => i.column === col.issueColumn)
-          .map((i) => i.message)
-          .join(" ");
-        const cellId = `cell-${row.rowNumber}-${col.key}`;
-        const raw = row[col.key];
-        const value = typeof raw === "string" ? raw : "";
-        const hasIssue = message !== "";
-        if (editingKey === col.key) {
-          return (
-            <td key={col.key} className={cellClass(col.key)}>
-              {editor(col, value)}
-            </td>
-          );
-        }
-        return (
-          <td key={col.key} className={cellClass(col.key)}>
-            <button
-              type="button"
-              ref={(el) => {
-                if (el !== null && refocus.current === col.key) {
-                  refocus.current = null;
-                  el.focus();
-                }
-              }}
-              className={`${styles.cell} ${hasIssue ? styles.cellIssue : ""}`}
-              aria-label={`${col.label}, row ${row.rowNumber}${hasIssue ? `, ${status === "error" ? "error" : "warning"}` : ""}`}
-              aria-describedby={hasIssue ? cellId : undefined}
-              aria-expanded={active === cellId}
-              onClick={() => {
-                setActive(active === cellId ? null : cellId);
-                startEdit(col.key, value);
-              }}
-              onFocus={() => setActive(cellId)}
-            >
-              {value === "" ? (
-                <span className={styles.empty}>{col.required ? "Missing" : "—"}</span>
-              ) : (
-                value
-              )}
-            </button>
-            {hasIssue ? (
-              <span
-                id={cellId}
-                className={`${styles.message} ${status === "error" ? styles.errorText : styles.warningText}`}
-              >
-                {status === "error" ? "Error: " : "Warning: "}
-                {message}
-              </span>
-            ) : null}
-          </td>
-        );
-      })}
-      <td>
-        <button
-          type="button"
-          className={styles.remove}
-          onClick={() => onRemove(row.rowNumber)}
-          aria-label={`Remove row ${row.rowNumber}`}
-        >
-          Remove
-        </button>
-      </td>
-    </tr>
   );
 }

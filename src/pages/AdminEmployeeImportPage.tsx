@@ -6,9 +6,13 @@ import { useEmployeeImport } from "../features/admin/employeeImport/useEmployeeI
 import { useImportFileActions } from "../features/admin/employeeImport/useImportFileActions";
 import { visibleRows } from "../features/admin/employeeImport/importReducer";
 import { ReviewTable } from "../features/admin/employeeImport/ReviewTable";
+import { ReviewPager } from "../features/admin/employeeImport/ReviewPager";
 import { ImportUploadStep } from "../features/admin/employeeImport/ImportUploadStep";
 import { ImportSummaryBar } from "../features/admin/employeeImport/ImportSummaryBar";
+import { ImportActionBar } from "../features/admin/employeeImport/ImportActionBar";
+import { StepStrip, type Step } from "../features/admin/employeeImport/StepStrip";
 import { ROLE_OPTIONS } from "../features/admin/employeeImport/importRoles";
+import { rowLevel } from "../features/admin/employeeImport/reviewRowStatus";
 import { UnsavedDialog } from "../components/ui/UnsavedDialog";
 import { useUnsavedWarning } from "../hooks/useUnsavedWarning";
 import { messageForError } from "../utils/errorMessages";
@@ -16,22 +20,35 @@ import { ApiError } from "../services/api";
 import { ImportHistory } from "../features/admin/employeeImport/ImportHistory";
 import { ConfirmImportDialog } from "../features/admin/employeeImport/ConfirmImportDialog";
 import { confirmFingerprint, newIdempotencyKey } from "../features/admin/employeeImport/importKey";
+import { Clock } from "lucide-react";
+import { ImportBreadcrumb } from "../features/admin/employeeImport/ImportBreadcrumb";
 import { Tabs } from "../features/admin/components/Tabs";
 import { EMPLOYEE_TABS, EMPLOYEES_PATH } from "../features/admin/employeeImport/employeeTabs";
 import styles from "./AdminEmployeeImportPage.module.css";
 
+/** A page is small enough to read without losing the sheet's row numbers. */
+const PAGE_SIZE = 25;
+
 /**
  * Story 8: the Employees → Import page. Step 1 is the template and the upload.
- * Step 2 is the review: a summary, the filter chips, the editable table and
- * the error-rows download. Story 9 adds confirm, which moves to the batch page.
- * Nothing is saved here; the review lives in memory only (P5).
+ * Step 2 is the review: counts, chips, the editable table and the sticky action
+ * bar. Story 9 adds confirm, which moves to the batch page. Nothing is saved
+ * here; the review lives in memory only (P5).
  */
 export function AdminEmployeeImportPage() {
   const data = useLoaderData<typeof employeeImportLoader>();
   const token = data.state === "ok" ? data.token : null;
   const { state, loadParsed, editCell, removeRow, restoreRow, recheck, setFilter, reset } =
     useEmployeeImport(token);
-  const files = useImportFileActions(token, state.rows, loadParsed);
+  const [page, setPage] = useState(1);
+  const [importNotice, setImportNotice] = useState<string | null>(null);
+  const [restoredRow, setRestoredRow] = useState<number | null>(null);
+  const files = useImportFileActions(token, state.rows, (fileName, out) => {
+    loadParsed(fileName, out);
+    setPage(1);
+    setImportNotice(null);
+    setRestoredRow(null);
+  });
 
   const hasRows = state.rows.length > 0;
   const navigate = useNavigate();
@@ -40,7 +57,6 @@ export function AdminEmployeeImportPage() {
   const [discarding, setDiscarding] = useState(false);
   // One key per confirm attempt; dropped when the rows, mode or file change (story 9 P1).
   const [attempt, setAttempt] = useState<{ key: string; fingerprint: string } | null>(null);
-  const [importNotice, setImportNotice] = useState<string | null>(null);
   // A ref, not state: the blocker reads it at navigation time, so the flag is
   // set before navigate() runs (state would still be stale in that same tick).
   const leavingRef = useRef(false);
@@ -54,6 +70,7 @@ export function AdminEmployeeImportPage() {
   if (data.state === "failed") {
     return (
       <div className={styles.card}>
+        <ImportBreadcrumb current="Bulk import" />
         <Tabs basePath={EMPLOYEES_PATH} tabs={EMPLOYEE_TABS} current="import" />
         <p className={styles.failed} role="alert">
           We could not load the import page. Please go back to the menu and open this page again.
@@ -63,17 +80,30 @@ export function AdminEmployeeImportPage() {
   }
 
   const checking = state.checking;
-  const importable = state.rows.filter((r) => state.results.get(r.rowNumber)?.status !== "error");
+  // The same derived severity the row badge uses, so the button and the rows
+  // can never disagree about who will be created.
+  const importable = state.rows.filter((r) => {
+    const result = state.results.get(r.rowNumber);
+    return result !== undefined && rowLevel(result) !== "error";
+  });
   const importCount = importable.length;
   const skippedCount = state.rows.length - importCount;
   // After a failed check the counts are old, so Import and the error download wait for a retry.
   const stale = checking || state.checkError !== null;
+  const canDownloadErrors = !stale && state.counts !== null && state.counts.error > 0;
+
+  const filtered = visibleRows(state);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  // Clamped on render, so a removal or a filter can never leave an empty page.
+  const safePage = Math.min(page, pageCount);
+  const start = (safePage - 1) * PAGE_SIZE;
+  const pageRows = filtered.slice(start, start + PAGE_SIZE);
 
   async function handleConfirm(mode: "now" | "later") {
     if (token === null || state.fileName === null) return;
     setStarting(true);
     setImportNotice(null);
-    const fingerprint = confirmFingerprint(state.fileName, mode, importable);
+    const fingerprint = confirmFingerprint(state.fileName, mode, state.rows);
     // Reuse the key only for the same attempt (same rows, mode and file).
     const key =
       attempt !== null && attempt.fingerprint === fingerprint ? attempt.key : newIdempotencyKey();
@@ -81,7 +111,10 @@ export function AdminEmployeeImportPage() {
     try {
       const started = await commitImport(
         token,
-        { fileName: state.fileName, inviteMode: mode, rows: importable },
+        // Every row goes to the server, including the ones with errors: the
+        // commit re-checks them and records them as skipped, so the result and
+        // the history can say how many rows were left out at review.
+        { fileName: state.fileName, inviteMode: mode, rows: state.rows },
         key,
       );
       setConfirming(false);
@@ -102,117 +135,140 @@ export function AdminEmployeeImportPage() {
       setStarting(false);
     }
   }
-  const canDownloadErrors = !stale && state.counts !== null && state.counts.error > 0;
+
+  const steps: Step[] = hasRows
+    ? [
+        { label: "Download and fill", state: "done" },
+        { label: "Upload and fix", state: "current" },
+        { label: "Import", state: "next" },
+      ]
+    : [
+        { label: "Download and fill", state: "current" },
+        { label: "Upload and fix", state: "next" },
+        { label: "Import", state: "next" },
+      ];
 
   return (
     <div className={styles.page}>
+      <ImportBreadcrumb current="Bulk import" />
       <Tabs basePath={EMPLOYEES_PATH} tabs={EMPLOYEE_TABS} current="import" />
       <header className={styles.head}>
-        <h1 className={styles.heading}>Import employees</h1>
-        <p className={styles.lede}>
-          Download the template, fill it in, and upload it here. You can fix any row before you
-          import. Nothing is added until you confirm.
-        </p>
-        <button
-          type="button"
-          className={styles.linkButton}
-          onClick={files.handleTemplate}
-          disabled={files.busy !== null || token === null}
-        >
-          {files.busy === "template" ? "Downloading…" : "Download template"}
-        </button>
+        <div className={styles.titles}>
+          <h1 className={styles.heading}>Import employees</h1>
+          <p className={styles.lede}>
+            {hasRows
+              ? state.checking
+                ? `${state.rows.length} rows from ${state.fileName ?? "your file"} · checking…`
+                : `${state.rows.length} rows from ${state.fileName ?? "your file"} · ${state.counts?.ready ?? 0} ready · ${state.counts?.warning ?? 0} warnings · ${state.counts?.error ?? 0} errors`
+              : "Add your team from one Excel sheet. Nothing is saved until you confirm."}
+          </p>
+        </div>
+        {hasRows ? (
+          <button type="button" className={styles.secondary} onClick={() => setDiscarding(true)}>
+            Upload another file
+          </button>
+        ) : (
+          <a className={styles.secondary} href="#recent-imports">
+            <Clock size={16} aria-hidden="true" />
+            Import history
+          </a>
+        )}
       </header>
+
+      <StepStrip steps={steps} label="Import steps" />
 
       {files.notice !== null ? (
         <p className={styles.notice} role="alert">
           {files.notice}
         </p>
       ) : null}
-
       {!hasRows ? (
         <ImportUploadStep
           busy={files.busy === "parse"}
           error={files.fileError}
           onFile={files.handleFile}
           onTryAgain={files.clearFileError}
+          onTemplate={files.handleTemplate}
+          templateBusy={files.busy === "template"}
         />
       ) : (
         <section className={styles.review} aria-labelledby="review-heading">
-          <h2 id="review-heading" className={styles.subheading}>
-            Review {state.fileName ?? "file"}
-          </h2>
-          <ImportSummaryBar
-            counts={state.counts}
-            checking={checking}
-            filter={state.filter}
-            onFilter={setFilter}
-            removed={state.removed !== null}
-            removedRow={state.removed?.row.rowNumber ?? null}
-            onUndoRemove={restoreRow}
-          />
-          {state.checkError !== null ? (
-            <p className={styles.notice} role="alert">
-              {state.checkError} The counts may be out of date.{" "}
-              <button type="button" className={styles.linkButton} onClick={recheck}>
-                Try again
-              </button>
-            </p>
-          ) : null}
-          {state.ignoredColumns.length > 0 ? (
-            <p className={styles.muted}>
-              We skipped these columns because they are not in the template:{" "}
-              {state.ignoredColumns.join(", ")}.
-            </p>
-          ) : null}
-          <ReviewTable
-            rows={visibleRows(state)}
-            results={state.results}
-            offices={data.offices}
-            roles={ROLE_OPTIONS}
-            onEdit={editCell}
-            onRemove={removeRow}
-          />
-          {visibleRows(state).length === 0 ? (
-            <p className={styles.muted}>No rows match this filter.</p>
-          ) : null}
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.secondary}
-              onClick={files.handleErrorRows}
-              disabled={!canDownloadErrors || files.busy !== null}
-              aria-describedby={checking ? "checking-note" : undefined}
-            >
-              {files.busy === "errors" ? "Preparing…" : "Download rows with errors (.xlsx)"}
-            </button>
-            {checking ? (
-              <span id="checking-note" className={styles.muted}>
-                Checking…
-              </span>
+          <div className={styles.reviewCard}>
+            <ImportSummaryBar
+              counts={state.counts}
+              checking={checking}
+              filter={state.filter}
+              onFilter={(filter) => {
+                setFilter(filter);
+                setPage(1);
+              }}
+              removed={state.removed !== null}
+              removedRow={state.removed?.row.rowNumber ?? null}
+              restoredRow={restoredRow}
+              onUndoRemove={() => {
+                setRestoredRow(state.removed?.row.rowNumber ?? null);
+                restoreRow();
+              }}
+            />
+            {state.checkError !== null ? (
+              <p className={styles.inlineNotice} role="alert">
+                {state.checkError} The counts may be out of date.{" "}
+                <button type="button" className={styles.linkButton} onClick={recheck}>
+                  Try again
+                </button>
+              </p>
             ) : null}
-            <button
-              type="button"
-              className={styles.primary}
-              onClick={() => setConfirming(true)}
-              disabled={stale || files.busy !== null || importCount === 0}
-              aria-describedby={importCount === 0 ? "no-ready-note" : undefined}
-            >
-              {importCount === 0
-                ? "Import"
-                : `Import ${importCount} ${importCount === 1 ? "employee" : "employees"}`}
-            </button>
-            {importCount === 0 ? (
-              <span id="no-ready-note" className={styles.muted}>
-                No rows are ready to import.
-              </span>
+            {state.ignoredColumns.length > 0 ? (
+              <p className={styles.inlineMuted}>
+                We skipped these columns because they are not in the template:{" "}
+                {state.ignoredColumns.join(", ")}.
+              </p>
             ) : null}
-            <button type="button" className={styles.linkButton} onClick={() => setDiscarding(true)}>
-              Upload another file
-            </button>
+            {filtered.length === 0 ? (
+              <p className={styles.empty}>No rows match this filter.</p>
+            ) : (
+              <ReviewTable
+                key={`${safePage}-${state.filter}`}
+                rows={pageRows}
+                results={state.results}
+                offices={data.offices}
+                roles={ROLE_OPTIONS}
+                onEdit={editCell}
+                onRemove={(rowNumber) => {
+                  setRestoredRow(null);
+                  removeRow(rowNumber);
+                }}
+              />
+            )}
+            {filtered.length > 0 ? (
+              <ReviewPager
+                page={safePage}
+                pageCount={pageCount}
+                from={start + 1}
+                to={start + pageRows.length}
+                total={filtered.length}
+                onPage={setPage}
+              />
+            ) : null}
+            {!canDownloadErrors && !stale && state.counts !== null && state.counts.error === 0 ? (
+              <p className={styles.inlineMuted}>No rows have errors.</p>
+            ) : null}
           </div>
-          {!canDownloadErrors && !stale && state.counts !== null && state.counts.error === 0 ? (
-            <p className={styles.muted}>No rows have errors.</p>
+          {importNotice !== null ? (
+            <p className={styles.notice} role="alert">
+              {importNotice}
+            </p>
           ) : null}
+          <ImportActionBar
+            importCount={importCount}
+            skippedCount={skippedCount}
+            checking={checking}
+            downloadBusy={files.busy === "errors"}
+            canDownloadErrors={canDownloadErrors}
+            disabled={stale || files.busy !== null || importCount === 0}
+            onDownload={files.handleErrorRows}
+            onImport={() => setConfirming(true)}
+          />
         </section>
       )}
 
@@ -227,11 +283,6 @@ export function AdminEmployeeImportPage() {
           onCancel={() => setConfirming(false)}
         />
       ) : null}
-      {importNotice !== null ? (
-        <p className={styles.notice} role="alert">
-          {importNotice}
-        </p>
-      ) : null}
 
       {discarding ? (
         <UnsavedDialog
@@ -241,6 +292,9 @@ export function AdminEmployeeImportPage() {
           onStay={() => setDiscarding(false)}
           onLeave={() => {
             setDiscarding(false);
+            setPage(1);
+            setImportNotice(null);
+            setRestoredRow(null);
             reset();
           }}
         />

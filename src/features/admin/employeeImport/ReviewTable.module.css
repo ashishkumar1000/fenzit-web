@@ -1,14 +1,13 @@
-/* The table scrolls sideways inside its own box, so the page never does (P8). */
+/* The table scrolls sideways inside its own box, so the page never does.
+   Row number, name, status and remove are pinned; the middle moves. */
 .scroll {
-  overscroll-behavior-x: contain;
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
   min-width: 0;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
   background: var(--color-surface-card);
 }
 
@@ -20,139 +19,33 @@
   font-size: var(--font-size-sm);
 }
 
-.table th,
-.table td {
-  padding: var(--space-2) var(--space-3);
+.headCell {
+  height: 40px;
+  padding: 0 var(--space-2);
   border-bottom: 1px solid var(--color-border-subtle);
-  text-align: left;
-  vertical-align: top;
-}
-
-.table thead th {
-  position: sticky;
-  top: 0;
-  background: var(--color-surface-card);
+  background: var(--color-surface-sunken);
   color: var(--color-text-muted);
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
-  z-index: 1;
-}
-
-/* The row number and the name stay visible while the table scrolls sideways. */
-.sticky {
-  position: sticky;
-  left: 0;
-  background: var(--color-surface-card);
-  z-index: 2;
-}
-
-.table thead th.sticky {
-  z-index: 3;
-}
-
-/* Row is fixed-width, so the Full name column can sit right after it. */
-.stickyRow {
-  width: 56px;
-  min-width: 56px;
-  max-width: 56px;
-}
-
-.stickyName {
-  position: sticky;
-  left: 56px;
-  z-index: 2;
-  background: var(--color-surface-card);
-  box-shadow: 1px 0 0 var(--color-border-subtle);
-}
-
-.table thead th.stickyName {
-  z-index: 3;
-}
-
-.cell {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  padding: var(--space-2);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--color-text-body);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.cell:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.cellIssue {
-  border-color: var(--color-danger);
-}
-
-.empty {
-  color: var(--color-text-muted);
-  font-style: italic;
-}
-
-.input {
-  width: 100%;
-  min-height: 48px;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-card);
-  color: var(--color-text-strong);
-  font: inherit;
-  font-size: 16px;
-}
-
-.input:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-/* Capped so a long error wraps inside its cell instead of widening the whole column. */
-.message {
-  display: block;
-  max-width: 240px;
-  margin-top: var(--space-1);
   font-size: var(--font-size-2xs);
-  white-space: normal;
-  overflow-wrap: anywhere;
+  font-weight: var(--font-weight-medium);
+  text-align: left;
+  white-space: nowrap;
+  z-index: 3;
 }
 
-.errorText {
-  color: var(--color-danger);
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.warningText {
-  color: var(--color-text-body);
-}
-
-.error th,
-.error td {
-  background: color-mix(in srgb, var(--color-danger) 5%, white);
-}
-
-.warning th,
-.warning td {
-  background: color-mix(in srgb, var(--color-primary) 4%, white);
-}
-
-.remove {
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border: 0;
-  background: none;
-  color: var(--color-danger);
-  font: inherit;
-  cursor: pointer;
-}
-
-.remove:focus-visible {
-  outline: 2px solid var(--color-danger);
-  outline-offset: 2px;
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

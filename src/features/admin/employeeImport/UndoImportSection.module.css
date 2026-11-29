@@ -5,6 +5,13 @@
   gap: var(--space-3);
 }
 
+.section {
+  padding: var(--space-5);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+}
+
 .heading,
 .title {
   margin: 0;
@@ -20,6 +27,13 @@
   color: var(--color-text-muted);
 }
 
+.note {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+}
+
 .alert {
   margin: 0;
   padding: var(--space-3) var(--space-4);
@@ -33,11 +47,24 @@
   padding: var(--space-4);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-md);
-  background: var(--color-surface-card);
+  background: var(--color-surface-page);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
+}
+
+.undoRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Quiet danger: bordered text, not a red alarm (DESIGN). */
+.undoButton {
+  color: var(--color-danger);
+  border-color: var(--color-border-subtle);
 }

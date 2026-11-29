@@ -15,6 +15,8 @@ const slowFetch = createApiFetch({ timeoutMs: SLOW_TIMEOUT_MS });
 /** One row of the review screen. `rowNumber` is the stable id from the sheet. */
 export type ImportRow = {
   rowNumber: number;
+  /** Catalogue keys that were number cells in the sheet (a fix removes one). */
+  numericColumns?: string[];
   fullName?: string;
   mobile?: string;
   role?: string;
@@ -140,7 +142,11 @@ export async function parseFile(
   // Flatten at the boundary: the screen works on one flat row per employee.
   return {
     ...wire,
-    rows: wire.rows.map((r) => ({ ...r.values, rowNumber: r.rowNumber })),
+    rows: wire.rows.map((r) => ({
+      ...r.values,
+      rowNumber: r.rowNumber,
+      numericColumns: r.numericColumns ?? [],
+    })),
   };
 }
 
@@ -218,6 +224,7 @@ export type HistoryItem = {
   failed: number;
   skipped: number;
   undoneAt: string | null;
+  undoneByName?: string | null;
 };
 export type HistoryPage = { items: HistoryItem[]; nextCursor: string | null };
 export type UndoResult = { batchId: string; removed: number };
