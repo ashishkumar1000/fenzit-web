@@ -1,4 +1,5 @@
-import { useCallback, useReducer, useRef } from "react";
+// eslint-disable-next-line no-restricted-imports -- clearing a pending check on unmount is timer hygiene, not a data fetch (story 8 P2).
+import { useCallback, useEffect, useReducer, useRef } from "react";
 import { messageForError } from "../../../utils/errorMessages";
 import { validateRows, type ImportRow, type ParseOutput } from "./employeeImportApi";
 import { EMPTY_REVIEW, applyEdit, reviewReducer, type ReviewFilter } from "./importReducer";
@@ -18,6 +19,16 @@ export function useEmployeeImport(token: string | null) {
   const seqRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
+
+  // Leaving the screen cancels a check that has not been sent yet, so it can
+  // never fire on another screen (or after the browser's fetch was swapped).
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) clearTimeout(timerRef.current);
+      controllerRef.current?.abort();
+    },
+    [],
+  );
 
   /** Asks the server about `rows`. Only the newest call may update the screen. */
   const check = useCallback(

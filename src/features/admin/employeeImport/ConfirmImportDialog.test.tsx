@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ConfirmImportDialog } from "./ConfirmImportDialog";
 import type { InviteMode } from "./employeeImportApi";
@@ -17,15 +18,21 @@ afterAll(() => {
 });
 
 function mount(onConfirm: (mode: InviteMode) => void = () => undefined) {
-  render(
-    <ConfirmImportDialog
-      importCount={7}
-      skippedCount={3}
-      busy={false}
-      onConfirm={onConfirm}
-      onCancel={() => undefined}
-    />,
-  );
+  function Harness() {
+    const [mode, setMode] = useState<InviteMode>("now");
+    return (
+      <ConfirmImportDialog
+        importCount={7}
+        skippedCount={3}
+        busy={false}
+        mode={mode}
+        onMode={setMode}
+        onConfirm={onConfirm}
+        onCancel={() => undefined}
+      />
+    );
+  }
+  render(<Harness />);
 }
 
 describe("ConfirmImportDialog", () => {
@@ -51,6 +58,8 @@ describe("ConfirmImportDialog", () => {
         importCount={2}
         skippedCount={0}
         busy
+        mode="now"
+        onMode={() => undefined}
         onConfirm={() => undefined}
         onCancel={() => undefined}
       />,

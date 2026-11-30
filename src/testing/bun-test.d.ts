@@ -10,6 +10,7 @@ declare module "bun:test" {
     toBeChecked(): void;
     toBeDisabled(): void;
     toBeEnabled(): void;
+    toBeVisible(): void;
     toHaveAttribute(name: string, value?: unknown): void;
     toHaveAccessibleName(name?: string | RegExp): void;
     toHaveTextContent(text: string | RegExp, options?: { normalizeWhitespace: boolean }): void;

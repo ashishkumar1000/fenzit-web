@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { Button } from "../../../components/ui/Button";
 import type { InviteMode } from "./employeeImportApi";
 import styles from "./ConfirmImportDialog.module.css";
@@ -9,6 +9,9 @@ type Props = {
   /** Rows that have errors and will be skipped. */
   skippedCount: number;
   busy: boolean;
+  /** The choice lives on the page, so closing the dialog on a refusal keeps it. */
+  mode: InviteMode;
+  onMode: (mode: InviteMode) => void;
   onConfirm: (mode: InviteMode) => void;
   onCancel: () => void;
 };
@@ -22,10 +25,11 @@ export function ConfirmImportDialog({
   importCount,
   skippedCount,
   busy,
+  mode,
+  onMode,
   onConfirm,
   onCancel,
 }: Props) {
-  const [mode, setMode] = useState<InviteMode>("now");
   const attach = useCallback((el: HTMLDialogElement | null) => {
     if (el !== null && !el.open) el.showModal();
   }, []);
@@ -57,7 +61,7 @@ export function ConfirmImportDialog({
             name="invite-mode"
             value="now"
             checked={mode === "now"}
-            onChange={() => setMode("now")}
+            onChange={() => onMode("now")}
             className={styles.radio}
           />
           <span className={styles.optionText}>
@@ -76,7 +80,7 @@ export function ConfirmImportDialog({
             name="invite-mode"
             value="later"
             checked={mode === "later"}
-            onChange={() => setMode("later")}
+            onChange={() => onMode("later")}
             className={styles.radio}
           />
           <span className={styles.optionText}>

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useBlocker, useLoaderData, useNavigate } from "react-router";
 import type { employeeImportLoader } from "../features/admin/employeeImport/loaders";
-import { commitImport } from "../features/admin/employeeImport/employeeImportApi";
+import { commitImport, type InviteMode } from "../features/admin/employeeImport/employeeImportApi";
 import { useEmployeeImport } from "../features/admin/employeeImport/useEmployeeImport";
 import { useImportFileActions } from "../features/admin/employeeImport/useImportFileActions";
 import { visibleRows } from "../features/admin/employeeImport/importReducer";
@@ -17,6 +17,7 @@ import { UnsavedDialog } from "../components/ui/UnsavedDialog";
 import { useUnsavedWarning } from "../hooks/useUnsavedWarning";
 import { messageForError } from "../utils/errorMessages";
 import { ApiError } from "../services/api";
+import { clearSession } from "../services/session";
 import { ImportHistory } from "../features/admin/employeeImport/ImportHistory";
 import { ConfirmImportDialog } from "../features/admin/employeeImport/ConfirmImportDialog";
 import { confirmFingerprint, newIdempotencyKey } from "../features/admin/employeeImport/importKey";
@@ -43,11 +44,16 @@ export function AdminEmployeeImportPage() {
   const [page, setPage] = useState(1);
   const [importNotice, setImportNotice] = useState<string | null>(null);
   const [restoredRow, setRestoredRow] = useState<number | null>(null);
+  // Held here, not in the dialog: a refusal closes the dialog, and the retry
+  // must keep the same invite mode or its fingerprint (and idempotency key)
+  // would change — a second batch and a second SMS for one attempt.
+  const [inviteMode, setInviteMode] = useState<InviteMode>("now");
   const files = useImportFileActions(token, state.rows, (fileName, out) => {
     loadParsed(fileName, out);
     setPage(1);
     setImportNotice(null);
     setRestoredRow(null);
+    setInviteMode("now");
   });
 
   const hasRows = state.rows.length > 0;
@@ -122,14 +128,22 @@ export function AdminEmployeeImportPage() {
       leavingRef.current = true;
       navigate(`/admin/company/employees/import/${started.batchId}`);
     } catch (error) {
+      // The session died while the review was open: sign in again rather than
+      // leave the rows on a page that can no longer act (the batch poll does
+      // the same).
+      if (error instanceof ApiError && error.status === 401) {
+        clearSession();
+        leavingRef.current = true;
+        navigate("/login");
+        return;
+      }
       // A reused key means the rows changed under it: drop the key so the next confirm starts clean.
       if (error instanceof ApiError && error.errorCode === "IDEMPOTENCY_KEY_REUSED") {
         setAttempt(null);
       }
-      // A running import shows its notice on the page; close the dialog so the notice is visible.
-      if (error instanceof ApiError && error.errorCode === "IMPORT_ALREADY_RUNNING") {
-        setConfirming(false);
-      }
+      // The refusal is shown on the page below the review, so close the dialog
+      // that would otherwise hide it — a lapsed plan and a running import alike.
+      setConfirming(false);
       setImportNotice(messageForError(error));
     } finally {
       setStarting(false);
@@ -279,6 +293,8 @@ export function AdminEmployeeImportPage() {
           importCount={importCount}
           skippedCount={skippedCount}
           busy={starting}
+          mode={inviteMode}
+          onMode={setInviteMode}
           onConfirm={handleConfirm}
           onCancel={() => setConfirming(false)}
         />
@@ -295,6 +311,7 @@ export function AdminEmployeeImportPage() {
             setPage(1);
             setImportNotice(null);
             setRestoredRow(null);
+            setInviteMode("now");
             reset();
           }}
         />

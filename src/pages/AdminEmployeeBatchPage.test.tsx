@@ -1,0 +1,248 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { routes } from "../app/routes";
+import { clearSession, readSession, writeSession } from "../services/session";
+import type { BatchRow, BatchStatusView } from "../features/admin/employeeImport/employeeImportApi";
+import {
+  clearApiBase,
+  installFetchMock,
+  jsonResponse,
+  restoreFetchMock,
+  sentRequests,
+  setRespond,
+  useApiBase,
+} from "../testing/fetchMock";
+
+// The batch page while the import runs (story 9): the poll stops for a hidden
+// tab or a lost connection and resumes without a reload, a dead token sends the
+// owner back to sign in, and a batch stopped by the server says so in the
+// result rather than pretending it finished. The result's layout and the undo
+// panel have their own component tests.
+
+const ID = "11111111-1111-4111-8111-111111111111";
+const BATCH_URL = `/api/v1/members/import/batches/${ID}`;
+
+const OWNER = {
+  id: "u-owner",
+  role: "company_admin",
+  name: "Ravi Kumar",
+  platformAdmin: false,
+  email: null,
+  countryCode: "+91",
+  phoneNumber: "9900000001",
+  employeeCode: null,
+  status: "active",
+  tenant: { id: "tenant-1" },
+};
+
+function setOnline(value: boolean): void {
+  Object.defineProperty(navigator, "onLine", { value, configurable: true });
+}
+
+function setHidden(value: boolean): void {
+  Object.defineProperty(document, "hidden", { value, configurable: true });
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function apiError(status: number, code: string): Response {
+  return new Response(JSON.stringify({ error_code: code, message: code }), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function batch(overrides: Partial<BatchStatusView> = {}): BatchStatusView {
+  return {
+    batchId: ID,
+    status: "running",
+    fileName: "team.xlsx",
+    inviteMode: "now",
+    total: 2,
+    created: 0,
+    failed: 0,
+    skipped: 0,
+    finishedAt: null,
+    rows: [],
+    ...overrides,
+  };
+}
+
+function batchRow(rowNumber: number, status: BatchRow["status"], issue: string | null = null) {
+  return { rowNumber, name: `Person ${rowNumber}`, status, issue, smsStatus: null };
+}
+
+/** Answers the loader first, then every poll, from `answer(callNumber)`. */
+function serveBatch(answer: (call: number) => Response): void {
+  let calls = 0;
+  setRespond((url) => {
+    if (url.endsWith("/api/v1/users/me")) return jsonResponse(OWNER);
+    if (url.endsWith("/api/v1/attendance/leave/summary")) {
+      return jsonResponse({ counts: { pending: 0 } });
+    }
+    if (url.endsWith(BATCH_URL)) {
+      calls += 1;
+      return answer(calls);
+    }
+    return jsonResponse({});
+  });
+}
+
+function batchCalls(): number {
+  return sentRequests().filter((r) => r.url.endsWith(BATCH_URL)).length;
+}
+
+function renderBatch(id = ID): ReturnType<typeof createMemoryRouter> {
+  const router = createMemoryRouter(routes, {
+    initialEntries: [`/admin/company/employees/import/${id}`],
+  });
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+beforeAll(() => {
+  useApiBase();
+});
+
+afterAll(() => {
+  clearApiBase();
+});
+
+afterEach(() => {
+  restoreFetchMock();
+  clearSession();
+  window.localStorage.clear();
+  setOnline(true);
+  setHidden(false);
+});
+
+function start(): void {
+  installFetchMock();
+  writeSession({ token: "tok-1", name: "Ravi" });
+}
+
+describe("AdminEmployeeBatchPage: a stopped import", () => {
+  it("says the import stopped and what to do with the rest of the sheet", async () => {
+    start();
+    serveBatch(() =>
+      jsonResponse(
+        batch({
+          status: "interrupted",
+          created: 1,
+          failed: 1,
+          rows: [batchRow(2, "created"), batchRow(3, "failed", "That mobile number is not right.")],
+        }),
+      ),
+    );
+    renderBatch();
+
+    expect(await screen.findByRole("heading", { name: "The import stopped" })).toBeInTheDocument();
+    expect(screen.getByText(/Fix the remaining rows in your original file/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download failed rows (.xlsx)" })).toBeEnabled();
+  });
+});
+
+describe("AdminEmployeeBatchPage: a loader that cannot show the batch", () => {
+  it("a malformed id is not found without asking the server", async () => {
+    start();
+    serveBatch(() => jsonResponse(batch()));
+    renderBatch("not-a-batch-id");
+
+    expect(await screen.findByText(/This import was not found/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to import" })).toBeInTheDocument();
+    expect(batchCalls()).toBe(0);
+  });
+
+  it("a failed read says so and offers the way back", async () => {
+    start();
+    serveBatch(() => apiError(500, "INTERNAL_ERROR"));
+    renderBatch();
+
+    expect(await screen.findByText(/We could not load this import/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to import" })).toBeInTheDocument();
+  });
+});
+
+describe("AdminEmployeeBatchPage: a dead session while polling", () => {
+  it("sends the owner to sign in and clears the session", async () => {
+    start();
+    serveBatch((call) => (call === 1 ? jsonResponse(batch()) : apiError(401, "UNAUTHORIZED")));
+    const router = renderBatch();
+    await screen.findByRole("heading", { name: "Importing employees" });
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"), { timeout: 4000 });
+    expect(readSession()).toBeNull();
+  }, 10_000);
+});
+
+describe("AdminEmployeeBatchPage: the poll's rhythm", () => {
+  it("keeps polling a running batch and stops once it is done", async () => {
+    start();
+    serveBatch((call) => {
+      if (call === 1) return jsonResponse(batch());
+      if (call === 2) {
+        return jsonResponse(batch({ created: 1, total: 1, rows: [batchRow(2, "created")] }));
+      }
+      return jsonResponse(
+        batch({
+          status: "done",
+          created: 1,
+          total: 1,
+          finishedAt: "2026-11-30T10:00:00.000Z",
+          rows: [batchRow(2, "created")],
+        }),
+      );
+    });
+    renderBatch();
+    await screen.findByRole("heading", { name: "Importing employees" });
+
+    expect(
+      await screen.findByRole("heading", { name: "Import finished" }, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(batchCalls()).toBe(3);
+
+    // A finished batch must not keep the poll alive.
+    await sleep(2000);
+    expect(batchCalls()).toBe(3);
+  }, 12_000);
+});
+
+describe("AdminEmployeeBatchPage: polling pauses", () => {
+  it("does not poll while the browser is offline and resumes when it returns", async () => {
+    start();
+    serveBatch(() => jsonResponse(batch()));
+    setOnline(false);
+    renderBatch();
+    await screen.findByRole("heading", { name: "Importing employees" });
+
+    // The loader's read is the only call: an online page would have polled at 1.5 s.
+    await sleep(3_100);
+    expect(batchCalls()).toBe(1);
+
+    setOnline(true);
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await waitFor(() => expect(batchCalls()).toBe(2), { timeout: 3000 });
+  }, 10_000);
+
+  it("does not poll while the tab is hidden and catches up when it is shown", async () => {
+    start();
+    serveBatch(() => jsonResponse(batch()));
+    setHidden(true);
+    renderBatch();
+    await screen.findByRole("heading", { name: "Importing employees" });
+
+    await sleep(3_100);
+    expect(batchCalls()).toBe(1);
+
+    setHidden(false);
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(batchCalls()).toBe(2), { timeout: 2000 });
+  }, 10_000);
+});

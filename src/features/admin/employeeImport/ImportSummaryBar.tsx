@@ -39,7 +39,9 @@ export function ImportSummaryBar({
             Rows to import
           </h2>
           <p className={styles.counts} aria-live="polite">
-            {checking || counts === null ? "Checking…" : `${counts.total} rows`}
+            {checking || counts === null
+              ? "Checking…"
+              : `${counts.total} ${counts.total === 1 ? "row" : "rows"}`}
           </p>
         </div>
         <div className={styles.chips} role="group" aria-label="Filter rows">
