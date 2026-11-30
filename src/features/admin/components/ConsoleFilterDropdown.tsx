@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { ComponentType } from "react";
 import { SearchIcon, type ConsoleIconProps } from "../../../components/ui/consoleIcons";
 import styles from "./ConsoleFilterDropdown.module.css";
@@ -49,6 +49,10 @@ export function ConsoleFilterDropdown({
   showSearch?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  // The panel is a disclosure of toggle buttons, not a listbox: it holds a
+  // search field and Apply/Reset. Naming it with aria-controls keeps the
+  // trigger and panel related without promising a listbox keyboard contract.
+  const panelId = useId();
   const [pending, setPending] = useState(value);
   const [search, setSearch] = useState("");
   const selected = options.find((option) => option.value === value);
@@ -74,8 +78,8 @@ export function ConsoleFilterDropdown({
         type="button"
         className={open ? styles.triggerOpen : styles.trigger}
         onClick={() => (open ? setOpen(false) : openPanel())}
-        aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
       >
         <span className={styles.triggerLabel}>{label}:</span>
         <span className={styles.triggerValue}>{valueLabel}</span>
@@ -87,7 +91,7 @@ export function ConsoleFilterDropdown({
       {open ? (
         <>
           <span className={styles.backdrop} onClick={() => setOpen(false)} aria-hidden="true" />
-          <span className={styles.panel} role="listbox" aria-label={label}>
+          <span id={panelId} className={styles.panel} role="group" aria-label={label}>
             {showSearch ? (
               <span className={styles.searchRow}>
                 <SearchIcon size={15} className={styles.searchIcon} />
@@ -106,8 +110,7 @@ export function ConsoleFilterDropdown({
                 <button
                   key={option.value}
                   type="button"
-                  role="option"
-                  aria-selected={pending === option.value}
+                  aria-pressed={pending === option.value}
                   className={styles.option}
                   onClick={() => setPending(pending === option.value ? defaultValue : option.value)}
                 >

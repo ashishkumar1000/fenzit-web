@@ -1,6 +1,6 @@
 import { Link, Form, useActionData, useFetcher, useNavigation, useRevalidator } from "react-router";
 // eslint-disable-next-line no-restricted-imports -- effects wire the module run watcher and toast announcements, never server reads
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { fmtDay, fmtWhen } from "../../format";
 import type { adminPayrollAction } from "../../payrollAction";
 import { fmtMoney, fmtMonthHead } from "../../payrollFormat";
@@ -159,6 +159,10 @@ function MonthCard({
   const busy = useNavigation().state !== "idle";
   const result = action !== undefined && isRunResult(action, "run-trigger") ? action : null;
   const inFlight = run?.status === "queued" || run?.status === "running";
+  // A re-run replaces that month's slips, so it asks first; a first
+  // calculation does not.
+  const [confirming, setConfirming] = useState(false);
+  const rerun = inFlight || run?.status === "failed";
   return (
     <div className={styles.card}>
       <div className={styles.monthHead}>
@@ -226,20 +230,42 @@ function MonthCard({
                 {result.message}
               </p>
             ) : null}
+            {rerun && !confirming ? (
+              <p className={styles.hint} role="status">
+                Calculating again replaces this month&rsquo;s salary slips with a fresh calculation.
+              </p>
+            ) : null}
             <div className={styles.saveRow}>
-              <button
-                type="submit"
-                className={styles.saveButton}
-                disabled={busy}
-                aria-busy={busy ? true : undefined}
-              >
-                {busy ? <Spinner size={13} /> : null}
-                {busy
-                  ? "Starting…"
-                  : inFlight || run?.status === "failed"
-                    ? "Calculate Again"
-                    : "Calculate Salary"}
-              </button>
+              {rerun && !confirming ? (
+                <button
+                  type="button"
+                  className={styles.saveButton}
+                  disabled={busy}
+                  onClick={() => setConfirming(true)}
+                >
+                  Calculate Again
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  className={styles.saveButton}
+                  disabled={busy}
+                  aria-busy={busy ? true : undefined}
+                >
+                  {busy ? <Spinner size={13} /> : null}
+                  {busy ? "Starting…" : rerun ? "Yes, calculate again" : "Calculate Salary"}
+                </button>
+              )}
+              {rerun && confirming ? (
+                <button
+                  type="button"
+                  className={styles.quietButton}
+                  disabled={busy}
+                  onClick={() => setConfirming(false)}
+                >
+                  Keep this month&rsquo;s slips
+                </button>
+              ) : null}
             </div>
           </Form>
         </>

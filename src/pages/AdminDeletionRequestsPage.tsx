@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Form, useActionData, useLoaderData, useNavigation, useRevalidator } from "react-router";
 import type {
   adminDeletionAction,
@@ -109,6 +110,8 @@ function RequestItem({
 }) {
   // Screen reader users hear which request each button belongs to.
   const who = row.name?.trim() || `number ending ${row.phoneNumber.slice(-4)}`;
+  // Resolving is final (the BE allows one), so the first press only asks.
+  const [confirming, setConfirming] = useState<"complete" | "reject" | null>(null);
   return (
     <li className={styles.item}>
       <div className={styles.details}>
@@ -122,34 +125,61 @@ function RequestItem({
             {error}
           </p>
         ) : null}
-        <div className={styles.actions}>
-          <Form method="post" className={styles.inline}>
-            <input type="hidden" name="requestId" value={row.id} />
+        {confirming === null ? (
+          <div className={styles.actions}>
             <button
-              type="submit"
-              name="action"
-              value="complete"
+              type="button"
               className={styles.button}
               aria-label={`Mark request from ${who} as done`}
               disabled={busy}
+              onClick={() => setConfirming("complete")}
             >
-              {busy ? "Saving…" : "Mark as done"}
+              Mark as done
             </button>
-          </Form>
-          <Form method="post" className={styles.inline}>
-            <input type="hidden" name="requestId" value={row.id} />
             <button
-              type="submit"
-              name="action"
-              value="reject"
+              type="button"
               className={styles.quietButton}
               aria-label={`Reject request from ${who}`}
               disabled={busy}
+              onClick={() => setConfirming("reject")}
             >
               Reject request
             </button>
-          </Form>
-        </div>
+          </div>
+        ) : (
+          <div className={styles.actions} role="group" aria-label="Confirm the decision">
+            <p className={styles.confirm}>
+              {confirming === "complete"
+                ? "Mark this request as done? The decision is recorded and cannot be changed."
+                : "Reject this request? The decision is recorded and cannot be changed."}
+            </p>
+            <Form method="post" className={styles.inline}>
+              <input type="hidden" name="requestId" value={row.id} />
+              <button
+                type="submit"
+                name="action"
+                value={confirming}
+                className={styles.button}
+                disabled={busy}
+                autoFocus
+              >
+                {busy
+                  ? "Saving…"
+                  : confirming === "complete"
+                    ? "Yes, mark it done"
+                    : "Yes, reject it"}
+              </button>
+            </Form>
+            <button
+              type="button"
+              className={styles.quietButton}
+              disabled={busy}
+              onClick={() => setConfirming(null)}
+            >
+              Keep it open
+            </button>
+          </div>
+        )}
       </div>
     </li>
   );

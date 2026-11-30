@@ -128,8 +128,10 @@ function MemberJobsSection({
   soonest,
   query,
   onQuery,
+  truncated,
 }: {
   rows: JobRow[];
+  truncated: boolean;
   status: string;
   soonest: boolean;
   query: string;
@@ -170,7 +172,9 @@ function MemberJobsSection({
   // "No … jobs." read broken ("No Waiting for Approval jobs.").
   const empty =
     query.trim() !== ""
-      ? "No jobs match your search."
+      ? truncated
+        ? "No jobs match your search in the jobs loaded here."
+        : "No jobs match your search."
       : status === ""
         ? "No jobs assigned yet."
         : (EMPTY_STATUS_LINES[status] ?? `No ${chipLabel} jobs.`);
@@ -197,6 +201,12 @@ function MemberJobsSection({
           </Link>
         ))}
       </nav>
+      {truncated ? (
+        <p className={styles.truncated} role="status">
+          This list shows the latest jobs in each timeline. Older jobs are not listed here; use the
+          status chips to narrow it.
+        </p>
+      ) : null}
       <div className={styles.tableTools}>
         <input
           type="search"
@@ -356,6 +366,7 @@ export function AdminJobsPage() {
               />
               <MemberJobsSection
                 rows={data.rows}
+                truncated={data.jobsTruncated}
                 status={data.status}
                 soonest={soonest}
                 query={query}

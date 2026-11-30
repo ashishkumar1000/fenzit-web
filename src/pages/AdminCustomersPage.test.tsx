@@ -212,7 +212,7 @@ describe("AdminCustomersPage: the owner's customers page", () => {
     renderCustomers();
     await screen.findByText("Sharma General Store");
     fireEvent.click(screen.getByRole("button", { name: "Sort By: Newest Added" }));
-    const panel = screen.getByRole("listbox", { name: "Sort By" });
+    const panel = screen.getByRole("group", { name: "Sort By" });
     for (const word of [
       "Newest Added",
       "Oldest Added",

@@ -42,7 +42,7 @@ describe("Employees: the filter dropdown", () => {
     renderAt("/admin/company/employees");
     await screen.findByText("Asha V");
     fireEvent.click(screen.getByRole("button", { name: /^Role/ }));
-    fireEvent.click(screen.getByRole("option", { name: /^Viewer/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Viewer/ }));
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(lastPageRequest().searchParams.get("role")).toBe("viewer"));
   });
@@ -51,7 +51,7 @@ describe("Employees: the filter dropdown", () => {
     renderAt("/admin/company/employees?role=viewer");
     await screen.findByText("Vikas T");
     fireEvent.click(screen.getByRole("button", { name: /^Role/ }));
-    fireEvent.click(screen.getByRole("option", { name: /^Viewer/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Viewer/ }));
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(lastPageRequest().searchParams.get("role")).toBeNull());
   });

@@ -42,7 +42,7 @@ export function LeaveCalendarGrid({
 }) {
   const cells = monthCells(month);
   return (
-    <div className={styles.grid} aria-label={`Leave calendar, ${month}`}>
+    <div className={styles.grid} role="region" aria-label={`Leave calendar, ${month}`} tabIndex={0}>
       {WEEKDAYS.map((name, index) => (
         <div
           key={name}

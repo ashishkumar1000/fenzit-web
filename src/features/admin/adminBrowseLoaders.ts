@@ -376,6 +376,8 @@ export type JobsData =
       role: "member";
       tab: "jobs";
       rows: JobRow[];
+      /** True when a timeline had more rows than the one page merged here. */
+      jobsTruncated: boolean;
       status: string;
       selfName: string | null;
       canCreateJobs: boolean;
@@ -620,7 +622,7 @@ export async function adminJobsLoader({ request }: LoaderFunctionArgs): Promise<
             selfName: me.name,
           };
         }
-        const [rows, pendingPage] = await Promise.all([
+        const [jobsPage, pendingPage] = await Promise.all([
           fetchJobs(token, request.signal, status),
           settle(() => fetchMyPendingJobs(token, request.signal)),
         ]);
@@ -628,7 +630,8 @@ export async function adminJobsLoader({ request }: LoaderFunctionArgs): Promise<
           state: "ok",
           role,
           tab,
-          rows,
+          rows: jobsPage.jobs,
+          jobsTruncated: jobsPage.truncated,
           status,
           selfName: me.name,
           canCreateJobs: me.canCreateJobs ?? false,

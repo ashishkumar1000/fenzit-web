@@ -432,13 +432,13 @@ export async function fetchJobs(
   token: string,
   signal?: AbortSignal,
   status?: string,
-): Promise<JobRow[]> {
+): Promise<{ jobs: JobRow[]; truncated: boolean }> {
   if (status !== undefined && status !== "") {
     const page = await apiFetch<Page<JobRow>>(
       `/api/v1/jobs?scope=all&status=${encodeURIComponent(status)}&limit=50`,
       { headers: { Authorization: `Bearer ${token}` }, signal },
     );
-    return page.data;
+    return { jobs: page.data, truncated: page.hasMore };
   }
   const scopes = ["today", "upcoming", "overdue", "history"] as const;
   const pages = await Promise.all(
@@ -458,7 +458,12 @@ export async function fetchJobs(
       merged.push(job);
     }
   }
-  return merged.sort((a, b) => ((b.scheduledStart ?? "") < (a.scheduledStart ?? "") ? -1 : 1));
+  // The member view merges one page per timeline; say so when any timeline
+  // had more, instead of letting the table read as the whole history.
+  return {
+    jobs: merged.sort((a, b) => ((b.scheduledStart ?? "") < (a.scheduledStart ?? "") ? -1 : 1)),
+    truncated: pages.some((page) => page.hasMore),
+  };
 }
 
 /** The whole-company job counters the Jobs page's stat tiles and status

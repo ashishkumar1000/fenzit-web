@@ -289,3 +289,10 @@
     padding: var(--space-4);
   }
 }
+
+/* The member table's truncation note: one sentence, quiet, above the tools. */
+.truncated {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
