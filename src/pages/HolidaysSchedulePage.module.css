@@ -237,10 +237,27 @@
 
 /* --- Table -------------------------------------------------------------------- */
 
+/* The six columns keep their readable width instead of squeezing; on a
+   narrow screen the table scrolls inside its card, so the page itself never
+   scrolls sideways. Focusable, so a keyboard user can reach the scroll. */
+.tableWrap {
+  margin-top: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+/* The wrapper is a tab stop (so a keyboard user can scroll it), so it shows
+   where that focus is. */
+.tableWrap:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
 .table {
   width: 100%;
+  min-width: 720px;
   border-collapse: collapse;
-  margin-top: 6px;
 }
 
 .table th {

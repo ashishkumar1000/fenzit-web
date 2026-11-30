@@ -37,7 +37,9 @@ export function ProfileLeavePanel({
               <p className={styles.balanceName}>{balance.name}</p>
               <p className={styles.balanceValue}>
                 {balance.remaining}
-                <span className={styles.balanceUnit}> Days Available</span>
+                <span className={styles.balanceUnit}>
+                  {balance.remaining === 1 ? " Day Available" : " Days Available"}
+                </span>
               </p>
               <p className={styles.balanceCaption}>
                 {accrualCaption(balance.accrualMode, balance.accrualDays)}

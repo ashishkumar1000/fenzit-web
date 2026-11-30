@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FILE_TIMEOUT_MS } from "../../services/api";
 import { readSession } from "../../services/session";
 import {
   fetchReportStatus,
@@ -19,26 +20,34 @@ import styles from "./ReportExportCard.module.css";
 type ExportState =
   | { kind: "idle" }
   | { kind: "working" }
-  | { kind: "ready"; url: string }
+  | { kind: "ready"; url: string; saved: boolean }
   | { kind: "error"; message: string };
 
-/** How long the generation may take: 20 polls, 2 s apart. A PDF for a
- *  month of jobs lands well inside that; beyond it the user is told to try
+/** How long the generation may take. Both a poll count and a wall-clock
+ *  deadline: each status read can itself take the full API timeout, so the
+ *  attempt count alone could hold "Preparing…" for many minutes. A PDF for a
+ *  month of jobs lands well inside this; beyond it the user is told to try
  *  again rather than left waiting. */
 const MAX_POLLS = 20;
 const POLL_MS = 2000;
+const MAX_WAIT_MS = 180_000;
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Saves the PDF to the device: fetch the file and hand it to the browser's
- *  download, falling back to opening the link when the storage origin
- *  refuses a cross-origin read (CORS) — the file still lands in a tab. */
-async function downloadLocally(url: string, filename: string): Promise<void> {
+/** Shown whenever the file did not reach the device, whatever stopped it. */
+const SAVE_FAILED = "Your browser did not save the file. Try the download again.";
+
+/** Saves the PDF to the device through the browser's download. Returns false
+ *  when nothing was handed to the browser, so the card never claims a download
+ *  that did not happen. It never opens a tab itself: a popup opened after an
+ *  awaited fetch has lost the user's gesture, and a refused cross-origin read
+ *  is still reachable through the card's own link. */
+async function downloadLocally(url: string, filename: string): Promise<boolean> {
   try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`file ${res.status}`);
+    const res = await fetch(url, { signal: AbortSignal.timeout(FILE_TIMEOUT_MS) });
+    if (!res.ok) return false;
     const blob = await res.blob();
     const anchor = document.createElement("a");
     const objectUrl = URL.createObjectURL(blob);
@@ -48,8 +57,9 @@ async function downloadLocally(url: string, filename: string): Promise<void> {
     anchor.click();
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    return true;
   } catch {
-    window.open(url, "_blank", "noopener");
+    return false;
   }
 }
 
@@ -92,7 +102,8 @@ export function ReportExportCard({
   const awaitReady = async (
     id: string,
   ): Promise<{ ok: true; url: string; filename: string } | { ok: false; slow: boolean }> => {
-    for (let attempt = 0; attempt < MAX_POLLS; attempt += 1) {
+    const deadline = Date.now() + MAX_WAIT_MS;
+    for (let attempt = 0; attempt < MAX_POLLS && Date.now() < deadline; attempt += 1) {
       await wait(POLL_MS);
       let status;
       try {
@@ -136,8 +147,8 @@ export function ReportExportCard({
         });
         return;
       }
-      await downloadLocally(file.url, file.filename);
-      setState({ kind: "ready", url: file.url });
+      const saved = await downloadLocally(file.url, file.filename);
+      setState({ kind: "ready", url: file.url, saved });
       onRetryHistory();
     } catch (error) {
       // A dead session, a refused window, a network drop — each speaks for
@@ -156,7 +167,13 @@ export function ReportExportCard({
     try {
       const status = await fetchReportStatus(row.id);
       if (status.status === "ready" && status.file?.url) {
-        await downloadLocally(status.file.url, status.file.filename ?? DEFAULT_FILENAME);
+        const saved = await downloadLocally(
+          status.file.url,
+          status.file.filename ?? DEFAULT_FILENAME,
+        );
+        if (!saved) {
+          setActionError(SAVE_FAILED);
+        }
       } else {
         setActionError("This report is not ready to download. Please create a new report.");
       }
@@ -188,7 +205,10 @@ export function ReportExportCard({
             : "We could not create the report. Please try again.",
         );
       } else {
-        await downloadLocally(file.url, file.filename);
+        const saved = await downloadLocally(file.url, file.filename);
+        if (!saved) {
+          setActionError(SAVE_FAILED);
+        }
         onRetryHistory();
       }
     } catch (error) {
@@ -285,7 +305,7 @@ export function ReportExportCard({
       ) : null}
       {state.kind === "ready" ? (
         <p className={styles.line} role="status">
-          Report downloaded successfully.{" "}
+          {state.saved ? "Report downloaded successfully." : SAVE_FAILED}{" "}
           <a className={styles.link} href={state.url} target="_blank" rel="noreferrer">
             Download Again
           </a>

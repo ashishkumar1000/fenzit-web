@@ -1,4 +1,4 @@
-import { apiFetch, ApiError } from "../../services/api";
+import { apiFetch, ApiError, FILE_TIMEOUT_MS } from "../../services/api";
 import { getApiBaseUrl } from "../../config/env";
 
 /**
@@ -650,9 +650,14 @@ export interface HolidayBulkRowError {
  *  fill and upload. The template is binary, so unlike the JSON calls above
  *  this one reads a blob straight off the response. */
 export async function downloadHolidayTemplate(token: string, signal?: AbortSignal): Promise<Blob> {
+  // Every request carries a timeout: a stalled storage origin must fail the
+  // button, not leave it on "Preparing…" for the rest of the session.
+  const timeout = AbortSignal.timeout(FILE_TIMEOUT_MS);
   const response = await fetch(`${getApiBaseUrl()}/api/v1/attendance/holidays/bulk-template`, {
     headers: { Authorization: `Bearer ${token}`, Accept: HOLIDAY_XLSX_MIME },
-    signal,
+    // The caller's cancel and the timeout both apply; `??` would drop the
+    // timeout whenever a caller passed its own signal.
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
   if (!response.ok) {
     let errorCode: string | undefined;

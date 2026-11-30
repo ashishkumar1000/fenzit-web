@@ -8,6 +8,7 @@ import { DataTable, type TableCell } from "../Table";
 import { SectionCard } from "../SectionCard";
 import { fmtDay } from "../../format";
 import styles from "./ProfilePayrollPanel.module.css";
+import { monthLabel } from "../../leaveDateMath";
 
 /**
  * The profile's Payroll tab: the person's salary structure (read-only — the
@@ -158,9 +159,14 @@ function totalMonthly(lines: SalaryStructureLineView[]): number | null {
   return Math.round((total + Number.EPSILON) * 100) / 100;
 }
 
+/** "2026-11" reads "November 2026"; anything else is shown as the server sent it. */
+function salaryPeriodLabel(period: string): string {
+  return /^\d{4}-\d{2}$/.test(period) ? monthLabel(period) : period;
+}
+
 function payslipRows(rows: PayslipRow[]): TableCell[][] {
   return rows.map((row) => [
-    { text: row.salary_period },
+    { text: salaryPeriodLabel(row.salary_period) },
     { text: row.slip_number, quiet: true },
     {
       text:

@@ -79,28 +79,32 @@ export function AdminEmployeeProfilePage() {
 
   if (data.state === "not-found") {
     return (
-      <main className={styles.main}>
-        <h1 className={styles.heading}>Employee</h1>
+      <section className={styles.main} aria-labelledby="employee-state-title">
+        <h1 id="employee-state-title" className={styles.heading}>
+          Employee
+        </h1>
         <p className={styles.error} role="alert">
           This person is no longer in your team, or the link may be incorrect.
         </p>
         <LinkButton to="/admin/company/employees" variant="secondary">
           Back to All Employees
         </LinkButton>
-      </main>
+      </section>
     );
   }
   if (data.state === "failed") {
     return (
-      <main className={styles.main}>
-        <h1 className={styles.heading}>Employee</h1>
+      <section className={styles.main} aria-labelledby="employee-state-title">
+        <h1 id="employee-state-title" className={styles.heading}>
+          Employee
+        </h1>
         <p className={styles.error} role="alert">
           We could not load this page. Please check your internet connection and try again.
         </p>
         <Button onClick={() => revalidator.revalidate()} disabled={revalidator.state !== "idle"}>
           {revalidator.state !== "idle" ? "Loading…" : "Try Again"}
         </Button>
-      </main>
+      </section>
     );
   }
 

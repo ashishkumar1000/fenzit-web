@@ -33,6 +33,30 @@
   color: var(--color-text-muted);
 }
 
+/* The tag and the text travel together, so an unread row keeps the same
+   left edge and baseline as a read one; only the time sits at the far right. */
+.eventMain {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* Read state is not the colour alone: an unread row also carries the word. */
+.newTag {
+  flex: none;
+  align-self: center;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+  color: var(--color-text-link);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .eventLink {
   text-decoration: none;
   overflow-wrap: anywhere;

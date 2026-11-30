@@ -13,6 +13,9 @@ type Props = {
   onUndone: () => void;
 };
 
+/** Stable, so the confirm panel takes focus once when it opens, not on every re-render. */
+const focusConfirm = (node: HTMLDivElement | null) => node?.focus();
+
 /** The undo action on a finished batch (story 9 scope 5, P4). */
 export function UndoImportSection({ token, batch, onUndone }: Props) {
   const [open, setOpen] = useState(false);
@@ -105,7 +108,7 @@ export function UndoImportSection({ token, batch, onUndone }: Props) {
           role="group"
           aria-label="Confirm removal"
           tabIndex={-1}
-          ref={(el) => el?.focus()}
+          ref={focusConfirm}
         >
           <p className={styles.title}>Undo this import?</p>
           <p className={styles.muted}>

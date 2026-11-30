@@ -1,6 +1,7 @@
 .section {
   display: flex;
   flex-direction: column;
+  container-type: inline-size;
   gap: var(--space-3);
   padding: var(--space-4);
   border: 1px solid var(--color-border-subtle);
@@ -238,13 +239,16 @@
   }
 }
 
-@media (min-width: 900px) {
+/* The six columns need about 880 px of card width, so the wide layout turns on
+   from the card's own width, not the viewport's: the console rail and paddings
+   take 340 px before the card sees anything. Below it the rows stack. */
+@container (min-width: 900px) {
   .headRow,
   .row {
     display: grid;
     grid-template-columns:
-      140px minmax(150px, 1.2fr) 170px minmax(190px, 1.4fr) 100px
-      minmax(150px, 1fr);
+      minmax(120px, 0.8fr) minmax(140px, 1.2fr) minmax(150px, 1fr)
+      minmax(160px, 1.4fr) minmax(90px, 0.6fr) minmax(140px, 1fr);
     gap: var(--space-3);
     align-items: center;
     padding: var(--space-3) 0;

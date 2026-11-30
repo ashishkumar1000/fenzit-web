@@ -75,6 +75,17 @@
   color: var(--color-text-body);
 }
 
+/* The forbidden state offers a way back, like every other console refusal. */
+.backLink {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-medium);
+  text-decoration: underline;
+}
+
 .panel {
   display: grid;
   gap: var(--space-4);

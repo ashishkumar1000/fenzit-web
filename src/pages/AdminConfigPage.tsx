@@ -1,6 +1,7 @@
 // eslint-disable-next-line no-restricted-imports -- the effect announces action outcomes through the toast layer once; no server reads here
 import { useEffect, useRef } from "react";
 import {
+  Link,
   useActionData,
   useLoaderData,
   useNavigation,
@@ -26,7 +27,8 @@ import styles from "./AdminConfigPage.module.css";
 /**
  * Staff-only App settings: Mobile apps · Play Console · Reviews · Support.
  * Each tab is its own address (`?tab=`) and loads only its data. The BE
- * checks the caller on every read and write. The layout owns the page's h1.
+ * checks the caller on every read and write. The page renders its own h1 in
+ * both its normal and its forbidden state; the layout adds none for it.
  */
 export function AdminConfigPage() {
   const data = useLoaderData<typeof adminConfigLoader>();
@@ -49,10 +51,13 @@ export function AdminConfigPage() {
   if (data.state === "forbidden") {
     return (
       <section className={styles.page} aria-labelledby="config-forbidden-title">
-        <h2 id="config-forbidden-title" className={styles.title}>
+        <h1 id="config-forbidden-title" className={styles.title}>
           You do not have access to this page
-        </h2>
+        </h1>
         <p className={styles.helper}>Only Fenzit staff can change app settings.</p>
+        <Link to="/admin" className={styles.backLink}>
+          Back to overview
+        </Link>
       </section>
     );
   }

@@ -25,7 +25,7 @@
   height: 52px;
   border-radius: var(--radius-pill);
   background: var(--color-primary);
-  color: #fff;
+  color: var(--color-on-primary);
   box-shadow: 0 0 0 4px var(--color-primary-soft);
   flex-shrink: 0;
 }

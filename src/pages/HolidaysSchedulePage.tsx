@@ -292,75 +292,82 @@ export function HolidaysSchedulePage() {
               No holidays match these filters. Clear the office or month filter, or add a holiday.
             </p>
           ) : (
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Holiday</th>
-                  <th scope="col">Day</th>
-                  <th scope="col">Duration</th>
-                  <th scope="col">Offices</th>
-                  <th scope="col">
-                    <span className={styles.visuallyHidden}>Edit</span>
-                  </th>
-                </tr>
-              </thead>
-              {groups.map((group) => (
-                <tbody key={group.month}>
-                  <tr className={styles.monthRow}>
-                    <td colSpan={6}>
-                      {group.name.toUpperCase()} {year}
-                    </td>
+            <div
+              className={styles.tableWrap}
+              role="region"
+              aria-label="Holiday schedule table"
+              tabIndex={0}
+            >
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Holiday</th>
+                    <th scope="col">Day</th>
+                    <th scope="col">Duration</th>
+                    <th scope="col">Offices</th>
+                    <th scope="col">
+                      <span className={styles.visuallyHidden}>Edit</span>
+                    </th>
                   </tr>
-                  {group.rows.map((holiday) => (
-                    <tr
-                      key={holiday.id}
-                      className={styles.row}
-                      tabIndex={0}
-                      onClick={() => openInspect(holiday.date)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          openInspect(holiday.date);
-                        }
-                      }}
-                      aria-label={`Inspect ${holiday.name} on ${holiday.date}`}
-                    >
-                      <td>
-                        <span className={styles.dateBlock}>
-                          <span className={styles.dateDay}>{holiday.date.slice(8, 10)}</span>
-                          <span className={styles.dateMonth}>{monthShort(holiday.date)}</span>
-                        </span>
-                      </td>
-                      <td>
-                        <strong className={styles.nameStrong}>{holiday.name}</strong>
-                        {holiday.description ? (
-                          <small className={styles.desc}>{holiday.description}</small>
-                        ) : null}
-                      </td>
-                      <td className={styles.weekdayText}>{weekdayNameOf(holiday.date)}</td>
-                      <td>Full Day</td>
-                      <td>
-                        <span className={styles.chip}>{officeLabel(holiday, officeNames)}</span>
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className={styles.editBtn}
-                          aria-label={`Edit ${holiday.name}`}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setModal({ date: holiday.date, holiday });
-                          }}
-                        >
-                          ✎
-                        </button>
+                </thead>
+                {groups.map((group) => (
+                  <tbody key={group.month}>
+                    <tr className={styles.monthRow}>
+                      <td colSpan={6}>
+                        {group.name.toUpperCase()} {year}
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-              ))}
-            </table>
+                    {group.rows.map((holiday) => (
+                      <tr
+                        key={holiday.id}
+                        className={styles.row}
+                        tabIndex={0}
+                        onClick={() => openInspect(holiday.date)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            openInspect(holiday.date);
+                          }
+                        }}
+                        aria-label={`Inspect ${holiday.name} on ${holiday.date}`}
+                      >
+                        <td>
+                          <span className={styles.dateBlock}>
+                            <span className={styles.dateDay}>{holiday.date.slice(8, 10)}</span>
+                            <span className={styles.dateMonth}>{monthShort(holiday.date)}</span>
+                          </span>
+                        </td>
+                        <td>
+                          <strong className={styles.nameStrong}>{holiday.name}</strong>
+                          {holiday.description ? (
+                            <small className={styles.desc}>{holiday.description}</small>
+                          ) : null}
+                        </td>
+                        <td className={styles.weekdayText}>{weekdayNameOf(holiday.date)}</td>
+                        <td>Full Day</td>
+                        <td>
+                          <span className={styles.chip}>{officeLabel(holiday, officeNames)}</span>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className={styles.editBtn}
+                            aria-label={`Edit ${holiday.name}`}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setModal({ date: holiday.date, holiday });
+                            }}
+                          >
+                            ✎
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                ))}
+              </table>
+            </div>
           )}
         </section>
 

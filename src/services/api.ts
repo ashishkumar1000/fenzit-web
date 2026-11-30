@@ -4,8 +4,19 @@
 
 import { getApiBaseUrl } from "../config/env";
 
-/** Longest wait for a response, including reading the body. */
-export const API_TIMEOUT_MS = 15_000;
+/**
+ * Longest wait for a response, including reading the body. Raised from 15 s to
+ * 30 s on the owner's request (2026-11-30): a cold fenzit-be or a heavy console
+ * read was turning into a timeout error.
+ */
+export const API_TIMEOUT_MS = 30_000;
+
+/**
+ * Longest wait when the response is a file, not JSON. A PDF or a spreadsheet is
+ * read as one body, so it gets its own, longer budget: a slow multi-megabyte
+ * download must not abort at the JSON timeout.
+ */
+export const FILE_TIMEOUT_MS = 120_000;
 
 const NETWORK_MESSAGE =
   "Could not connect to the server. Please check your internet connection and try again.";

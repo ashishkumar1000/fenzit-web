@@ -68,13 +68,16 @@ export function LatestJobActivity({
         <ul className={styles.feed}>
           {data.data.map((row) => (
             <li key={row.id} className={row.readAt === null ? styles.event : styles.eventRead}>
-              {row.jobId !== null ? (
-                <Link to={`${basePath}/${row.jobId}`} className={styles.eventLink}>
-                  {line(row)}
-                </Link>
-              ) : (
-                <span className={styles.eventText}>{line(row)}</span>
-              )}
+              <span className={styles.eventMain}>
+                {row.readAt === null ? <span className={styles.newTag}>New</span> : null}
+                {row.jobId !== null ? (
+                  <Link to={`${basePath}/${row.jobId}`} className={styles.eventLink}>
+                    {line(row)}
+                  </Link>
+                ) : (
+                  <span className={styles.eventText}>{line(row)}</span>
+                )}
+              </span>
               <span className={styles.when}>{fmtWhen(row.createdAt)}</span>
             </li>
           ))}
