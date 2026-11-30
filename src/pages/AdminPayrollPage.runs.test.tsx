@@ -124,6 +124,37 @@ describe("Payroll: the runs tab", () => {
     expect(sent.body).toEqual({ month: "2026-11" });
   });
 
+  it("asks before a re-run replaces the month's slips, then posts on the confirm", async () => {
+    payroll.runs.history = [
+      runRow({ month: "2026-11", status: "failed", errorMessage: "the run stopped" }),
+    ];
+    renderPayrollAt("/admin/company/payroll?tab=runs&month=2026-11");
+    const again = await screen.findByRole("button", { name: "Calculate Again" });
+    fireEvent.click(again);
+    // The first press only asks: nothing was posted.
+    expect(screen.getByText(/replaces this month.s salary slips/i)).toBeTruthy();
+    expect(sentRequests().some((r) => r.url.includes("/payroll/runs") && r.method === "POST")).toBe(
+      false,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Yes, calculate again" }));
+    await waitFor(() =>
+      expect(lastSent("/payroll/runs", "POST").body).toEqual({ month: "2026-11" }),
+    );
+  });
+
+  it("keeps the month's slips when the confirm is declined", async () => {
+    payroll.runs.history = [
+      runRow({ month: "2026-11", status: "failed", errorMessage: "the run stopped" }),
+    ];
+    renderPayrollAt("/admin/company/payroll?tab=runs&month=2026-11");
+    fireEvent.click(await screen.findByRole("button", { name: "Calculate Again" }));
+    fireEvent.click(screen.getByRole("button", { name: /Keep this month.s slips/ }));
+    expect(await screen.findByRole("button", { name: "Calculate Again" })).toBeTruthy();
+    expect(sentRequests().some((r) => r.url.includes("/payroll/runs") && r.method === "POST")).toBe(
+      false,
+    );
+  });
+
   it("shows the in-flight state with a refresh, the reclaim affordance, and fires nothing", async () => {
     payroll.runs.history = [runRow({ month: "2026-11", status: "running", finishedAt: null })];
     renderPayrollAt("/admin/company/payroll?tab=runs");

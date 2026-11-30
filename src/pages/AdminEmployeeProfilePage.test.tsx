@@ -483,6 +483,8 @@ describe("Employee profile: a stale or foreign id", () => {
     await screen.findByText(/no longer in your team/i);
     expect(screen.getByRole("heading", { level: 1, name: "Employee" })).toBeTruthy();
     expect(screen.getByText("Back to All Employees")).toBeTruthy();
+    // The layout owns the only main landmark; this state must not nest one.
+    expect(screen.getAllByRole("main")).toHaveLength(1);
   });
 
   it("lands a malformed id on the same state — the BE refuses it with 400, not 404", async () => {
@@ -892,6 +894,29 @@ describe("Employee profile: the Leave and Payroll tabs", () => {
     expect(sentRequests().some((r) => r.url.includes("/payroll/payslips"))).toBe(false);
   });
 
+  it("reads a one-day balance as a day, not a days", async () => {
+    setRespond((url) => {
+      if (url.endsWith("/attendance/leave/u-a/balances"))
+        return jsonResponse([
+          {
+            typeId: "lt-1",
+            code: "earned",
+            name: "Earned Leave",
+            accrualMode: "monthly",
+            accrualDays: 1,
+            enabled: true,
+            remaining: 1,
+          },
+        ]);
+      return route(url);
+    });
+    renderAt("/admin/company/employees/u-a?tab=leave");
+    await screen.findByText("1 day added every month.");
+    const card = screen.getByText("Earned Leave").closest("div");
+    expect(card?.textContent).toContain("1 Day Available");
+    expect(card?.textContent).not.toContain("1 Days Available");
+  });
+
   it("says when the requests list is only the newest page", async () => {
     setRespond((url) => {
       const parsed = new URL(url, "http://localhost");
@@ -989,6 +1014,31 @@ describe("Employee profile: the Leave and Payroll tabs", () => {
     expect(screen.queryByText(/^Annual:/)).toBeNull();
     // The empty unit does not read "— per month".
     expect(screen.queryByText("— per month")).toBeNull();
+  });
+
+  it("prints a payslip's period as its month, never the wire's 2026-10", async () => {
+    state.member = { userId: "u-a", status: "active" };
+    setRespond((url) => {
+      if (url.includes("/payroll/payslips"))
+        return jsonResponse([
+          {
+            id: "ps-1",
+            user_id: "u-a",
+            slip_number: "SLIP-1",
+            salary_period: "2026-10",
+            payable_days: 26,
+            lop_days: 0,
+            paid_days: 26,
+            gross_earnings: 30000,
+            net_wages: 28000,
+          },
+        ]);
+      return route(url);
+    });
+    renderAt("/admin/company/employees/u-a?tab=payroll");
+    // The card reads the same period more than once (recent months).
+    expect((await screen.findAllByText("October 2026")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("2026-10")).toBeNull();
   });
 
   it("reads the recent payslip months and keeps only this employee's rows", async () => {

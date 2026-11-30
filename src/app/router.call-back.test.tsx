@@ -75,5 +75,15 @@ describe("the home route's call-back action", () => {
       await screen.findByText("Add a phone number or an email address so we can reach you."),
     ).toBeInTheDocument();
     expect(sentTo("/api/v1/contact-requests")).toHaveLength(0);
+
+    // The marked field carries the reason: focus lands on it and it is
+    // described by the message, so a screen reader user hears why.
+    const phone = document.getElementById("contact-phone");
+    const described = phone?.getAttribute("aria-describedby") ?? "";
+    expect(document.activeElement).toBe(phone);
+    expect(described).toBe("call-back-error");
+    expect(document.getElementById(described)?.textContent).toContain(
+      "Add a phone number or an email address so we can reach you.",
+    );
   });
 });

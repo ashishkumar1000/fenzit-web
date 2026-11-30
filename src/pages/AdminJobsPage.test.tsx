@@ -920,6 +920,30 @@ describe("AdminJobsPage: the owner's console jobs tab", () => {
     expect(screen.getByLabelText("Page sections").textContent).toContain("Approvals");
   });
 
+  it("marks an unread update with the word New, and a read one without", async () => {
+    ownerConsole = true;
+    writeSession({ token: "tok-1", name: "Beta" });
+    setRespond((url) =>
+      url.includes("/notifications")
+        ? jsonResponse({
+            data: [
+              activityRow("n-unread", "job.approved"),
+              { ...activityRow("n-read", "job.cancelled"), readAt: "2026-11-19T11:00:00+05:30" },
+            ],
+          })
+        : respondDefault(url),
+    );
+    renderJobs("/admin/company/jobs?tab=activity");
+    const feed = (await screen.findByText("Latest Job Updates")).closest("section");
+    if (feed === null) throw new Error("no activity feed");
+    // Read state is not the colour alone: exactly the unread row says New.
+    expect(within(feed).getAllByText("New")).toHaveLength(1);
+    const unread = within(feed).getByText("JOB-21 for Sharma Traders was approved.").closest("li");
+    expect(within(unread as HTMLElement).getByText("New")).toBeTruthy();
+    const read = within(feed).getByText("JOB-21 for Sharma Traders was cancelled.").closest("li");
+    expect(within(read as HTMLElement).queryByText("New")).toBeNull();
+  });
+
   it("the Activity tab speaks each event type in its own one line", async () => {
     ownerConsole = true;
     writeSession({ token: "tok-1", name: "Beta" });

@@ -164,6 +164,21 @@ function checkbox(dialog: HTMLDialogElement, name: string): HTMLInputElement {
   return box as HTMLInputElement;
 }
 
+describe("AdminEmployeesPage: a failed load is not a dead end", () => {
+  it("says what failed and retries the same loader", async () => {
+    setRespond((url) => (url.includes("/members") ? jsonResponse({}, 500) : respondDefault(url)));
+    renderEmployees();
+    expect(await screen.findByText("We could not load the employee list.")).toBeTruthy();
+    const before = sentRequests().filter((r) => r.url.includes("/members")).length;
+    fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
+    await waitFor(() => {
+      expect(sentRequests().filter((r) => r.url.includes("/members")).length).toBeGreaterThan(
+        before,
+      );
+    });
+  });
+});
+
 describe("AdminEmployeesPage: who gets the control (CAP-1)", () => {
   it("offers job settings on employee rows only — owner and viewer read em dashes", async () => {
     renderEmployees();

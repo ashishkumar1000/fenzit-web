@@ -230,7 +230,7 @@ function MonthCard({
                 {result.message}
               </p>
             ) : null}
-            {rerun && !confirming ? (
+            {rerun && confirming ? (
               <p className={styles.hint} role="status">
                 Calculating again replaces this month&rsquo;s salary slips with a fresh calculation.
               </p>

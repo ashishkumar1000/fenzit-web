@@ -32,10 +32,12 @@ afterAll(() => {
 
 let monthlyFails: boolean;
 let historyFails: boolean;
+let reportFileFails: boolean;
 
 beforeEach(() => {
   monthlyFails = false;
   historyFails = false;
+  reportFileFails = false;
   installFetchMock();
   setRespond(respondDefault);
 });
@@ -116,6 +118,18 @@ function respondDefault(url: string): Response {
     if (historyFails) return jsonResponse({}, 500);
     return jsonResponse({ data: [], nextCursor: null, hasMore: false });
   }
+  // The report card's own flow: queue, poll, then fetch the file. The file
+  // leg is the one the card must be honest about.
+  if (url.endsWith("/api/v1/reports")) return jsonResponse({ id: "r-1" });
+  if (url.endsWith("/api/v1/reports/r-1"))
+    return jsonResponse({
+      id: "r-1",
+      status: "ready",
+      file: { url: "https://files.test/r-1.pdf", filename: "r-1.pdf" },
+    });
+  if (url.startsWith("https://files.test/")) {
+    return reportFileFails ? jsonResponse({ error: "gone" }, 404) : new Response("pdf-bytes");
+  }
   throw new TypeError(`offline in tests: ${url}`);
 }
 
@@ -187,6 +201,41 @@ describe("AdminAttendancePage: the report tab", () => {
     expect(within(report).getByText(/We could not load your report history/)).toBeInTheDocument();
     // The pickers still work — the history is not the whole tab.
     expect(within(report).getByRole("button", { name: "Download Report" })).toBeInTheDocument();
+  });
+
+  it("says the report downloaded only when the file reached the browser", async () => {
+    const realCreate = URL.createObjectURL;
+    const realRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = () => "blob:report";
+    URL.revokeObjectURL = () => {};
+    try {
+      renderAttendance("/admin/company/attendance?tab=report");
+      const report = await card("Attendance report");
+      fireEvent.click(within(report).getByRole("button", { name: "Download Report" }));
+      // The card polls before it fetches the file.
+      expect(
+        await screen.findByText(/Report downloaded successfully/, {}, { timeout: 6000 }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/did not save the file/)).toBeNull();
+      const queued = sentRequests().filter(
+        (r) => r.url.endsWith("/api/v1/reports") && r.method === "POST",
+      );
+      expect(queued[0].body).toMatchObject({ reportType: "attendance_report" });
+    } finally {
+      URL.createObjectURL = realCreate;
+      URL.revokeObjectURL = realRevoke;
+    }
+  });
+
+  it("never claims a download when the origin refuses the file", async () => {
+    reportFileFails = true;
+    renderAttendance("/admin/company/attendance?tab=report");
+    const report = await card("Attendance report");
+    fireEvent.click(within(report).getByRole("button", { name: "Download Report" }));
+    expect(
+      await screen.findByText(/did not save the file/, {}, { timeout: 6000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Report downloaded successfully/)).toBeNull();
   });
 
   it("holds the download and says why when a date was cleared", async () => {
