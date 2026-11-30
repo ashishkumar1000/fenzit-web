@@ -7,6 +7,7 @@ import type { EmployeeReportResponse } from "./jobReportsApi";
 import type { RejectedJobRow } from "./meApi";
 import type { Slice } from "./slice";
 import styles from "./MeJobActivity.module.css";
+import { LoadFailed } from "./components/LoadFailed";
 
 /**
  * The jobs page's two member tabs (Epic 22, CAP-7/CAP-8): "My report" — my
@@ -78,9 +79,7 @@ export function MeReportCard({
       {report.ok ? (
         <MeReportBody report={report.data} />
       ) : (
-        <p className={styles.quiet} role="alert">
-          We could not load your job activity for this period.
-        </p>
+        <LoadFailed>We could not load your job activity for this period.</LoadFailed>
       )}
     </SectionCard>
   );
@@ -150,9 +149,7 @@ export function MeRejectedCard({
           </>
         )
       ) : (
-        <p className={styles.quiet} role="alert">
-          We could not load your rejected jobs.
-        </p>
+        <LoadFailed>We could not load your rejected jobs.</LoadFailed>
       )}
     </SectionCard>
   );

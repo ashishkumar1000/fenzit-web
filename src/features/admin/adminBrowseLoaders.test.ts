@@ -589,7 +589,7 @@ describe("adminAttendanceLoader: two tabs, each fetching only its own data", () 
     writeSession({ token: "tok-1", name: "Priya" });
     await expectRedirect(
       adminAttendanceLoader(attendanceArgs("/admin/company/attendance?tab=report")),
-      "/admin",
+      "/admin?denied=%2Fadmin%2Fcompany%2Fattendance",
     );
   });
 });

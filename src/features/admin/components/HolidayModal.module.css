@@ -251,3 +251,8 @@
   opacity: 0.6;
   cursor: default;
 }
+
+/* An inline lucide glyph sits on the text baseline; nudge it level. */
+.icon {
+  vertical-align: -2px;
+}

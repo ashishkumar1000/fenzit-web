@@ -6,6 +6,7 @@ import { SectionCard } from "../SectionCard";
 import { accrualCaption } from "../../employeeProfileLabels";
 import { fmtDay } from "../../format";
 import styles from "./ProfileLeavePanel.module.css";
+import { LoadFailed } from "../LoadFailed";
 
 /**
  * The profile's Leave tab: one balance card per accrual-bearing leave type
@@ -26,9 +27,7 @@ export function ProfileLeavePanel({
     <div className={styles.stack}>
       <div className={styles.balanceRow}>
         {!balances.ok ? (
-          <p className={styles.failed} role="alert">
-            We could not load the employee's leave balance. Please try again.
-          </p>
+          <LoadFailed>We could not load the employee's leave balance.</LoadFailed>
         ) : balances.data.length === 0 ? (
           <p className={styles.empty}>No leave types have been set up for your company yet.</p>
         ) : (
@@ -66,9 +65,7 @@ export function ProfileLeavePanel({
         }
       >
         {!requests.ok ? (
-          <p className={styles.failed} role="alert">
-            We could not load the employee's leave requests. Please try again.
-          </p>
+          <LoadFailed>We could not load the employee's leave requests.</LoadFailed>
         ) : (
           <DataTable
             columns={["Leave Dates", "Leave Duration", "Working Days", "Reason", "Status"]}

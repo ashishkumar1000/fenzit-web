@@ -7,6 +7,7 @@ import { fmtWhen } from "../features/admin/format";
 import { BlueBanner } from "../features/admin/components/BlueBanner";
 import { ReportsArt } from "../features/admin/components/BannerArt";
 import styles from "./AdminReportsPage.module.css";
+import { LoadFailed } from "../features/admin/components/LoadFailed";
 
 const REASON_LABELS: Record<ReportReason, string> = {
   inappropriate: "Inappropriate content",
@@ -30,9 +31,7 @@ export function AdminReportsPage() {
         art={<ReportsArt />}
       >
         <SectionCard title="Photo reports">
-          <p className={styles.alert} role="alert">
-            The report list could not load. Refresh the page to try again.
-          </p>
+          <LoadFailed>The report list could not load.</LoadFailed>
         </SectionCard>
       </BlueBanner>
     );

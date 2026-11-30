@@ -10,6 +10,7 @@ import {
   useNavigation,
   useRevalidator,
   useRouteLoaderData,
+  useSearchParams,
 } from "react-router";
 // The phone menu closes when the address changes. That is UI state synced
 // to a navigation, not server data — the router loader owns the data, and
@@ -313,6 +314,10 @@ export function AdminLayout() {
   };
   // The inspect page uses the whole width: its import table is wide.
   const wide = location.pathname.startsWith("/admin/inspect");
+  // A refused section redirects here with the address it refused, so the
+  // owner is told why instead of landing on the overview unexplained.
+  const [searchParams] = useSearchParams();
+  const denied = searchParams.get("denied");
   // A trailing slash is the same page, so it gets the same header rule.
   // A trailing slash is the same page, so it gets the same header rule. The
   // employee profile's param'd address draws its own header too.
@@ -438,6 +443,11 @@ export function AdminLayout() {
       </aside>
       <div className={wide ? styles.contentWide : styles.content}>
         <main id="console-content" tabIndex={-1} className={styles.main}>
+          {denied !== null ? (
+            <p className={styles.denied} role="status">
+              That page is for Fenzit staff only. <Link to="/admin">Dismiss</Link>
+            </p>
+          ) : null}
           {ownHeader ? null : (
             <h1 className={styles.heading}>
               {data.name === null ? "Hello" : `Hello, ${data.name}`}

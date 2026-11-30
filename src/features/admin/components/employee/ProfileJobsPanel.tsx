@@ -5,6 +5,7 @@ import { DataTable, type TableCell } from "../Table";
 import { SectionCard } from "../SectionCard";
 import { fmtIstDay } from "../../format";
 import styles from "./ProfileJobsPanel.module.css";
+import { LoadFailed } from "../LoadFailed";
 
 /**
  * The profile's Jobs tab: the employee's own job history from the paged jobs
@@ -17,10 +18,7 @@ export function ProfileJobsPanel({ jobs }: { jobs: Slice<JobsPageResult> }) {
   if (!jobs.ok) {
     return (
       <div className={styles.card}>
-        <p className={styles.failed} role="alert">
-          We could not load the employee's job history. Please go back to the menu and open this
-          page again.
-        </p>
+        <LoadFailed>We could not load the employee's job history.</LoadFailed>
       </div>
     );
   }

@@ -6,6 +6,7 @@ import { DataTable, type TableCell } from "../Table";
 import { SectionCard } from "../SectionCard";
 import { fmtDay, fmtDistance, istToday } from "../../format";
 import styles from "./ProfileAttendancePanel.module.css";
+import { LoadFailed } from "../LoadFailed";
 
 /**
  * The profile's Attendance tab: the office assignment and its shift rules
@@ -49,9 +50,7 @@ export function ProfileAttendancePanel({
       <div className={styles.topRow}>
         <SectionCard title="Assigned Office">
           {!enrolment.ok ? (
-            <p className={styles.failed} role="alert">
-              We could not load the office details. Please try opening this page again.
-            </p>
+            <LoadFailed>We could not load the office details.</LoadFailed>
           ) : assigned === null ? (
             <p className={styles.empty}>Attendance is not set up for this employee yet.</p>
           ) : (
@@ -131,10 +130,7 @@ export function ProfileAttendancePanel({
         }
       >
         {!punches.ok ? (
-          <p className={styles.failed} role="alert">
-            We could not load the attendance history. Please go back to the menu and open this page
-            again.
-          </p>
+          <LoadFailed>We could not load the attendance history.</LoadFailed>
         ) : (
           <DataTable
             columns={[

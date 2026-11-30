@@ -278,3 +278,8 @@
   gap: 10px;
   width: 100%;
 }
+
+/* An inline lucide glyph sits on the text baseline; nudge it level. */
+.icon {
+  vertical-align: -2px;
+}

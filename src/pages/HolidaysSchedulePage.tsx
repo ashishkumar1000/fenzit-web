@@ -29,6 +29,8 @@ import {
 } from "../features/admin/holidaysMath";
 import { istToday } from "../features/admin/format";
 import styles from "./HolidaysSchedulePage.module.css";
+import { LoadFailed } from "../features/admin/components/LoadFailed";
+import { Download, Pencil, Printer } from "lucide-react";
 
 /**
  * The full holiday schedule (2026-11-26 redesign, Stitch screen 3): the
@@ -74,9 +76,7 @@ export function HolidaysSchedulePage() {
   if (data.state === "failed") {
     return (
       <section className={styles.card}>
-        <p className={styles.empty} role="alert">
-          The holiday schedule could not load. Open this page again from the sidebar to retry.
-        </p>
+        <LoadFailed>The holiday schedule could not load.</LoadFailed>
       </section>
     );
   }
@@ -169,14 +169,14 @@ export function HolidaysSchedulePage() {
           </div>
           <div className={styles.actions}>
             <button type="button" className={styles.ghostButton} onClick={() => window.print()}>
-              🖨 Print
+              <Printer size={14} className={styles.icon} aria-hidden="true" /> Print
             </button>
             <button
               type="button"
               className={styles.ghostButton}
               onClick={() => downloadIcs(holidays, year)}
             >
-              ⬇ Export Calendar
+              <Download size={14} className={styles.icon} aria-hidden="true" /> Export Calendar
             </button>
             <button
               type="button"
@@ -359,7 +359,7 @@ export function HolidaysSchedulePage() {
                               setModal({ date: holiday.date, holiday });
                             }}
                           >
-                            ✎
+                            <Pencil size={14} className={styles.icon} aria-hidden="true" />
                           </button>
                         </td>
                       </tr>

@@ -26,6 +26,7 @@ import { ImportBreadcrumb } from "../features/admin/employeeImport/ImportBreadcr
 import { Tabs } from "../features/admin/components/Tabs";
 import { EMPLOYEE_TABS, EMPLOYEES_PATH } from "../features/admin/employeeImport/employeeTabs";
 import styles from "./AdminEmployeeImportPage.module.css";
+import { LoadFailed } from "../features/admin/components/LoadFailed";
 
 /** A page is small enough to read without losing the sheet's row numbers. */
 const PAGE_SIZE = 25;
@@ -87,9 +88,7 @@ export function AdminEmployeeImportPage() {
       <div className={styles.card}>
         <ImportBreadcrumb current="Bulk import" />
         <Tabs basePath={EMPLOYEES_PATH} tabs={EMPLOYEE_TABS} current="import" />
-        <p className={styles.failed} role="alert">
-          We could not load the import page. Please go back to the menu and open this page again.
-        </p>
+        <LoadFailed>We could not load the import page.</LoadFailed>
       </div>
     );
   }

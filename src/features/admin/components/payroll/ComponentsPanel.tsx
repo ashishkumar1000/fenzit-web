@@ -7,6 +7,7 @@ import { TextInput } from "../../../../components/ui/TextInput";
 import { DataTable, type TableCell } from "../Table";
 import dialogStyles from "../JobSettingsDialog.module.css";
 import styles from "./ComponentsPanel.module.css";
+import { LoadFailed } from "../LoadFailed";
 
 /**
  * The Components tab: the company's salary component library — the names
@@ -25,11 +26,7 @@ export function ComponentsPanel({
   if (!components.ok) {
     return (
       <div className={styles.card}>
-        <p className={styles.failed} role="alert">
-          {
-            "We could not load the salary components.\nPlease go back to the menu and open this page again."
-          }
-        </p>
+        <LoadFailed>We could not load the salary components.</LoadFailed>
       </div>
     );
   }

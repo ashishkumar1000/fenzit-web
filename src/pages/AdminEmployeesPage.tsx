@@ -26,6 +26,7 @@ import { JOB_WORDS, ROLE_WORDS, SORT_WORDS } from "../features/admin/employeesLa
 import { Tabs } from "../features/admin/components/Tabs";
 import { EMPLOYEE_TABS, EMPLOYEES_PATH } from "../features/admin/employeeImport/employeeTabs";
 import styles from "./AdminEmployeesPage.module.css";
+import { LoadFailed } from "../features/admin/components/LoadFailed";
 
 /**
  * The team page in the console's new design: a top bar (breadcrumb, search,
@@ -44,9 +45,7 @@ export function AdminEmployeesPage() {
   if (data.state === "failed") {
     return (
       <div className={styles.card}>
-        <p className={styles.failed} role="alert">
-          We could not load the employee list. Please go back to the menu and open this page again.
-        </p>
+        <LoadFailed>We could not load the employee list.</LoadFailed>
       </div>
     );
   }

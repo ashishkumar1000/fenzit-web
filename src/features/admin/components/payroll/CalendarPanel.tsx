@@ -14,6 +14,7 @@ import { InfoTip } from "../../../../components/ui/InfoTip";
    that renders structured tips shares one theme. */
 import tipStyles from "../../../../components/ui/InfoTip.module.css";
 import styles from "./CalendarPanel.module.css";
+import { LoadFailed } from "../LoadFailed";
 
 /**
  * The Calendar tab: the effective-dated salary rules (daily-calculation
@@ -65,10 +66,7 @@ export function CalendarPanel({
   if (!calendar.ok || !stateRules.ok) {
     return (
       <div className={styles.card}>
-        <p className={styles.failed} role="alert">
-          We could not load the salary calendar. Please go back to the menu and open this page
-          again.
-        </p>
+        <LoadFailed>We could not load the salary calendar.</LoadFailed>
       </div>
     );
   }

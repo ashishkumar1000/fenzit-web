@@ -34,6 +34,8 @@ import {
 } from "../features/admin/leaveDateMath";
 import { istToday } from "../features/admin/format";
 import styles from "./AdminHolidaysPage.module.css";
+import { LoadFailed } from "../features/admin/components/LoadFailed";
+import { Clock } from "lucide-react";
 
 /**
  * The holidays page, redesigned from the Stitch "Holiday Calendar UX
@@ -67,9 +69,7 @@ export function AdminHolidaysPage() {
   if (data.state === "failed") {
     return (
       <section className={styles.card}>
-        <p className={styles.failed} role="alert">
-          The holiday calendar could not load. Open this page again from the sidebar to retry.
-        </p>
+        <LoadFailed>The holiday calendar could not load.</LoadFailed>
       </section>
     );
   }
@@ -337,7 +337,9 @@ export function AdminHolidaysPage() {
             {banner !== null ? (
               <section className={styles.banner}>
                 <div>
-                  <p className={styles.bannerEyebrow}>🕘 UPCOMING HOLIDAY</p>
+                  <p className={styles.bannerEyebrow}>
+                    <Clock size={12} className={styles.icon} aria-hidden="true" /> UPCOMING HOLIDAY
+                  </p>
                   <p className={styles.bannerName}>{banner.name}</p>
                   <p className={styles.bannerSub}>
                     {weekdayNameOf(banner.date)}, {banner.date.slice(8, 10)}{" "}

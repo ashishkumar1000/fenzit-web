@@ -55,6 +55,10 @@ export function AdminEmployeeProfilePage() {
   const employment = useFetcher<typeof payrollEmploymentLoader>();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [dialogOpenCount, setDialogOpenCount] = useState(0);
+  // The fetcher keeps its previous answer until the new one lands, and the
+  // form seeds its fields once. Remembering the answer we opened with lets the
+  // dialog show its loading state instead of yesterday's statutory data.
+  const [employmentAtOpen, setEmploymentAtOpen] = useState<typeof employment.data>(undefined);
   // The rail opens on the section the clicked link points at — the master
   // record's Add links and the setup banner land on the field they name.
   const [employmentSection, setEmploymentSection] = useState<EmploymentSection>("job");
@@ -135,6 +139,7 @@ export function AdminEmployeeProfilePage() {
   const openEmployment = (section: EmploymentSection = "job") => {
     setEmploymentSection(section);
     setDialogOpenCount((count) => count + 1);
+    setEmploymentAtOpen(employment.data);
     employment.load(`${EMPLOYMENT_RESOURCE_PATH}?userId=${member.userId}`);
     dialogRef.current?.showModal();
   };
@@ -328,7 +333,11 @@ export function AdminEmployeeProfilePage() {
         {dialogOpenCount > 0 ? (
           <EmploymentDialog
             key={dialogOpenCount}
-            result={employment.data ?? { state: "loading" }}
+            result={
+              employment.data === undefined || employment.data === employmentAtOpen
+                ? { state: "loading" }
+                : employment.data
+            }
             close={() => dialogRef.current?.close()}
             setLocked={setDialogLocked}
             name={member.name}

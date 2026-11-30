@@ -7,6 +7,7 @@ import { fmtDayLong } from "../format";
 import { weekdayName } from "../leaveDateMath";
 import { monthShort, officeLabel } from "../holidaysMath";
 import styles from "./HolidayInspectorSidebar.module.css";
+import { Building2, CalendarDays, Pencil, Trash2 } from "lucide-react";
 
 /**
  * The schedule page's inspector sidebar (2026-11-26): opens when a schedule
@@ -67,7 +68,7 @@ export function HolidayInspectorSidebar({
         <div className={styles.topActions}>
           {holiday ? (
             <button type="button" className={styles.editDate} onClick={() => onEdit(holiday)}>
-              ✎ Edit
+              <Pencil size={13} className={styles.icon} aria-hidden="true" /> Edit
             </button>
           ) : null}
           <button
@@ -105,7 +106,8 @@ export function HolidayInspectorSidebar({
           </div>
           {holiday.description ? <p className={styles.cardDesc}>{holiday.description}</p> : null}
           <p className={styles.cardLine}>
-            🗓 {holiday.date === inspect.date ? "Paid holiday" : fmtDayLong(holiday.date)} —{" "}
+            <CalendarDays size={13} className={styles.icon} aria-hidden="true" />{" "}
+            {holiday.date === inspect.date ? "Paid holiday" : fmtDayLong(holiday.date)} —{" "}
             {officeLabel(holiday, officeNames)}
           </p>
         </section>
@@ -138,7 +140,8 @@ export function HolidayInspectorSidebar({
           <div className={styles.chipRow}>
             {closedOffices.map((office) => (
               <span key={office.officeId} className={styles.officeChip}>
-                🏢 {office.name} <strong>({office.staffCount} staff)</strong>
+                <Building2 size={13} className={styles.icon} aria-hidden="true" /> {office.name}{" "}
+                <strong>({office.staffCount} staff)</strong>
               </span>
             ))}
             {wfhOff ? (
@@ -198,14 +201,14 @@ export function HolidayInspectorSidebar({
                 className={styles.deleteButton}
                 onClick={() => setConfirming(true)}
               >
-                🗑 Delete Holiday
+                <Trash2 size={14} className={styles.icon} aria-hidden="true" /> Delete Holiday
               </button>
               <button
                 type="button"
                 className={styles.primaryButton}
                 onClick={() => onEdit(holiday)}
               >
-                ✎ Edit Holiday Details
+                <Pencil size={14} className={styles.icon} aria-hidden="true" /> Edit Holiday Details
               </button>
             </div>
           )

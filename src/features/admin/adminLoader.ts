@@ -191,7 +191,10 @@ export async function requireConsoleRole(
 ): Promise<{ token: string; me: CurrentUser }> {
   const { token, me } = await loadMe(request);
   if (!roles.includes(consoleRole(me))) {
-    throw redirect("/admin");
+    // Say why, instead of dropping the owner on the overview with no
+    // explanation: the shell reads this and shows one line.
+    const attempted = new URL(request.url).pathname;
+    throw redirect(`/admin?denied=${encodeURIComponent(attempted)}`);
   }
   return { token, me };
 }

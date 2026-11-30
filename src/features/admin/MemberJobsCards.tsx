@@ -4,6 +4,7 @@ import { waitLabel } from "./format";
 import type { Slice } from "./slice";
 import type { ApprovalQueueItem } from "./approvalApi";
 import styles from "./MemberJobsCards.module.css";
+import { LoadFailed } from "./components/LoadFailed";
 
 /** The job panels a member sees on the jobs page's first tab, above the
  *  table (moved off the Me page): the New job action follows the caller's
@@ -70,9 +71,7 @@ export function MemberJobsCards({
       ) : null}
       {!pending.ok ? (
         <SectionCard title="Waiting for Approval">
-          <p className={styles.failed} role="alert">
-            We could not load the jobs waiting for approval. Please try again from the sidebar.
-          </p>
+          <LoadFailed>We could not load the jobs waiting for approval.</LoadFailed>
         </SectionCard>
       ) : null}
     </>

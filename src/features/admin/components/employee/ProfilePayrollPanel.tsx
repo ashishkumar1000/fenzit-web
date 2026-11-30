@@ -9,6 +9,7 @@ import { SectionCard } from "../SectionCard";
 import { fmtDay } from "../../format";
 import styles from "./ProfilePayrollPanel.module.css";
 import { monthLabel } from "../../leaveDateMath";
+import { LoadFailed } from "../LoadFailed";
 
 /**
  * The profile's Payroll tab: the person's salary structure (read-only — the
@@ -59,9 +60,7 @@ export function ProfilePayrollPanel({
         }
       >
         {!structures.ok ? (
-          <p className={styles.failed} role="alert">
-            The salary structure could not load. Reload the page to try again.
-          </p>
+          <LoadFailed>The salary structure could not load.</LoadFailed>
         ) : latest === null ? (
           <div className={styles.emptyBlock}>
             <span className={styles.emptyIcon} aria-hidden="true">
@@ -114,9 +113,7 @@ export function ProfilePayrollPanel({
       </SectionCard>
       <SectionCard title="Payslips" subtitle="Monthly payslips for this employee.">
         {!payslips.ok ? (
-          <p className={styles.failed} role="alert">
-            The payslips could not load. Reload the page to try again.
-          </p>
+          <LoadFailed>The payslips could not load.</LoadFailed>
         ) : payslips.data.length === 0 ? (
           <div className={styles.emptyBlock}>
             <span className={styles.emptyIcon} aria-hidden="true">

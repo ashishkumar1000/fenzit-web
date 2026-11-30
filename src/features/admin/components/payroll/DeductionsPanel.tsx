@@ -9,6 +9,7 @@ import { TextInput } from "../../../../components/ui/TextInput";
 import { DataTable, type TableCell } from "../Table";
 import dialogStyles from "../JobSettingsDialog.module.css";
 import styles from "./DeductionsPanel.module.css";
+import { LoadFailed } from "../LoadFailed";
 
 /**
  * The Deductions tab: company-level deduction heads — flat amounts or
@@ -24,11 +25,7 @@ export function DeductionsPanel({ heads }: { heads: HeadsSlice }) {
   if (!heads.ok) {
     return (
       <div className={styles.card}>
-        <p className={styles.failed} role="alert">
-          {
-            "We could not load the deduction details.\nPlease go back to the menu and open this page again."
-          }
-        </p>
+        <LoadFailed>We could not load the deduction details.</LoadFailed>
       </div>
     );
   }

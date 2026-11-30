@@ -3,6 +3,7 @@ import { fmtMoney } from "../../payrollFormat";
 import type { AuditEntryView } from "../../payrollRunApi";
 import type { MemberRow } from "../../companyApi";
 import styles from "./AuditPanel.module.css";
+import { LoadFailed } from "../LoadFailed";
 
 /**
  * The payroll audit trail: every `payroll.*` entry the BE keeps, newest
@@ -124,9 +125,7 @@ export function AuditPanel({
   if (!entries.ok || !members.ok) {
     return (
       <div className={styles.card}>
-        <p className={styles.failed} role="alert">
-          We could not load the history. Please go back to the menu and open this page again.
-        </p>
+        <LoadFailed>We could not load the history.</LoadFailed>
       </div>
     );
   }

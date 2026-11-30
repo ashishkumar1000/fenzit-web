@@ -12,6 +12,7 @@ import type { MemberRow } from "../../companyApi";
 import { Dropdown } from "../Dropdown";
 import { editorFrom, StructureEditorCard, type EditorState } from "./StructureEditor";
 import styles from "./StructuresPanel.module.css";
+import { LoadFailed } from "../LoadFailed";
 
 /**
  * The Structures tab: one employee's effective-dated salary revisions and
@@ -45,11 +46,7 @@ export function StructuresPanel({
   if (!members.ok || !components.ok) {
     return (
       <div className={styles.card}>
-        <p className={styles.failed} role="alert">
-          {
-            "We could not load the salary structures.\nPlease go back to the menu and open this page again."
-          }
-        </p>
+        <LoadFailed>We could not load the salary structures.</LoadFailed>
       </div>
     );
   }
@@ -85,9 +82,7 @@ export function StructuresPanel({
             }
           </p>
         ) : !structures.ok ? (
-          <p className={styles.failed} role="alert">
-            {`We could not load the salary details for ${employee.name ?? "This employee"}.\nPlease try again.`}
-          </p>
+          <LoadFailed>{`We could not load the salary details for ${employee.name ?? "This employee"}.`}</LoadFailed>
         ) : (
           <>
             <div className={styles.panelHead}>

@@ -452,3 +452,8 @@
     display: none;
   }
 }
+
+/* An inline lucide glyph sits on the text baseline; nudge it level. */
+.icon {
+  vertical-align: -2px;
+}

@@ -785,9 +785,7 @@ describe("Employee profile: the Attendance tab", () => {
       url.endsWith("/attendance/enrolments") ? jsonResponse({}, 500) : route(url),
     );
     renderAt("/admin/company/employees/u-a?tab=attendance");
-    await screen.findByText(
-      "We could not load the office details. Please try opening this page again.",
-    );
+    await screen.findByText("We could not load the office details.");
     expect(
       screen.queryByText(
         "No work timings have been set because this employee is not enrolled for attendance.",

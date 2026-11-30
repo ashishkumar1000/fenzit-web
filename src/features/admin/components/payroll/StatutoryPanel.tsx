@@ -12,6 +12,7 @@ import { Dropdown } from "../Dropdown";
 import { Spinner } from "../../../../components/ui/Spinner";
 import { TextInput } from "../../../../components/ui/TextInput";
 import styles from "./StatutoryPanel.module.css";
+import { LoadFailed } from "../LoadFailed";
 
 /**
  * The Statutory tab: the PF-covered switch (effective-dated rows; an empty
@@ -40,11 +41,7 @@ export function StatutoryPanel({
   if (!members.ok || !pfRows.ok || !tds.ok) {
     return (
       <div className={styles.card}>
-        <p className={styles.failed} role="alert">
-          {
-            "We could not load the government rule settings.\nPlease go back to the menu and open this page again."
-          }
-        </p>
+        <LoadFailed>We could not load the government rule settings.</LoadFailed>
       </div>
     );
   }
@@ -207,9 +204,7 @@ function PfExclusionCard({
       {pfEmployee === null ? (
         <p className={styles.empty}>Please select an employee to check their PF details.</p>
       ) : !pfExclusion.ok ? (
-        <p className={styles.failed} role="alert">
-          {`We could not load the PF details for ${pfEmployee.name ?? "This employee"}.\nPlease try again.`}
-        </p>
+        <LoadFailed>{`We could not load the PF details for ${pfEmployee.name ?? "This employee"}.`}</LoadFailed>
       ) : (
         <fetcher.Form method="post" className={styles.saveForm}>
           <input type="hidden" name="intent" value="pf-exclusion-save" />

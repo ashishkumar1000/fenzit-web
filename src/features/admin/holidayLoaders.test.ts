@@ -186,7 +186,10 @@ describe("adminHolidaysLoader: one overview fetch carries the year", () => {
     writeSession({ token: "t-holidays", name: "Priya Nair" });
     setRespond(respondDefault);
     meRole = "member";
-    await expectRedirect(adminHolidaysLoader(holidaysArgs("/admin/company/holidays")), "/admin");
+    await expectRedirect(
+      adminHolidaysLoader(holidaysArgs("/admin/company/holidays")),
+      "/admin?denied=%2Fadmin%2Fcompany%2Fholidays",
+    );
   });
 });
 

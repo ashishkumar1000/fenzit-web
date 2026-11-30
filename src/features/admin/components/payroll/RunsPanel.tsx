@@ -13,6 +13,7 @@ import dialogStyles from "../JobSettingsDialog.module.css";
 import { OverrideControl } from "./OverrideDialog";
 import { OffCycleList } from "./OffCycleList";
 import styles from "./RunsPanel.module.css";
+import { LoadFailed } from "../LoadFailed";
 
 /**
  * The Runs tab: everything about one month — the resolved policy and its
@@ -82,18 +83,19 @@ export function RunsPanel({
   // Runs already in flight when this panel loads (a trigger from earlier, a
   // reload mid-run) join the watch from the loader's own data; a run the
   // watcher tracks that came back terminal through a refetch settles here.
+  // Deliberate exception to the loader-owned rule: the watcher is the only
+  // thing that learns a run finished, because the BE runs it asynchronously
+  // and the loader cannot know. It revalidates this route, writes nothing,
+  // and is unregistered on unmount (the effect above), so the reads stay the
+  // loader's. `run`/`history` are the loader's own answer and the watcher
+  // upserts idempotently.
   useEffect(() => {
     resumePayrollRunWatch([run, ...history].filter(isInFlight));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run/history are the loader's answer; the watcher upserts idempotently.
   }, [run, history]);
   if (!monthStatus.ok || !lock.ok || !offCycleLines.ok || !members.ok) {
     return (
       <div className={styles.card}>
-        <p className={styles.failed} role="alert">
-          We could not load the salary details.
-          <br />
-          Please go back to the menu and open this page again.
-        </p>
+        <LoadFailed>We could not load the salary details.</LoadFailed>
       </div>
     );
   }
@@ -124,7 +126,8 @@ export function RunsPanel({
         <div className={styles.card}>
           <h2 className={styles.panelTitle}>Salary Calculation Failed</h2>
           <p className={styles.failedCopy} role="alert">
-            {run.errorMessage}
+            We could not finish this salary calculation. Start it again to retry. If it keeps
+            failing, send us the month and the time it failed.
           </p>
         </div>
       ) : null}

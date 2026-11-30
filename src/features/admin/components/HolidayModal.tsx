@@ -6,6 +6,7 @@ import type { HolidayActionResult } from "../holidayLoaders";
 import { Spinner } from "../../../components/ui/Spinner";
 import { weekdayName } from "../leaveDateMath";
 import styles from "./HolidayModal.module.css";
+import { Building2, Globe } from "lucide-react";
 
 export interface HolidayModalSeed {
   /** create: the clicked calendar date prefilled. edit: the holiday's. */
@@ -209,7 +210,7 @@ export function HolidayModal({
                 data-on={picked.length === 0}
                 onClick={() => setPicked([])}
               >
-                🌐 All Offices
+                <Globe size={14} className={styles.icon} aria-hidden="true" /> All Offices
               </button>
               {overview.offices.map((office) => (
                 <button
@@ -219,7 +220,7 @@ export function HolidayModal({
                   data-on={picked.includes(office.officeId)}
                   onClick={() => toggle(office.officeId)}
                 >
-                  🏢 {office.name}
+                  <Building2 size={14} className={styles.icon} aria-hidden="true" /> {office.name}
                   {picked.includes(office.officeId) ? " ✓" : ""}
                 </button>
               ))}

@@ -173,7 +173,7 @@ describe("Payroll: the runs tab", () => {
     expect((await screen.findAllByText("Waiting to Start")).length).toBe(3);
   });
 
-  it("renders the chosen month's failed run with the BE's message and the re-run", async () => {
+  it("renders the chosen month's failed run in plain English, never the BE's message", async () => {
     payroll.runs.history = [
       runRow({
         month: "2026-11",
@@ -183,7 +183,9 @@ describe("Payroll: the runs tab", () => {
     ];
     renderPayrollAt("/admin/company/payroll?tab=runs&month=2026-11");
     await screen.findByText("Salary Calculation Failed");
-    expect(screen.getByText(/the run executor stopped before finishing/)).toBeTruthy();
+    // The raw failure string is written for developers; the owner gets copy.
+    expect(screen.getByText(/We could not finish this salary calculation/)).toBeTruthy();
+    expect(screen.queryByText(/the run executor stopped before finishing/)).toBeNull();
     expect(screen.getByRole("button", { name: "Calculate Again" })).toBeTruthy();
   });
 

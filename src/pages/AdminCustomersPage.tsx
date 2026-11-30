@@ -25,6 +25,7 @@ import {
   ZapIcon,
 } from "../components/ui/consoleIcons";
 import styles from "./AdminCustomersPage.module.css";
+import { LoadFailed } from "../features/admin/components/LoadFailed";
 
 /** The page's two sections, one tab each — the same pattern as the Jobs page:
  *  a tab change is navigation (`?tab=`), and the loader fetches only the
@@ -60,10 +61,7 @@ export function AdminCustomersPage() {
         <TopBar />
         <Tabs basePath={CUSTOMERS_PATH} tabs={TABS} current={data.tab} preserveSearch />
         <div className={styles.card}>
-          <p className={styles.failed} role="alert">
-            We could not load the customer list. Please go back to the menu and open this page
-            again.
-          </p>
+          <LoadFailed>We could not load the customer list.</LoadFailed>
         </div>
       </>
     );

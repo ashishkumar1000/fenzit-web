@@ -707,3 +707,8 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* An inline lucide glyph sits on the text baseline; nudge it level. */
+.icon {
+  vertical-align: -2px;
+}
