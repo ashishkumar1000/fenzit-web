@@ -200,7 +200,12 @@ export function AdminHolidaysPage() {
                   </button>
                 </div>
               </header>
-              <div className={styles.calGrid} role="group" aria-label={monthLabel(month)}>
+              <div
+                className={styles.calGrid}
+                role="region"
+                aria-label={`Holiday calendar, ${monthLabel(month)}`}
+                tabIndex={0}
+              >
                 {MONTH_GRID_WEEKDAYS.map((day) => (
                   <span key={day} className={styles.weekday}>
                     {day}

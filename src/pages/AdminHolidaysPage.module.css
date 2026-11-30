@@ -194,14 +194,32 @@
   cursor: default;
 }
 
+/* On a phone the seven columns keep a usable width and the calendar
+   scrolls sideways inside its card, instead of squeezing every day under
+   the 44px tap target and clipping the holiday chip. */
 .calGrid {
   margin-top: 12px;
   display: grid;
-  /* minmax(0,1fr), not 1fr: a nowrap holiday chip inflates its column's
-     min-content and the 7 columns go unequal — every box must be the same
-     size, the chip trims instead (owner rule 2026-11-26). */
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
   gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.calGrid:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+@media (min-width: 640px) {
+  .calGrid {
+    /* minmax(0,1fr), not 1fr: a nowrap holiday chip inflates its column's
+       min-content and the 7 columns go unequal — every box must be the same
+       size, the chip trims instead (owner rule 2026-11-26). */
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    overflow-x: visible;
+  }
 }
 
 /* The calendar region's skeleton grid (2026-11-26): the same seven columns
