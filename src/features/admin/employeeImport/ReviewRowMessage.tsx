@@ -13,8 +13,7 @@ type Props = {
 
 /**
  * The one visible message surface of the review: the focused cell's issue, or
- * every issue on the row when the status cell was opened. Errors on columns the
- * table does not show (employee code, bank, PAN) are visible here too.
+ * every issue on the row when the status cell was opened.
  */
 export function ReviewRowMessage({ result, focusColumn, onDone }: Props) {
   const cellIssues = focusColumn === null ? [] : issuesForColumn(result, focusColumn);

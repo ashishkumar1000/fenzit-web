@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { Info } from "lucide-react";
 import { newIdempotencyKey } from "./importKey";
 import { undoImport, type HistoryItem, type UndoBlocker } from "./employeeImportApi";
 import { blockerText } from "./undoText";
@@ -57,20 +58,23 @@ export function HistoryUndoPanel({ token, item, onClose, onUndone }: Props) {
     <div
       className={styles.panel}
       role="group"
-      aria-label="Confirm undo"
+      aria-label="Confirm removal"
       tabIndex={-1}
       ref={focusPanel}
     >
       <p className={styles.text}>
-        Removes the {item.created} {employees} this import added. It is refused if any of them has
-        logged in, been given a job, or marked attendance.
+        <Info size={16} className={styles.icon} aria-hidden="true" />
+        <span>
+          Undoing this import will remove the {item.created} {employees} it added. You cannot undo
+          it if any of these employees have logged in, received a job or marked attendance.
+        </span>
       </p>
       <div className={styles.actions}>
         <button type="button" className={styles.secondary} onClick={onClose} disabled={busy}>
           Keep employees
         </button>
         <button type="button" className={styles.undo} onClick={confirmUndo} disabled={busy}>
-          {busy ? "Undoing…" : "Undo import"}
+          {busy ? "Reversing import…" : "Undo import"}
         </button>
       </div>
       {message !== null ? (
@@ -79,7 +83,9 @@ export function HistoryUndoPanel({ token, item, onClose, onUndone }: Props) {
         </p>
       ) : null}
       {blockers.length > 0 ? (
-        <p className={styles.alert}>Blocked by: {blockerText(blockers)}</p>
+        <p className={styles.alert}>
+          Cannot undo because these employees are already using Fenzit: {blockerText(blockers)}
+        </p>
       ) : null}
     </div>
   );

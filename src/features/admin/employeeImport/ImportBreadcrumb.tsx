@@ -5,7 +5,7 @@ import styles from "./ImportBreadcrumb.module.css";
 /** Console › Employees › Bulk import, on every import screen. */
 export function ImportBreadcrumb({ current }: { current: string }) {
   return (
-    <nav className={styles.crumbs} aria-label="Breadcrumb">
+    <nav className={styles.crumbs} aria-label="Page location">
       <Link to="/admin" className={styles.root}>
         Console
       </Link>

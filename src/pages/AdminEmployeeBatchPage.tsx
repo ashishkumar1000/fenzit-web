@@ -28,7 +28,8 @@ export function AdminEmployeeBatchPage() {
     return (
       <div className={styles.page}>
         <p className={styles.notice} role="alert">
-          This import was not found. It may belong to another company or the link is wrong.
+          We could not find this import. It may belong to another company, or the link may be
+          incorrect.
         </p>
         <Link to="/admin/company/employees/import" className={styles.secondaryLink}>
           Back to import
@@ -40,7 +41,7 @@ export function AdminEmployeeBatchPage() {
     return (
       <div className={styles.page}>
         <p className={styles.notice} role="alert">
-          We could not load this import. Please try again.
+          We could not load the import details. Please try again.
         </p>
         <Link to="/admin/company/employees/import" className={styles.secondaryLink}>
           Back to import
@@ -91,7 +92,7 @@ function BatchView({
         <SkeletonBlock width="40%" height={24} />
         <SkeletonBlock width="100%" height={12} />
         <SkeletonBlock width="100%" height={12} />
-        <p className={styles.lede}>Loading the import…</p>
+        <p className={styles.lede}>Loading import details…</p>
       </div>
     );
   }
@@ -116,26 +117,35 @@ function BatchView({
   const batch = poll.batch;
   const running = batch.status === "running";
   const steps: Step[] = [
-    { label: "Download and fill", state: "done" },
-    { label: "Upload and fix", state: "done" },
-    { label: "Import", state: running ? "current" : "done" },
+    { label: "Download Excel file", state: "done" },
+    { label: "Upload and check", state: "done" },
+    { label: "Add employees", state: running ? "current" : "done" },
   ];
   const title =
     batch.status === "undone"
-      ? "Import undone"
+      ? "Import reversed"
       : running
-        ? "Importing employees"
-        : "Import finished";
+        ? "Adding employees"
+        : batch.status === "interrupted"
+          ? "Import stopped"
+          : "Employees added successfully";
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${running ? styles.narrow : ""}`}>
       <ImportBreadcrumb current="Bulk import" />
       <header className={styles.head}>
         <div className={styles.titles}>
           <h1 className={styles.heading}>{title}</h1>
           <p className={styles.lede}>
             {batch.fileName}
-            {running ? " · keeps running if you leave the page" : ""}
+            {running
+              ? " · This will continue even if you leave this page."
+              : batch.finishedAt !== null
+                ? ` · finished at ${new Date(batch.finishedAt).toLocaleTimeString([], {
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}`
+                : ""}
           </p>
         </div>
         <div className={styles.headerActions}>
@@ -146,7 +156,11 @@ function BatchView({
         </div>
       </header>
 
-      <StepStrip steps={steps} label="Import steps" />
+      <StepStrip
+        steps={steps}
+        label="Steps to add employees"
+        variant={running ? "plain" : "card"}
+      />
 
       {running ? (
         <BatchProgress batch={batch} />

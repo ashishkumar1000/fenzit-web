@@ -128,7 +128,7 @@ describe("loading a file and applying the check", () => {
     });
     await waitFor(() => expect(result.current.checkError).not.toBeNull());
     expect(result.current.checkError).toBe(
-      "Something went wrong on our side. Please try again in a moment.",
+      "Something went wrong. Please try again in a few moments.",
     );
     expect(result.current.sheet?.rows).toHaveLength(2);
     fail = false;

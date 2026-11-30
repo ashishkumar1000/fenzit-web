@@ -23,20 +23,20 @@ export function BatchProgress({ batch }: { batch: BatchStatusView }) {
   const milestone = MILESTONES.filter((m) => percent >= m).pop();
   const createdRows = batch.rows.filter((r) => r.status === "created");
   const recent = createdRows.slice(-4);
-  const percentLabel = `${(done / total) * 100 < 100 ? ((done / total) * 100).toFixed(1) : "100"}% complete`;
+  const percentLabel = `${(done / total) * 100 < 100 ? ((done / total) * 100).toFixed(1) : "100"}% completed`;
   return (
     <>
       <section className={styles.card} aria-labelledby="progress-heading">
         <div className={styles.headRow}>
           <h2 id="progress-heading" className={styles.heading}>
-            {done} of {batch.total} rows
+            {done} of {batch.total} {batch.total === 1 ? "employee" : "employees"}
           </h2>
           <span className={styles.percent}>{percentLabel}</span>
         </div>
         <div
           role="progressbar"
           className={styles.track}
-          aria-label="Import progress"
+          aria-label="Employee import progress"
           aria-valuemin={0}
           aria-valuemax={batch.total}
           aria-valuenow={done}
@@ -46,16 +46,17 @@ export function BatchProgress({ batch }: { batch: BatchStatusView }) {
         </div>
         <SummaryBand
           items={[
-            { label: "added", value: batch.created },
-            { label: "skipped", value: batch.skipped },
-            { label: "failed", value: batch.failed },
+            { label: "Added", value: batch.created },
+            { label: "Skipped", value: batch.skipped },
+            { label: "Failed", value: batch.failed },
           ]}
         />
         <div className={styles.footerRow}>
           <p className={styles.safe}>
             <Clock size={16} aria-hidden="true" />
             <span>
-              This keeps running if you leave the page. You can come back to it from Import history.
+              Adding employees will continue even if you leave this page. You can check the progress
+              later from Import history.
             </span>
           </p>
           <Link to={EMPLOYEES_PATH} className={styles.goLink}>
@@ -63,26 +64,26 @@ export function BatchProgress({ batch }: { batch: BatchStatusView }) {
           </Link>
         </div>
         <p className={styles.sr} aria-live="polite">
-          {milestone !== undefined ? `${milestone} percent done` : ""}
+          {milestone !== undefined ? `${milestone}% completed` : ""}
         </p>
       </section>
 
       {recent.length > 0 ? (
         <section className={styles.card} aria-labelledby="recent-heading">
           <h3 id="recent-heading" className={styles.recentHeading}>
-            Added so far
+            Employees added so far
           </h3>
           <ul className={styles.recentList}>
             {recent.map((row) => (
               <li key={row.rowNumber} className={styles.recentRow}>
                 <SeverityMark level="ready" />
-                <span className={styles.recentName}>{row.name ?? "Unnamed row"}</span>
+                <span className={styles.recentName}>{row.name ?? "Name not available"}</span>
                 <span className={styles.recentRowNo}>Row {row.rowNumber}</span>
               </li>
             ))}
           </ul>
           <p className={styles.recentFoot}>
-            Showing {recent.length} of {createdRows.length} added
+            Showing {recent.length} of {createdRows.length} employees added
           </p>
         </section>
       ) : null}
@@ -91,8 +92,8 @@ export function BatchProgress({ batch }: { batch: BatchStatusView }) {
         <MessageSquare size={16} aria-hidden="true" />
         <span>
           {batch.inviteMode === "now"
-            ? "The invite SMS is sent after the last row is saved."
-            : "Invites are set to send later. Send them from the Employees list."}
+            ? "Invitation SMS will be sent after all employees have been added."
+            : "Invitations will not be sent now. You can send them later from the Employees page."}
         </span>
       </p>
     </>

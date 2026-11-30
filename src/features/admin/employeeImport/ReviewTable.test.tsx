@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ImportRow, RowResult } from "./employeeImportApi";
 import { ReviewTable } from "./ReviewTable";
 
@@ -19,7 +19,9 @@ const results: RowResult[] = [
   {
     rowNumber: 4,
     status: "warning",
-    issues: [{ column: "Employee code", level: "warning", message: "Old code EMP-2 is kept." }],
+    issues: [
+      { column: "Bank account number", level: "warning", message: "Old account 1234 is kept." },
+    ],
   },
 ];
 
@@ -63,15 +65,15 @@ function mount() {
 describe("ReviewTable", () => {
   test("shows the sheet row number, every column and one row per employee", () => {
     mount();
-    expect(screen.getByRole("columnheader", { name: "Row" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "#" })).toBeInTheDocument();
     expect(screen.getByRole("rowheader", { name: "2" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Full name, row 2" })).toBeInTheDocument();
   });
 
   test("opening a cell shows its editor, and Enter closes it for good", () => {
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Mobile, row 2" }));
-    const input = screen.getByRole("textbox", { name: "Mobile, row 2" });
+    fireEvent.click(screen.getByRole("button", { name: "Mobile number, row 2" }));
+    const input = screen.getByRole("textbox", { name: "Mobile number, row 2" });
     expect(input).toHaveValue("9000000001");
     expect(document.activeElement).toBe(input);
 
@@ -80,9 +82,28 @@ describe("ReviewTable", () => {
     // preventDefault is the actual fix: it stops the browser activating the
     // cell button that takes focus back, which is what re-opened the editor.
     expect(notPrevented).toBe(false);
-    expect(screen.queryByRole("textbox", { name: "Mobile, row 2" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Mobile number, row 2" })).not.toBeInTheDocument();
     expect(document.activeElement?.tagName).toBe("BUTTON");
-    expect(document.activeElement?.getAttribute("aria-label")).toBe("Mobile, row 2");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Mobile number, row 2");
+  });
+
+  test("typing after the editor opens does not select the whole value again", () => {
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Full name, row 2" }));
+    const input = screen.getByRole("textbox", {
+      name: "Full name, row 2",
+    }) as HTMLInputElement;
+
+    // The seeded text is selected when the editor opens, so a click and type
+    // replaces it.
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe("Asha Rao".length);
+
+    fireEvent.change(input, { target: { value: "Asha Rao K" } });
+
+    // The caret must stay put once the owner types. Re-selecting on every
+    // render made the second character wipe out the first.
+    expect(input.selectionStart).toBe(input.selectionEnd);
   });
 
   test("Enter saves the typed value through onEdit", () => {
@@ -97,8 +118,8 @@ describe("ReviewTable", () => {
         onRemove={() => undefined}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Mobile, row 2" }));
-    const input = screen.getByRole("textbox", { name: "Mobile, row 2" });
+    fireEvent.click(screen.getByRole("button", { name: "Mobile number, row 2" }));
+    const input = screen.getByRole("textbox", { name: "Mobile number, row 2" });
     fireEvent.change(input, { target: { value: "9000000099" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(edits).toEqual([[2, "mobile", "9000000099"]]);
@@ -116,15 +137,15 @@ describe("ReviewTable", () => {
         onRemove={() => undefined}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Mobile, row 2" }));
-    const input = screen.getByRole("textbox", { name: "Mobile, row 2" });
+    fireEvent.click(screen.getByRole("button", { name: "Mobile number, row 2" }));
+    const input = screen.getByRole("textbox", { name: "Mobile number, row 2" });
     fireEvent.change(input, { target: { value: "9000000099" } });
     fireEvent.blur(input);
 
     expect(edits).toEqual([[2, "mobile", "9000000099"]]);
-    expect(screen.queryByRole("textbox", { name: "Mobile, row 2" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Mobile number, row 2" })).not.toBeInTheDocument();
     // The user clicked elsewhere; focus must not be yanked back to the cell.
-    expect(document.activeElement?.getAttribute("aria-label")).not.toBe("Mobile, row 2");
+    expect(document.activeElement?.getAttribute("aria-label")).not.toBe("Mobile number, row 2");
   });
 
   test("Escape cancels the edit and keeps the old value", () => {
@@ -139,29 +160,31 @@ describe("ReviewTable", () => {
         onRemove={() => undefined}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Mobile, row 2" }));
-    const input = screen.getByRole("textbox", { name: "Mobile, row 2" });
+    fireEvent.click(screen.getByRole("button", { name: "Mobile number, row 2" }));
+    const input = screen.getByRole("textbox", { name: "Mobile number, row 2" });
     fireEvent.change(input, { target: { value: "9000000099" } });
     fireEvent.keyDown(input, { key: "Escape" });
-    expect(screen.queryByRole("textbox", { name: "Mobile, row 2" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Mobile number, row 2" })).not.toBeInTheDocument();
     expect(edits).toHaveLength(0);
   });
 
   test("only one cell is open at a time", () => {
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Mobile, row 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mobile number, row 2" }));
     fireEvent.click(screen.getByRole("button", { name: "Full name, row 3" }));
-    expect(screen.queryByRole("textbox", { name: "Mobile, row 2" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Mobile number, row 2" })).not.toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Full name, row 3" })).toBeInTheDocument();
   });
 
-  test("the status cell lists every issue, including a column the table does not show", () => {
+  test("the status cell opens the complete list of a row's issues", () => {
     mount();
-    fireEvent.click(screen.getByRole("button", { name: /Employee code warning, row 4/ }));
-    expect(screen.getByText(/Old code EMP-2 is kept/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(screen.queryByText(/Old code EMP-2 is kept/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Bank account needs checking, row 4/ }));
+    const done = screen.getByRole("button", { name: "Done" });
+    const strip = done.closest("tr");
+    expect(strip).not.toBeNull();
+    expect(within(strip as HTMLElement).getByText(/Old account 1234 is kept/)).toBeInTheDocument();
+    fireEvent.click(done);
+    expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument();
   });
 
   test("on a phone the same rows become labelled cards with an in-place Fix", () => {
@@ -172,9 +195,9 @@ describe("ReviewTable", () => {
       expect(screen.getByText("Bhim Sen")).toBeInTheDocument();
       // The metadata keeps its labels for a screen reader even though the
       // design hides them visually.
-      expect(screen.getAllByText("Mobile:").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("Mobile number:").length).toBeGreaterThan(0);
       fireEvent.click(screen.getAllByRole("button", { name: "Fix" })[0]);
-      expect(screen.getByRole("textbox", { name: "Mobile, row 3" })).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "Mobile number, row 3" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
     } finally {
       setMatchMedia(false);

@@ -11,11 +11,11 @@ import styles from "./BatchResult.module.css";
 const SMS_COPY: Record<NonNullable<BatchRow["smsStatus"]>, string> = {
   pending: "Waiting to send",
   sent: "Sent",
-  failed: "Not sent (SMS failed)",
+  failed: "Not sent – Message could not be sent",
   not_sent: "Not sent",
-  not_configured: "Not sent (SMS is not set up)",
-  refused_cap: "Not sent (daily limit reached)",
-  skipped_active: "Not sent (already active)",
+  not_configured: "Not sent – SMS service is not set up",
+  refused_cap: "Not sent – Daily SMS limit reached",
+  skipped_active: "Not sent – Employee already has an active account",
 };
 
 type Props = {
@@ -41,21 +41,21 @@ export function BatchResult({ batch, onDownloadFailedRows, downloading }: Props)
           {interrupted
             ? "The import stopped"
             : undone
-              ? `${batch.created} ${employees} ${employees === "employee" ? "was" : "were"} added`
-              : `${batch.created} ${employees} added`}
+              ? `${batch.created} ${employees} ${employees === "employee" ? "was" : "were"} added before the import was reversed.`
+              : `${batch.created} ${employees} added successfully`}
         </h2>
-        {undone ? null : (
+        {undone || (!interrupted && batch.created === 0) ? null : (
           <p className={styles.lede}>
             {interrupted
-              ? `The import stopped. ${batch.created} ${employees === "employee" ? "was" : "were"} added. Fix the remaining rows in your original file and upload just those.`
-              : "They are in the Employees list as Invited."}
+              ? `The import stopped. ${batch.created} ${employees} ${employees === "employee" ? "was" : "were"} added. Please correct the remaining details in your original Excel file and upload only those employees again.`
+              : "You can find these employees on the Employees page. Their status will be Invited, and employee IDs have been assigned."}
           </p>
         )}
         <SummaryBand
           items={[
-            { label: "added", value: batch.created },
-            { label: "skipped", value: batch.skipped },
-            { label: "failed", value: batch.failed },
+            { label: "Added", value: batch.created },
+            { label: "Skipped", value: batch.skipped },
+            { label: "Failed", value: batch.failed },
           ]}
         />
         {batch.skipped + batch.failed > 0 ? (
@@ -63,10 +63,10 @@ export function BatchResult({ batch, onDownloadFailedRows, downloading }: Props)
             <TriangleAlert size={16} aria-hidden="true" />
             <span>
               {batch.skipped > 0
-                ? `${batch.skipped} ${batch.skipped === 1 ? "row had" : "rows had"} errors while you were checking and ${batch.skipped === 1 ? "was" : "were"} not imported.`
+                ? `${batch.skipped} ${batch.skipped === 1 ? "row had" : "rows had"} errors during checking and ${batch.skipped === 1 ? "was" : "were"} not added.`
                 : ""}
               {batch.failed > 0
-                ? ` ${batch.failed} ${batch.failed === 1 ? "row failed" : "rows failed"} while saving and can be downloaded.`
+                ? ` ${batch.failed} ${batch.failed === 1 ? "row could" : "rows could"} not be saved. You can download these rows and try again.`
                 : ""}
             </span>
           </p>
@@ -84,7 +84,7 @@ export function BatchResult({ batch, onDownloadFailedRows, downloading }: Props)
               onClick={onDownloadFailedRows}
               disabled={downloading}
             >
-              {downloading ? "Preparing…" : "Download failed rows (.xlsx)"}
+              {downloading ? "Preparing…" : "Download failed employees"}
             </button>
           ) : null}
           <Link to="/admin/company/employees/import" className={styles.ghostLink}>
@@ -92,14 +92,14 @@ export function BatchResult({ batch, onDownloadFailedRows, downloading }: Props)
           </Link>
         </div>
         {failedRows.length > 0 ? (
-          <ul className={styles.failed} aria-label="Rows that did not import">
+          <ul className={styles.failed} aria-label="Employees not added">
             {failedRows.map((r) => (
               <li key={r.rowNumber}>
                 <span className={styles.failedRow}>
                   Row {r.rowNumber}
                   {r.name ? `, ${r.name}` : ""}
                 </span>
-                <span className={styles.failedWhy}>{r.issue ?? "Not imported"}</span>
+                <span className={styles.failedWhy}>{r.issue ?? "Could not add this employee"}</span>
                 {r.smsStatus !== null && r.smsStatus !== "sent" ? (
                   <span className={styles.failedWhy}>{SMS_COPY[r.smsStatus]}</span>
                 ) : null}
@@ -109,18 +109,21 @@ export function BatchResult({ batch, onDownloadFailedRows, downloading }: Props)
         ) : null}
       </section>
 
-      <section className={styles.card} aria-labelledby="sms-heading">
+      <section className={`${styles.card} ${styles.smsCard}`} aria-labelledby="sms-heading">
         <h3 id="sms-heading" className={styles.cardHeading}>
-          Invite SMS
+          Invitation SMS
         </h3>
         {batch.inviteMode === "later" ? (
           <p className={styles.lede}>
-            Invites were not sent. Send them from the Employees list when you are ready.
+            No invitations were sent. You can send them later from the Employees page.
           </p>
         ) : (
           <>
             <p className={styles.lede}>
-              Each employee&apos;s status is on their row in the Employees list.
+              {batch.created > 0 && sms.failed === 0 && sms.notSent === 0
+                ? `Invitation SMS sent to all ${batch.created} ${batch.created === 1 ? "employee" : "employees"}. `
+                : ""}
+              You can check each employee&apos;s message status on the Employees page.
             </p>
             <ul className={styles.smsList}>
               <li>

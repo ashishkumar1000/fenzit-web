@@ -56,7 +56,7 @@ export function CellEditor({
     <div className={styles.editor}>
       {column.key === "role" ? (
         <select {...common} onChange={(e) => onDraft(e.target.value)}>
-          <option value="">Choose a role</option>
+          <option value="">Select access type</option>
           {roles.map((r) => (
             <option key={r} value={r}>
               {r}
@@ -65,7 +65,7 @@ export function CellEditor({
         </select>
       ) : column.key === "office" ? (
         <select {...common} onChange={(e) => onDraft(e.target.value)}>
-          <option value="">No office</option>
+          <option value="">Select office</option>
           {offices.map((o) => (
             <option key={o.id} value={o.name}>
               {o.name}
@@ -73,7 +73,14 @@ export function CellEditor({
           ))}
         </select>
       ) : (
-        <input {...common} onChange={(e) => onDraft(e.target.value)} ref={(el) => el?.select()} />
+        <input
+          {...common}
+          onChange={(e) => onDraft(e.target.value)}
+          // Select the seeded text once, when the editor takes focus. A ref
+          // callback here ran on every render, so each keystroke selected the
+          // whole field again and the next character wiped it.
+          onFocus={(e) => e.currentTarget.select()}
+        />
       )}
       {help !== null ? <p className={styles.help}>{help}</p> : null}
     </div>

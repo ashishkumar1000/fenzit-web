@@ -7,8 +7,9 @@ import { getApiBaseUrl } from "../config/env";
 /** Longest wait for a response, including reading the body. */
 export const API_TIMEOUT_MS = 15_000;
 
-const NETWORK_MESSAGE = "Could not reach the server. Check your connection and try again.";
-const TIMEOUT_MESSAGE = "The server took too long to respond. Try again.";
+const NETWORK_MESSAGE =
+  "Could not connect to the server. Please check your internet connection and try again.";
+const TIMEOUT_MESSAGE = "The server is taking too long to respond. Please try again.";
 const UNREADABLE_MESSAGE = "The server sent a response the app could not read.";
 
 /**

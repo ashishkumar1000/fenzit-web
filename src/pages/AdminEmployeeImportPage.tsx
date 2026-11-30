@@ -30,6 +30,15 @@ import styles from "./AdminEmployeeImportPage.module.css";
 /** A page is small enough to read without losing the sheet's row numbers. */
 const PAGE_SIZE = 25;
 
+function rowsWord(count: number): string {
+  return `${count} employee ${count === 1 ? "row" : "rows"}`;
+}
+
+/** "1 needs checking" / "3 need checking". */
+function statusCount(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
 /**
  * Story 8: the Employees → Import page. Step 1 is the template and the upload.
  * Step 2 is the review: counts, chips, the editable table and the sticky action
@@ -152,14 +161,14 @@ export function AdminEmployeeImportPage() {
 
   const steps: Step[] = hasRows
     ? [
-        { label: "Download and fill", state: "done" },
-        { label: "Upload and fix", state: "current" },
-        { label: "Import", state: "next" },
+        { label: "Download Excel file", state: "done" },
+        { label: "Upload and check", state: "current" },
+        { label: "Add employees", state: "next" },
       ]
     : [
-        { label: "Download and fill", state: "current" },
-        { label: "Upload and fix", state: "next" },
-        { label: "Import", state: "next" },
+        { label: "Download Excel file", state: "current" },
+        { label: "Upload and check", state: "next" },
+        { label: "Add employees", state: "next" },
       ];
 
   return (
@@ -168,13 +177,13 @@ export function AdminEmployeeImportPage() {
       <Tabs basePath={EMPLOYEES_PATH} tabs={EMPLOYEE_TABS} current="import" />
       <header className={styles.head}>
         <div className={styles.titles}>
-          <h1 className={styles.heading}>Import employees</h1>
+          <h1 className={styles.heading}>Add employees in bulk</h1>
           <p className={styles.lede}>
             {hasRows
               ? state.checking
-                ? `${state.rows.length} rows from ${state.fileName ?? "your file"} · checking…`
-                : `${state.rows.length} rows from ${state.fileName ?? "your file"} · ${state.counts?.ready ?? 0} ready · ${state.counts?.warning ?? 0} warnings · ${state.counts?.error ?? 0} errors`
-              : "Add your team from one Excel sheet. Nothing is saved until you confirm."}
+                ? `${rowsWord(state.rows.length)} from ${state.fileName ?? "your file"} · checking your file…`
+                : `${rowsWord(state.rows.length)} from ${state.fileName ?? "your file"} · ${state.counts?.ready ?? 0} ready · ${statusCount(state.counts?.warning ?? 0, "needs", "need")} checking · ${statusCount(state.counts?.error ?? 0, "has", "have")} errors`
+              : "Add multiple employees at once using one Excel file. You can check everything before adding them."}
           </p>
         </div>
         {hasRows ? (
@@ -189,7 +198,7 @@ export function AdminEmployeeImportPage() {
         )}
       </header>
 
-      <StepStrip steps={steps} label="Import steps" />
+      <StepStrip steps={steps} label="Steps to add employees" />
 
       {files.notice !== null ? (
         <p className={styles.notice} role="alert">
@@ -226,7 +235,7 @@ export function AdminEmployeeImportPage() {
             />
             {state.checkError !== null ? (
               <p className={styles.inlineNotice} role="alert">
-                {state.checkError} The counts may be out of date.{" "}
+                {state.checkError} The employee counts may not be correct. Please try again.{" "}
                 <button type="button" className={styles.linkButton} onClick={recheck}>
                   Try again
                 </button>
@@ -234,25 +243,27 @@ export function AdminEmployeeImportPage() {
             ) : null}
             {state.ignoredColumns.length > 0 ? (
               <p className={styles.inlineMuted}>
-                We skipped these columns because they are not in the template:{" "}
+                We skipped these columns because they are not part of the Excel template:{" "}
                 {state.ignoredColumns.join(", ")}.
               </p>
             ) : null}
             {filtered.length === 0 ? (
-              <p className={styles.empty}>No rows match this filter.</p>
+              <p className={styles.empty}>No employees found for this filter.</p>
             ) : (
-              <ReviewTable
-                key={`${safePage}-${state.filter}`}
-                rows={pageRows}
-                results={state.results}
-                offices={data.offices}
-                roles={ROLE_OPTIONS}
-                onEdit={editCell}
-                onRemove={(rowNumber) => {
-                  setRestoredRow(null);
-                  removeRow(rowNumber);
-                }}
-              />
+              <div className={styles.tableWrap}>
+                <ReviewTable
+                  key={`${safePage}-${state.filter}`}
+                  rows={pageRows}
+                  results={state.results}
+                  offices={data.offices}
+                  roles={ROLE_OPTIONS}
+                  onEdit={editCell}
+                  onRemove={(rowNumber) => {
+                    setRestoredRow(null);
+                    removeRow(rowNumber);
+                  }}
+                />
+              </div>
             )}
             {filtered.length > 0 ? (
               <ReviewPager
@@ -263,9 +274,6 @@ export function AdminEmployeeImportPage() {
                 total={filtered.length}
                 onPage={setPage}
               />
-            ) : null}
-            {!canDownloadErrors && !stale && state.counts !== null && state.counts.error === 0 ? (
-              <p className={styles.inlineMuted}>No rows have errors.</p>
             ) : null}
           </div>
           {importNotice !== null ? (
@@ -303,8 +311,9 @@ export function AdminEmployeeImportPage() {
       {discarding ? (
         <UnsavedDialog
           title="Upload another file?"
-          body="The rows you checked here will be lost. Nothing has been saved yet."
-          leaveLabel="Discard and upload another"
+          body="The changes you made to this file will be lost. No employees have been added yet."
+          leaveLabel="Discard changes and upload another file"
+          stayLabel="Go back and continue editing"
           onStay={() => setDiscarding(false)}
           onLeave={() => {
             setDiscarding(false);
@@ -318,9 +327,10 @@ export function AdminEmployeeImportPage() {
       ) : null}
       {blocker.state === "blocked" ? (
         <UnsavedDialog
-          title="Leave the import?"
-          body="The rows you checked here will be lost. Nothing has been saved yet."
-          leaveLabel="Leave import"
+          title="Leave this page?"
+          body="The changes you made to this file will be lost. No employees have been added yet."
+          leaveLabel="Leave page"
+          stayLabel="Go back and continue editing"
           onStay={() => blocker.reset()}
           onLeave={() => blocker.proceed()}
         />

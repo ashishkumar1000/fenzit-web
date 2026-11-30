@@ -1,9 +1,10 @@
 .list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
   margin: 0;
-  padding: 0 0 var(--space-3);
+  padding: 0 0 var(--space-2);
   border-bottom: 1px solid var(--color-border-subtle);
   list-style: none;
 }
@@ -12,20 +13,28 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  font-size: var(--font-size-xs);
+  padding-bottom: var(--space-1);
+  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
+}
+
+/* A faint dot between steps keeps the strip reading as a sequence, not a
+   row of buttons. */
+.item:not(:last-child)::after {
+  content: "·";
+  margin-left: var(--space-2);
+  color: var(--color-text-disabled);
 }
 
 .mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-pill);
-  font-size: var(--font-size-2xs);
   font-variant-numeric: tabular-nums;
+}
+
+.check {
+  color: var(--color-success);
 }
 
 .item[data-state="done"] {
@@ -33,24 +42,43 @@
 }
 
 .item[data-state="done"] .mark {
-  border-color: var(--color-status-done-border);
-  background: var(--color-status-done-bg);
-  color: var(--color-status-done-fg);
+  color: var(--color-success);
 }
 
 .item[data-state="current"] {
-  color: var(--color-text-strong);
+  color: var(--color-primary);
   font-weight: var(--font-weight-medium);
-}
-
-.item[data-state="current"] .label {
-  padding-bottom: 2px;
   box-shadow: inset 0 -2px 0 var(--color-primary);
 }
 
-.item[data-state="current"] .mark {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
+.item[data-state="next"] {
+  color: var(--color-text-muted);
+}
+
+/* The import screens put the steps in a bordered card with long dashes
+   between them. */
+.list[data-variant="card"] {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+}
+
+.list[data-variant="card"] .item:not(:last-child)::after {
+  content: "—";
+}
+
+/* In the finished result the completed steps sit in pale green discs and the
+   last one is filled, as the design shows. */
+.list[data-variant="card"] .check {
+  box-sizing: content-box;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-status-done-bg);
+}
+
+.list[data-variant="card"] .item:last-child .check {
+  background: var(--color-success);
   color: var(--color-on-primary);
 }
 

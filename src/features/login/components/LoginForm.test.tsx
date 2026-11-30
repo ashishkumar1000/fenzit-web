@@ -166,7 +166,9 @@ describe("LoginForm: the sign-in step", () => {
     fireEvent.click(loginButton());
 
     expect(
-      await screen.findByText("Too many attempts. Please wait a few minutes and try again."),
+      await screen.findByText(
+        "You have tried too many times. Please wait a few minutes and try again.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Phone or email")).toHaveAttribute(
       "aria-describedby",

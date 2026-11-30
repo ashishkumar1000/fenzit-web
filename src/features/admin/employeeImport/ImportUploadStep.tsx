@@ -36,11 +36,11 @@ export function ImportUploadStep({
     if (!file) return;
     const lower = file.name.toLowerCase();
     if (!lower.endsWith(".xlsx") && !lower.endsWith(".csv")) {
-      setLocalError("Upload the .xlsx template or a .csv file.");
+      setLocalError("Please upload the Excel template or a CSV file.");
       return;
     }
     if (file.size > MAX_UPLOAD_BYTES) {
-      setLocalError("File is too big. Keep it under 5 MB.");
+      setLocalError("The file is too large. Please upload a file smaller than 5 MB.");
       return;
     }
     setLocalError(null);
@@ -54,11 +54,11 @@ export function ImportUploadStep({
         <div className={styles.cardHead}>
           <div className={styles.headText}>
             <h2 id="template-heading" className={styles.heading}>
-              Step 1 · Get the template
+              Step 1 · Download the Excel file
             </h2>
             <p className={styles.muted}>
-              The sheet already has your roles, offices and skill list in its dropdowns. Required
-              columns are marked with an asterisk.
+              Download the Excel file. It already includes your company access types, offices and
+              skills in the selection lists. Columns that you must fill in are marked with *.
             </p>
           </div>
           <div className={styles.templateAction}>
@@ -69,7 +69,7 @@ export function ImportUploadStep({
               disabled={templateBusy}
             >
               <Download size={16} aria-hidden="true" />
-              {templateBusy ? "Downloading…" : "Download template"}
+              {templateBusy ? "Downloading…" : "Download Excel file"}
             </button>
             <span className={styles.fileName}>fenzit-employees-template.xlsx</span>
           </div>
@@ -77,15 +77,15 @@ export function ImportUploadStep({
         <ul className={styles.facts}>
           <li>
             <List size={18} aria-hidden="true" />
-            <span>20 columns · 2 required: Full name and Mobile number</span>
+            <span>20 columns. Only 2 are required: Full name and Mobile number.</span>
           </li>
           <li>
             <Calendar size={18} aria-hidden="true" />
-            <span>Dates as DD/MM/YYYY</span>
+            <span>Enter dates as DD/MM/YYYY.</span>
           </li>
           <li>
             <CircleCheck size={18} aria-hidden="true" />
-            <span>Up to 500 employees per file, 5 MB</span>
+            <span>Add up to 500 employees in one file. Maximum file size: 5 MB.</span>
           </li>
         </ul>
       </section>
@@ -93,7 +93,7 @@ export function ImportUploadStep({
       <section className={styles.card} aria-labelledby="upload-heading">
         <div className={styles.cardHead}>
           <h2 id="upload-heading" className={styles.heading}>
-            Step 2 · Upload the filled sheet
+            Step 2 · Upload your employee details
           </h2>
         </div>
         {busy ? (
@@ -120,11 +120,13 @@ export function ImportUploadStep({
         >
           <Upload size={28} className={styles.dropIcon} aria-hidden="true" />
           <span className={styles.dropText}>
-            {busy ? "Checking your file…" : over ? "Drop it here" : "Drop the file here"}
+            {busy ? "Checking your file…" : "Drop your file here"}
           </span>
           <span className={styles.or}>or</span>
-          <span className={styles.choose}>Choose a file</span>
-          <span className={styles.hint}>Excel .xlsx or .csv, up to 5 MB</span>
+          <span className={styles.choose}>Choose file</span>
+          <span className={styles.hint}>
+            Upload an Excel (.xlsx) or CSV (.csv) file. Maximum size: 5 MB.
+          </span>
           <input
             ref={input}
             type="file"
@@ -135,8 +137,8 @@ export function ImportUploadStep({
           />
         </label>
         <p className={styles.muted}>
-          Every row is checked before anything is saved. You can fix a cell, remove a row, or
-          download the rows with errors.
+          We will check every employee's details before adding anyone. You can correct mistakes,
+          remove employees or download a file showing the errors.
         </p>
         {shown !== null ? (
           <div className={styles.alert} role="alert">

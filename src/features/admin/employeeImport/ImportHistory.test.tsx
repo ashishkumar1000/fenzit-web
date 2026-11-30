@@ -57,35 +57,38 @@ function mount(page: HistoryPage = initial) {
 describe("ImportHistory", () => {
   test("counts each status in the chips", () => {
     mount();
-    const group = screen.getByRole("group", { name: "Filter imports" });
+    const group = screen.getByRole("group", { name: "Filter import history" });
     expect(within(group).getByRole("button", { name: /All 3/ })).toBeInTheDocument();
-    expect(within(group).getByRole("button", { name: /Done 1/ })).toBeInTheDocument();
-    expect(within(group).getByRole("button", { name: /Running 1/ })).toBeInTheDocument();
-    expect(within(group).getByRole("button", { name: /Undone 1/ })).toBeInTheDocument();
+    expect(within(group).getByRole("button", { name: /Completed 1/ })).toBeInTheDocument();
+    expect(within(group).getByRole("button", { name: /In progress 1/ })).toBeInTheDocument();
+    expect(within(group).getByRole("button", { name: /Reversed 1/ })).toBeInTheDocument();
   });
 
   test("a chip filters the loaded rows and says it only covers them", () => {
     mount();
-    fireEvent.click(screen.getByRole("button", { name: /Done 1/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Completed 1/ }));
     expect(screen.getByText("team.xlsx")).toBeInTheDocument();
     expect(screen.queryByText("field.xlsx")).not.toBeInTheDocument();
-    expect(screen.getByText("Filtering the imports loaded so far.")).toBeInTheDocument();
+    expect(screen.getByText("Showing only the imports loaded so far.")).toBeInTheDocument();
   });
 
   test("Undo is offered only for a finished row, and opens its panel in place", () => {
     mount();
-    expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    expect(screen.getByText(/Removes the 2 employees this import added/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Undo import" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Keep employees" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Undo import" }));
+    expect(
+      screen.getByText(/Undoing this import will remove the 2 employees it added/),
+    ).toBeInTheDocument();
+    const panel = screen.getByRole("group", { name: "Confirm removal" });
+    expect(within(panel).getByRole("button", { name: "Undo import" })).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Keep employees" })).toBeInTheDocument();
   });
 
   test("an undone row keeps its counts and offers the failed-rows download", () => {
     mount();
-    expect(screen.getByText("3 added · 1 skipped · 0 failed")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Download failed rows" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
+    expect(screen.getByText(/3 added · 1 skipped/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download failed employees" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Undo import" })).toHaveLength(1);
   });
 
   test("a running row opens the batch instead of undoing it", () => {
@@ -96,6 +99,8 @@ describe("ImportHistory", () => {
 
   test("an empty history is one sentence", () => {
     mount({ items: [], nextCursor: null });
-    expect(screen.getByText("No imports yet.")).toBeInTheDocument();
+    expect(
+      screen.getByText("You have not added any employees using Excel yet."),
+    ).toBeInTheDocument();
   });
 });

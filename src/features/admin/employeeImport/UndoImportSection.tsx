@@ -59,7 +59,9 @@ export function UndoImportSection({ token, batch, onUndone }: Props) {
 
   if (done !== null || batch.status === "undone") {
     return (
-      <p className={styles.note}>This import was undone. The employees added by it were removed.</p>
+      <p className={styles.note}>
+        This import has been reversed. All employees added through it have been removed.
+      </p>
     );
   }
   if (!canUndo) return null;
@@ -67,10 +69,11 @@ export function UndoImportSection({ token, batch, onUndone }: Props) {
   return (
     <section className={styles.section} aria-labelledby="undo-heading">
       <h2 id="undo-heading" className={styles.heading}>
-        Undo this import
+        Undo employee import
       </h2>
       <p className={styles.muted}>
-        Removes the employees this import added, if none of them is in use.
+        This will remove all employees added through this import. You cannot undo this if any of
+        these employees have already logged in, received a job or marked their attendance.
       </p>
       <div className={styles.undoRow}>
         <Button
@@ -80,9 +83,11 @@ export function UndoImportSection({ token, batch, onUndone }: Props) {
           disabled={busy}
           className={styles.undoButton}
         >
-          Undo this import
+          Undo import
         </Button>
-        <span className={styles.muted}>Available while none of them has used Fenzit.</span>
+        <span className={styles.muted}>
+          You can undo this import only while none of these employees has started using Fenzit.
+        </span>
       </div>
       {message !== null ? (
         <p className={styles.alert} role="alert">
@@ -90,28 +95,30 @@ export function UndoImportSection({ token, batch, onUndone }: Props) {
         </p>
       ) : null}
       {blockers.length > 0 ? (
-        <p className={styles.alert}>Blocked by: {blockerText(blockers)}</p>
+        <p className={styles.alert}>
+          Cannot undo because these employees are already using Fenzit: {blockerText(blockers)}
+        </p>
       ) : null}
       {open ? (
         <div
           className={styles.confirm}
           role="group"
-          aria-label="Confirm undo"
+          aria-label="Confirm removal"
           tabIndex={-1}
           ref={(el) => el?.focus()}
         >
           <p className={styles.title}>Undo this import?</p>
           <p className={styles.muted}>
-            All {batch.created} {batch.created === 1 ? "employee" : "employees"} added by this
-            import will be removed from your company. Invite SMS already sent cannot be taken back.
-            You can import them again later.
+            All {batch.created} {batch.created === 1 ? "employee" : "employees"} added through this
+            import will be removed from your company. Any invitation SMS already sent cannot be
+            taken back. You can add these employees again later.
           </p>
           <div className={styles.actions}>
             <Button variant="secondary" onClick={close} disabled={busy}>
               Keep employees
             </Button>
             <Button onClick={confirmUndo} disabled={busy}>
-              {busy ? "Undoing…" : "Undo import"}
+              {busy ? "Reversing import…" : "Undo import"}
             </Button>
           </div>
         </div>

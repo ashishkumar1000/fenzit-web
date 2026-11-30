@@ -3,22 +3,25 @@ import { ApiError, NoCompanySelectedError } from "../services/api";
 // Plain-English copy for each error_code the BE can return. Screens show these
 // strings, never ApiError.message, because that text is written for developers.
 const MESSAGES_BY_CODE = new Map<string, string>([
-  ["UNAUTHORIZED", "Your session has ended. Please sign in again."],
-  ["FORBIDDEN", "You do not have permission to do this."],
-  ["VALIDATION_ERROR", "Please check the highlighted fields and try again."],
+  ["UNAUTHORIZED", "Your session has expired. Please sign in again."],
+  ["FORBIDDEN", "You are not allowed to do this."],
+  ["VALIDATION_ERROR", "Please correct the highlighted details and try again."],
   ["RESOURCE_NOT_FOUND", "We could not find this information. It may have been removed."],
   // Neutral on purpose: a duplicate on one screen must not say that another
   // company holds the number. Screen-specific wording belongs at the call site.
   ["DUPLICATE_RESOURCE", "This information already exists."],
-  ["ALREADY_IN_TEAM", "This person is already part of your team."],
-  ["RATE_LIMIT_EXCEEDED", "Too many attempts. Please wait a few minutes and try again."],
-  ["RATE_LIMITED", "Too many attempts. Please wait a few minutes and try again."],
+  ["ALREADY_IN_TEAM", "This employee is already part of your team."],
+  [
+    "RATE_LIMIT_EXCEEDED",
+    "You have tried too many times. Please wait a few minutes and try again.",
+  ],
+  ["RATE_LIMITED", "You have tried too many times. Please wait a few minutes and try again."],
   // The owner's writes in a lapsed company get a 402, not a 403. Saying so is
   // the difference between "ask support to renew" and a retry that cannot work.
   // Screen-neutral: this one map serves every owner write, not just the import.
   [
     "SUBSCRIPTION_EXPIRED",
-    "Your company's plan has ended. Ask Fenzit support to renew it before making changes.",
+    "Your company's plan has expired. Please contact Fenzit support to renew it before making changes.",
   ],
   ["INVALID_OTP", "That code is not right. Check it and try again."],
   ["OTP_EXPIRED", "That code has expired. Ask for a new one."],
@@ -57,19 +60,19 @@ const MESSAGES_BY_CODE = new Map<string, string>([
   // Employee bulk import (plan 8). The 409 does not name the running batch, so the copy points to waiting.
   [
     "IMPORT_ALREADY_RUNNING",
-    "Another import is still running for your company. Wait for it to finish, then try again.",
+    "Another employee import is already running. Please wait until it finishes.",
   ],
   // The key was sent with different rows. The import screen starts a new attempt.
   [
     "IDEMPOTENCY_KEY_REUSED",
-    "These rows changed since you last tried. Check them and confirm the import again.",
+    "Some employee details have changed. Please check them and confirm again.",
   ],
 ]);
 
 export const NO_COMPANY_MESSAGE =
-  "Please select a company first. Search for the person and choose the company you want to manage.";
+  "Please select a company first. Search for the person and select the company you want to manage.";
 export const GENERIC_MESSAGE = "Something went wrong. Please try again.";
-export const SERVER_MESSAGE = "Something went wrong on our side. Please try again in a moment.";
+export const SERVER_MESSAGE = "Something went wrong. Please try again in a few moments.";
 
 /**
  * Turns any thrown value into a sentence a user can read. Known `error_code`s

@@ -3,6 +3,9 @@ import type { ReviewFilter } from "./importReducer";
 import { FilterChip } from "./FilterChip";
 import styles from "./ImportSummaryBar.module.css";
 
+/** The upload step's promise: "Up to 500 employees per file". */
+const ROW_CAP = 500;
+
 type Props = {
   counts: ImportCounts | null;
   checking: boolean;
@@ -36,15 +39,15 @@ export function ImportSummaryBar({
       <div className={styles.head}>
         <div className={styles.titles}>
           <h2 id="review-heading" className={styles.heading}>
-            Rows to import
+            Review employee details
           </h2>
           <p className={styles.counts} aria-live="polite">
             {checking || counts === null
               ? "Checking…"
-              : `${counts.total} ${counts.total === 1 ? "row" : "rows"}`}
+              : `${counts.total} of ${Math.max(ROW_CAP, counts.total)}`}
           </p>
         </div>
-        <div className={styles.chips} role="group" aria-label="Filter rows">
+        <div className={styles.chips} role="group" aria-label="Filter employees">
           <FilterChip
             label="All"
             count={checking ? null : counts?.total}
@@ -58,7 +61,7 @@ export function ImportSummaryBar({
             onClick={() => onFilter("errors")}
           />
           <FilterChip
-            label="Warnings"
+            label="Needs checking"
             count={checking ? null : counts?.warning}
             pressed={filter === "warnings"}
             onClick={() => onFilter("warnings")}
@@ -73,14 +76,14 @@ export function ImportSummaryBar({
       </div>
       {removed && removedRow !== null ? (
         <p className={styles.removed} aria-live="polite">
-          Row {removedRow} removed.{" "}
+          Employee in row {removedRow} removed.{" "}
           <button type="button" className={styles.undo} onClick={onUndoRemove}>
             Undo
           </button>
         </p>
       ) : restoredRow !== null ? (
         <p className={styles.removed} aria-live="polite">
-          Row {restoredRow} restored.
+          Employee in row {restoredRow} restored.
         </p>
       ) : null}
     </div>

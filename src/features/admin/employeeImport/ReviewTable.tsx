@@ -126,21 +126,21 @@ export function ReviewTable({ rows, results, offices, roles, onEdit, onRemove }:
         <thead>
           <tr>
             <th scope="col" className={`${styles.headCell} ${MARK_CLASS}`}>
-              <span className={styles.sr}>Severity</span>
+              <span className={styles.sr}>Problem type</span>
             </th>
-            <th scope="col" className={`${styles.headCell} ${ROW_CLASS}`}>
-              Row
+            <th scope="col" className={`${styles.headCell} ${styles.headRule} ${ROW_CLASS}`}>
+              #
             </th>
             {REVIEW_COLUMNS.map((col) => (
               <th
                 key={col.key}
                 scope="col"
-                className={`${styles.headCell} ${COLUMN_CLASS[col.key] ?? ""}`}
+                className={`${styles.headCell} ${styles.headRule} ${COLUMN_CLASS[col.key] ?? ""}`}
               >
                 {col.label}
               </th>
             ))}
-            <th scope="col" className={`${styles.headCell} ${STATUS_CLASS}`}>
+            <th scope="col" className={`${styles.headCell} ${styles.statusHead} ${STATUS_CLASS}`}>
               Status
             </th>
             <th scope="col" className={`${styles.headCell} ${REMOVE_CLASS}`}>

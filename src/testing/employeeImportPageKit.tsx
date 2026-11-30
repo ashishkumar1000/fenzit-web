@@ -156,7 +156,7 @@ export function renderImportPage(): ReturnType<typeof createMemoryRouter> {
 /** Renders the page and waits for the upload step. */
 export async function openImportPage(): Promise<ReturnType<typeof createMemoryRouter>> {
   const router = renderImportPage();
-  await screen.findByRole("heading", { name: "Step 1 · Get the template" });
+  await screen.findByRole("heading", { name: "Step 1 · Download the Excel file" });
   return router;
 }
 
@@ -166,7 +166,7 @@ export async function uploadSheet(out: unknown): Promise<void> {
   const input = document.querySelector<HTMLInputElement>('input[type="file"]');
   if (input === null) throw new Error("the upload step has no file input");
   fireEvent.change(input, { target: { files: [new File(["sheet"], "team.xlsx")] } });
-  await screen.findByRole("heading", { name: "Rows to import" });
+  await screen.findByRole("heading", { name: "Review employee details" });
 }
 
 export function confirmDialog(): HTMLElement {
@@ -175,9 +175,9 @@ export function confirmDialog(): HTMLElement {
 
 /** Opens the confirm dialog and confirms with the preselected mode. */
 export function confirmImport(): void {
-  fireEvent.click(screen.getByRole("button", { name: /^Import \d+ employee/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Add \d+ employee/ }));
   const dialog = confirmDialog();
-  fireEvent.click(within(dialog).getByRole("button", { name: /^Import \d+ employee/ }));
+  fireEvent.click(within(dialog).getByRole("button", { name: /^Add \d+ employee/ }));
 }
 
 /** Every commit request's idempotency key, oldest first. */

@@ -22,10 +22,13 @@ export function ReviewCard({ row, result, offices, roles, handlers }: ReviewRowP
   const fixColumn = issues.map(columnFor).find((c) => c !== undefined);
   const meta = [
     {
-      label: "Mobile",
-      value: row.mobile === undefined || row.mobile === "" ? "No mobile" : row.mobile,
+      label: "Mobile number",
+      value:
+        row.mobile === undefined || row.mobile === "" ? "Mobile number not entered" : row.mobile,
     },
-    ...(row.role === undefined || row.role === "" ? [] : [{ label: "Role", value: row.role }]),
+    ...(row.role === undefined || row.role === ""
+      ? []
+      : [{ label: "Access type", value: row.role }]),
     ...(row.office === undefined || row.office === ""
       ? []
       : [{ label: "Office", value: row.office }]),
@@ -37,7 +40,7 @@ export function ReviewCard({ row, result, offices, roles, handlers }: ReviewRowP
         <SeverityMark level={level} />
         <div className={styles.who}>
           <span className={styles.name}>
-            {row.fullName === undefined || row.fullName === "" ? "Missing name" : row.fullName}
+            {row.fullName === undefined || row.fullName === "" ? "Name not entered" : row.fullName}
           </span>
           <span className={styles.rowNo}>Row {row.rowNumber}</span>
         </div>
@@ -164,7 +167,7 @@ export function ReviewCard({ row, result, offices, roles, handlers }: ReviewRowP
               aria-expanded={open}
               onClick={() => handlers.onToggleRow(row.rowNumber)}
             >
-              {open ? "Hide the list" : `All ${issues.length} problems`}
+              {open ? "Hide problems" : `View all ${issues.length} problems`}
             </button>
           ) : (
             <span />
@@ -174,7 +177,7 @@ export function ReviewCard({ row, result, offices, roles, handlers }: ReviewRowP
             className={styles.remove}
             onClick={() => handlers.onRemove(row.rowNumber)}
           >
-            Remove row
+            Remove employee
           </button>
         </div>
       ) : null}

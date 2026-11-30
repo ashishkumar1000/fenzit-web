@@ -2,7 +2,9 @@
   display: flex;
   flex-wrap: nowrap;
   margin: 0;
-  padding: 0;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .item {
@@ -30,15 +32,14 @@
 }
 
 .label {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
 }
 
 @media (min-width: 768px) {
   .item {
-    flex: 0 1 auto;
-    min-width: 96px;
     padding: 0 var(--space-4);
   }
 }

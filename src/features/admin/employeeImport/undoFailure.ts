@@ -17,7 +17,7 @@ export function undoFailure(error: unknown): UndoFailure {
     return {
       kind: "blocked",
       message:
-        "These people are already in use, so the import cannot be undone. Nothing was changed.",
+        "These employees are already using Fenzit, so this import cannot be reversed. No changes were made.",
       blockers: Array.isArray(body?.blockers) ? body.blockers : [],
     };
   }

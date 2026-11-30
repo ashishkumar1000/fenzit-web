@@ -105,7 +105,10 @@ export async function fetchXlsx(
     }
     const type = response.headers.get("content-type") ?? "";
     if (!type.includes("spreadsheetml.sheet")) {
-      throw new ApiError(response.status, "The download did not return an Excel sheet.");
+      throw new ApiError(
+        response.status,
+        "We could not download the Excel file. Please try again.",
+      );
     }
     return await response.blob();
   } catch (error) {
@@ -114,8 +117,8 @@ export async function fetchXlsx(
     throw new ApiError(
       0,
       controller.signal.aborted
-        ? "The server took too long to respond. Try again."
-        : "Could not reach the server. Check your connection and try again.",
+        ? "The server is taking too long to respond. Please try again."
+        : "Could not connect to the server. Please check your internet connection and try again.",
     );
   } finally {
     clearTimeout(timer);

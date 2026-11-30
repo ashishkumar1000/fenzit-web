@@ -41,14 +41,14 @@ describe("ConfirmImportDialog", () => {
     expect(screen.getByText(/3 rows have errors and will be skipped/)).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Send now/ })).toBeChecked();
     expect(screen.getByText("Recommended")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Import 7 employees" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add 7 employees" })).toBeInTheDocument();
   });
 
   test("Send later is a real choice and is passed through", () => {
     const modes: string[] = [];
     mount((mode) => modes.push(mode));
     fireEvent.click(screen.getByRole("radio", { name: /Send later/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Import 7 employees" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add 7 employees" }));
     expect(modes).toEqual(["later"]);
   });
 
@@ -64,7 +64,7 @@ describe("ConfirmImportDialog", () => {
         onCancel={() => undefined}
       />,
     );
-    expect(screen.getByRole("button", { name: "Starting import…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Starting…" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
   });
 });

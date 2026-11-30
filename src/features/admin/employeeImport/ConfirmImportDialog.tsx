@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { Info } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import type { InviteMode } from "./employeeImportApi";
 import styles from "./ConfirmImportDialog.module.css";
@@ -46,53 +47,65 @@ export function ConfirmImportDialog({
       }}
     >
       <h3 id="confirm-title" className={styles.title}>
-        Import {importCount} {importCount === 1 ? "employee" : "employees"}
+        Add {importCount} {importCount === 1 ? "employee" : "employees"}?
       </h3>
       <p id="confirm-body" className={styles.body}>
         {skippedCount > 0
-          ? `${skippedCount} ${skippedCount === 1 ? "row has" : "rows have"} errors and will be skipped. You can fix them and import again later.`
-          : "Every row will be imported."}
+          ? `${skippedCount} ${skippedCount === 1 ? "row has" : "rows have"} errors and will be skipped. You can correct them and add those employees later.`
+          : "All employees will be added to your company."}
       </p>
-      <fieldset className={styles.fieldset} disabled={busy}>
-        <legend className={styles.legend}>Invite SMS</legend>
-        <label className={styles.option} data-selected={mode === "now"}>
-          <input
-            type="radio"
-            name="invite-mode"
-            value="now"
-            checked={mode === "now"}
-            onChange={() => onMode("now")}
-            className={styles.radio}
-          />
-          <span className={styles.optionText}>
-            <span className={styles.optionTitle}>
-              Send now
-              <span className={styles.recommended}>Recommended</span>
+      <section className={styles.invite} aria-labelledby="invite-label">
+        <p id="invite-label" className={styles.legend}>
+          Send invitation SMS
+        </p>
+        <div className={styles.options}>
+          <label className={styles.option} data-selected={mode === "now"}>
+            <input
+              type="radio"
+              name="invite-mode"
+              value="now"
+              checked={mode === "now"}
+              onChange={() => onMode("now")}
+              disabled={busy}
+              className={styles.radio}
+            />
+            <span className={styles.optionText}>
+              <span className={styles.optionHead}>
+                <span className={styles.optionTitle}>Send now</span>
+                <span className={styles.recommended}>Recommended</span>
+              </span>
+              <span className={styles.optionBody}>
+                Each employee will receive an SMS invitation after their details are saved.
+              </span>
             </span>
-            <span className={styles.optionBody}>
-              Each employee gets the invite SMS as soon as their row is saved.
+          </label>
+          <label className={styles.option} data-selected={mode === "later"}>
+            <input
+              type="radio"
+              name="invite-mode"
+              value="later"
+              checked={mode === "later"}
+              onChange={() => onMode("later")}
+              disabled={busy}
+              className={styles.radio}
+            />
+            <span className={styles.optionText}>
+              <span className={styles.optionHead}>
+                <span className={styles.optionTitle}>Send later</span>
+              </span>
+              <span className={styles.optionBody}>
+                No SMS will be sent now. You can send invitations later from the Employees page.
+              </span>
             </span>
-          </span>
-        </label>
-        <label className={styles.option} data-selected={mode === "later"}>
-          <input
-            type="radio"
-            name="invite-mode"
-            value="later"
-            checked={mode === "later"}
-            onChange={() => onMode("later")}
-            className={styles.radio}
-          />
-          <span className={styles.optionText}>
-            <span className={styles.optionTitle}>Send later</span>
-            <span className={styles.optionBody}>
-              No SMS now. Send invites from the Employees list when you are ready.
-            </span>
-          </span>
-        </label>
-      </fieldset>
+          </label>
+        </div>
+      </section>
       <p className={styles.hint}>
-        Every row is checked again before it is saved. A second click will not create duplicates.
+        <Info size={16} className={styles.hintIcon} aria-hidden="true" />
+        <span>
+          We will check all employee details again before saving. Clicking the button twice will not
+          add the same employees again.
+        </span>
       </p>
       <div className={styles.actions}>
         <Button variant="secondary" onClick={onCancel} disabled={busy}>
@@ -100,8 +113,8 @@ export function ConfirmImportDialog({
         </Button>
         <Button onClick={() => onConfirm(mode)} disabled={busy}>
           {busy
-            ? "Starting import…"
-            : `Import ${importCount} ${importCount === 1 ? "employee" : "employees"}`}
+            ? "Starting…"
+            : `Add ${importCount} ${importCount === 1 ? "employee" : "employees"}`}
         </Button>
       </div>
     </dialog>

@@ -33,8 +33,8 @@ describe("AdminEmployeeImportPage: loading and leaving", () => {
     renderImportPage();
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("We could not load the import page");
-    expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Step 1 · Get the template" })).toBeNull();
+    expect(screen.getByRole("navigation", { name: "Page location" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Step 1 · Download the Excel file" })).toBeNull();
   });
 
   it("a dead token on this page's own loader sends the user to sign in and clears the session", async () => {
@@ -52,8 +52,8 @@ describe("AdminEmployeeImportPage: loading and leaving", () => {
       void router.navigate("/admin/help");
     });
     let dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Leave the import?")).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Stay and keep editing" }));
+    expect(within(dialog).getByText("Leave this page?")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Go back and continue editing" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(router.state.location.pathname).toBe("/admin/company/employees/import");
 
@@ -61,7 +61,7 @@ describe("AdminEmployeeImportPage: loading and leaving", () => {
       void router.navigate("/admin/help");
     });
     dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Leave import" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Leave page" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/admin/help"));
   });
 });
@@ -87,10 +87,10 @@ describe("AdminEmployeeImportPage: the unsaved review", () => {
     fireEvent.click(screen.getByRole("button", { name: "Upload another file" }));
     const dialog = confirmDialog();
     expect(within(dialog).getByText("Upload another file?")).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Stay and keep editing" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Go back and continue editing" }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("heading", { name: "Rows to import" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Review employee details" })).toBeInTheDocument();
   });
 
   it("discarding goes back to the upload step and shows the history again", async () => {
@@ -99,12 +99,16 @@ describe("AdminEmployeeImportPage: the unsaved review", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Upload another file" }));
     fireEvent.click(
-      within(confirmDialog()).getByRole("button", { name: "Discard and upload another" }),
+      within(confirmDialog()).getByRole("button", {
+        name: "Discard changes and upload another file",
+      }),
     );
 
-    expect(await screen.findByRole("heading", { name: "Step 1 · Get the template" })).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Recent imports" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Rows to import" })).toBeNull();
+    expect(
+      await screen.findByRole("heading", { name: "Step 1 · Download the Excel file" }),
+    ).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Previous imports" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Review employee details" })).toBeNull();
   });
 });
 
@@ -116,7 +120,7 @@ describe("AdminEmployeeImportPage: a refused commit", () => {
 
     confirmImport();
 
-    const notice = await screen.findByText(/Your company's plan has ended/);
+    const notice = await screen.findByText(/Your company's plan has expired/);
     expect(notice).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(router.state.location.pathname).toBe("/admin/company/employees/import");
@@ -130,7 +134,7 @@ describe("AdminEmployeeImportPage: a refused commit", () => {
 
     confirmImport();
 
-    const notice = await screen.findByText(/Another import is still running/);
+    const notice = await screen.findByText(/Another employee import is already running/);
     expect(notice).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(router.state.location.pathname).toBe("/admin/company/employees/import");
@@ -159,7 +163,9 @@ describe("AdminEmployeeImportPage: a refused commit", () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(`/admin/company/employees/import/${batchId}`),
     );
-    expect(await screen.findByRole("heading", { name: "Import finished" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Employees added successfully" }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -168,17 +174,17 @@ describe("AdminEmployeeImportPage: a refused commit", () => {
     await uploadSheet(READY_PARSE);
     importApi.commit = () => apiError(500, "INTERNAL_ERROR");
 
-    fireEvent.click(screen.getByRole("button", { name: /^Import 1 employee/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Add 1 employee/ }));
     const dialog = confirmDialog();
     fireEvent.click(within(dialog).getByRole("radio", { name: /Send later/ }));
-    fireEvent.click(within(dialog).getByRole("button", { name: /^Import 1 employee/ }));
-    await screen.findByText(/Something went wrong on our side/);
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Add 1 employee/ }));
+    await screen.findByText(/Please try again in a few moments/);
 
     // The refusal closed the dialog; reopening must not quietly flip the mode
     // back to Send now, because that would change the fingerprint and key.
-    fireEvent.click(screen.getByRole("button", { name: /^Import 1 employee/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Add 1 employee/ }));
     expect(within(confirmDialog()).getByRole("radio", { name: /Send later/ })).toBeChecked();
-    fireEvent.click(within(confirmDialog()).getByRole("button", { name: /^Import 1 employee/ }));
+    fireEvent.click(within(confirmDialog()).getByRole("button", { name: /^Add 1 employee/ }));
     await waitFor(() => expect(commitKeys()).toHaveLength(2));
 
     const [first, second] = commitAttempts();
@@ -193,11 +199,11 @@ describe("AdminEmployeeImportPage: a refused commit", () => {
     await uploadSheet(READY_PARSE);
     importApi.commit = () => apiError(500, "INTERNAL_ERROR");
     confirmImport();
-    await screen.findByText(/Something went wrong on our side/);
+    await screen.findByText(/Please try again in a few moments/);
 
     // Fix the mobile number: this re-checks the rows and changes the fingerprint.
-    fireEvent.click(screen.getByRole("button", { name: "Mobile, row 2" }));
-    const input = screen.getByRole("textbox", { name: "Mobile, row 2" });
+    fireEvent.click(screen.getByRole("button", { name: "Mobile number, row 2" }));
+    const input = screen.getByRole("textbox", { name: "Mobile number, row 2" });
     fireEvent.change(input, { target: { value: "9000000099" } });
     fireEvent.keyDown(input, { key: "Enter" });
     const results = [rowResult(2, "ready")];
@@ -205,7 +211,7 @@ describe("AdminEmployeeImportPage: a refused commit", () => {
     await settle();
 
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: /^Import 1 employee/ })).toBeEnabled(),
+      expect(screen.getByRole("button", { name: /^Add 1 employee/ })).toBeEnabled(),
     );
     confirmImport();
     await waitFor(() => expect(commitKeys()).toHaveLength(2));
@@ -220,7 +226,7 @@ describe("AdminEmployeeImportPage: a refused commit", () => {
     importApi.commit = () => apiError(409, "IDEMPOTENCY_KEY_REUSED");
 
     confirmImport();
-    await screen.findByText(/These rows changed since you last tried/);
+    await screen.findByText(/Some employee details have changed/);
 
     importApi.commit = () => apiError(500, "INTERNAL_ERROR");
     confirmImport();

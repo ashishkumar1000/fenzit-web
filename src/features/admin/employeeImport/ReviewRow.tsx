@@ -73,7 +73,7 @@ export function ReviewRow({ row, result, offices, roles, handlers }: ReviewRowPr
                   if (el !== null && handlers.consumeRefocus(row.rowNumber, col.key)) el.focus();
                 }}
                 className={styles.cell}
-                aria-label={`${col.label}, row ${row.rowNumber}${hasIssue ? `, ${cellLevel}` : ""}`}
+                aria-label={`${col.label}, row ${row.rowNumber}${hasIssue ? (cellLevel === "error" ? ", has an error" : ", needs checking") : ""}`}
                 aria-describedby={hasIssue ? cellId : undefined}
                 title={value}
                 onClick={() =>
@@ -82,7 +82,9 @@ export function ReviewRow({ row, result, offices, roles, handlers }: ReviewRowPr
               >
                 <span className={styles.value}>
                   {value === "" ? (
-                    <span className={styles.empty}>{col.required ? "Missing" : "—"}</span>
+                    <span className={styles.empty}>
+                      {col.required ? "Required" : "Not provided"}
+                    </span>
                   ) : (
                     value
                   )}
@@ -120,8 +122,8 @@ export function ReviewRow({ row, result, offices, roles, handlers }: ReviewRowPr
             type="button"
             className={styles.remove}
             onClick={() => handlers.onRemove(row.rowNumber)}
-            aria-label={`Remove row ${row.rowNumber}`}
-            title={`Remove row ${row.rowNumber}`}
+            aria-label={`Remove employee in row ${row.rowNumber}`}
+            title={`Remove employee in row ${row.rowNumber}`}
           >
             <X size={16} aria-hidden="true" />
           </button>

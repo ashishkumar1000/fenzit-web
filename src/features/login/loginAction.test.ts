@@ -141,7 +141,7 @@ describe("loginAction: the sign-in step", () => {
     expectStep(result);
     expect(result.error).toEqual({
       field: "identifier",
-      message: "Too many attempts. Please wait a few minutes and try again.",
+      message: "You have tried too many times. Please wait a few minutes and try again.",
     });
   });
 
@@ -155,7 +155,8 @@ describe("loginAction: the sign-in step", () => {
     expectStep(result);
     expect(result.error).toEqual({
       field: "identifier",
-      message: "Could not reach the server. Check your connection and try again.",
+      message:
+        "Could not connect to the server. Please check your internet connection and try again.",
     });
   });
 
@@ -195,7 +196,7 @@ describe("loginAction: the sign-in step", () => {
     expectStep(result);
     expect(result.error).toEqual({
       field: "form",
-      message: "You do not have permission to do this.",
+      message: "You are not allowed to do this.",
     });
   });
 
@@ -207,7 +208,7 @@ describe("loginAction: the sign-in step", () => {
     expectStep(result);
     expect(result.error).toEqual({
       field: "form",
-      message: "Something went wrong on our side. Please try again in a moment.",
+      message: "Something went wrong. Please try again in a few moments.",
     });
   });
 
@@ -316,7 +317,8 @@ describe("loginAction: the code step", () => {
     expectStep(result);
     expect(result.error).toEqual({
       field: "code",
-      message: "Could not reach the server. Check your connection and try again.",
+      message:
+        "Could not connect to the server. Please check your internet connection and try again.",
     });
   });
 
@@ -328,7 +330,7 @@ describe("loginAction: the code step", () => {
     expectStep(result);
     expect(result.error).toEqual({
       field: "code",
-      message: "Something went wrong on our side. Please try again in a moment.",
+      message: "Something went wrong. Please try again in a few moments.",
     });
   });
 

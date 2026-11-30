@@ -36,9 +36,9 @@ function mount(b: BatchStatusView) {
 describe("BatchProgress", () => {
   test("shows the count, the percentage and a determinate bar", () => {
     mount(batch());
-    expect(screen.getByRole("heading", { name: "3 of 6 rows" })).toBeInTheDocument();
-    expect(screen.getByText("50.0% complete")).toBeInTheDocument();
-    const bar = screen.getByRole("progressbar", { name: "Import progress" });
+    expect(screen.getByRole("heading", { name: "3 of 6 employees" })).toBeInTheDocument();
+    expect(screen.getByText("50.0% completed")).toBeInTheDocument();
+    const bar = screen.getByRole("progressbar", { name: "Employee import progress" });
     expect(bar).toHaveAttribute("aria-valuenow", "3");
     expect(bar).toHaveAttribute("aria-valuemax", "6");
   });
@@ -54,7 +54,7 @@ describe("BatchProgress", () => {
     mount(batch({ created: 6, total: 6, rows }));
     expect(screen.getByText("Person 3")).toBeInTheDocument();
     expect(screen.queryByText("Person 2")).not.toBeInTheDocument();
-    expect(screen.getByText("Showing 4 of 6 added")).toBeInTheDocument();
+    expect(screen.getByText("Showing 4 of 6 employees added")).toBeInTheDocument();
   });
 
   test("the list's total never runs behind the rows it is showing", () => {
@@ -67,11 +67,11 @@ describe("BatchProgress", () => {
         rows: [{ rowNumber: 2, name: "Asha Rao", status: "created", issue: null, smsStatus: null }],
       }),
     );
-    expect(screen.getByText("Showing 1 of 1 added")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1 of 1 employees added")).toBeInTheDocument();
   });
 
   test("a later invite says so, and a now invite says when it goes", () => {
     mount(batch());
-    expect(screen.getByText(/Invites are set to send later/)).toBeInTheDocument();
+    expect(screen.getByText(/Invitations will not be sent now/)).toBeInTheDocument();
   });
 });

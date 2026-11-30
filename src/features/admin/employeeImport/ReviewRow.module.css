@@ -1,10 +1,19 @@
 .row > * {
   height: 44px;
   padding: 0 var(--space-1);
+  border-right: 1px solid var(--color-border-subtle);
   border-bottom: 1px solid var(--color-border-subtle);
   background: var(--color-surface-card);
   text-align: left;
   vertical-align: middle;
+}
+
+/* No rule before the severity mark, after the row's last cell, or between
+   status and the remove control. */
+.colMark,
+.colStatus,
+.colRemove {
+  border-right: 0;
 }
 
 /* The severity mark sits at the row's start, so the eye can run down one edge
@@ -26,8 +35,8 @@
   width: 44px;
   min-width: 44px;
   max-width: 44px;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-2xs);
+  color: var(--color-text-body);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-regular);
   font-variant-numeric: tabular-nums;
 }
@@ -36,65 +45,137 @@
   position: sticky;
   left: 76px;
   z-index: 2;
-  width: 150px;
-  min-width: 150px;
-  max-width: 150px;
-  box-shadow: 1px 0 0 var(--color-border-subtle);
+  width: 180px;
+  min-width: 180px;
+  max-width: 180px;
+}
+
+.colName .cell {
+  color: var(--color-text-strong);
+  font-weight: var(--font-weight-semibold);
 }
 
 .colMobile {
-  width: 124px;
-  min-width: 124px;
-  max-width: 124px;
+  width: 120px;
+  min-width: 120px;
+  max-width: 120px;
 }
 
-.colRole {
-  width: 104px;
-  min-width: 104px;
-  max-width: 104px;
+.colCode {
+  width: 110px;
+  min-width: 110px;
+  max-width: 110px;
 }
 
-.colOffice {
-  width: 108px;
-  min-width: 108px;
-  max-width: 108px;
+.colDesignation {
+  width: 120px;
+  min-width: 120px;
+  max-width: 120px;
 }
 
-.colReports {
-  width: 104px;
-  min-width: 104px;
-  max-width: 104px;
+.colDepartment {
+  width: 110px;
+  min-width: 110px;
+  max-width: 110px;
 }
 
-.colSkills {
-  width: 104px;
-  min-width: 104px;
-  max-width: 104px;
-}
-
-.colJoining {
+.colDob {
   width: 100px;
   min-width: 100px;
   max-width: 100px;
 }
 
+.colFather,
+.colMother,
+.colSpouse {
+  width: 115px;
+  min-width: 115px;
+  max-width: 115px;
+}
+
+.colPan {
+  width: 90px;
+  min-width: 90px;
+  max-width: 90px;
+}
+
+.colUan {
+  width: 105px;
+  min-width: 105px;
+  max-width: 105px;
+}
+
+.colPf {
+  width: 120px;
+  min-width: 120px;
+  max-width: 120px;
+}
+
+.colBank {
+  width: 130px;
+  min-width: 130px;
+  max-width: 130px;
+}
+
+.colIfsc {
+  width: 100px;
+  min-width: 100px;
+  max-width: 100px;
+}
+
+.colBankName {
+  width: 110px;
+  min-width: 110px;
+  max-width: 110px;
+}
+
+.colRole {
+  width: 90px;
+  min-width: 90px;
+  max-width: 90px;
+}
+
+.colOffice {
+  width: 115px;
+  min-width: 115px;
+  max-width: 115px;
+}
+
+.colReports {
+  width: 110px;
+  min-width: 110px;
+  max-width: 110px;
+}
+
+.colSkills {
+  width: 120px;
+  min-width: 120px;
+  max-width: 120px;
+}
+
+.colJoining {
+  width: 96px;
+  min-width: 96px;
+  max-width: 96px;
+}
+
 .colStatus {
   position: sticky;
-  right: 44px;
+  right: 40px;
   z-index: 2;
-  width: 156px;
-  min-width: 156px;
-  max-width: 156px;
-  box-shadow: -1px 0 0 var(--color-border-subtle);
+  width: 138px;
+  min-width: 138px;
+  max-width: 138px;
+  text-align: right;
 }
 
 .colRemove {
   position: sticky;
   right: 0;
   z-index: 2;
-  width: 44px;
-  min-width: 44px;
-  max-width: 44px;
+  width: 40px;
+  min-width: 40px;
+  max-width: 40px;
 }
 
 .cell {
@@ -155,10 +236,10 @@
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  min-height: 24px;
+  min-height: 26px;
   padding: 2px var(--space-2);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--color-surface-sunken);
   color: var(--color-text-body);
   font: inherit;
@@ -175,7 +256,7 @@
 
 .status[data-level="warning"] {
   background: color-mix(in srgb, var(--color-warning) 14%, white);
-  color: var(--color-text-strong);
+  color: var(--color-warning);
 }
 
 .status[data-level="ready"] {

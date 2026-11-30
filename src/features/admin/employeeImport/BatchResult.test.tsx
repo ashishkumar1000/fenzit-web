@@ -41,18 +41,18 @@ function mount(b: BatchStatusView, onDownload: () => void = () => undefined) {
 describe("BatchResult", () => {
   test("leads with the one number and the honest split", () => {
     mount(batch());
-    expect(screen.getByRole("heading", { name: "2 employees added" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "2 employees added successfully" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
     expect(screen.getByText("1")).toBeInTheDocument();
-    expect(screen.getByText(/1 row had errors while you were checking/)).toBeInTheDocument();
+    expect(screen.getByText(/1 row had errors during checking/)).toBeInTheDocument();
   });
 
   test("offers the failed-rows file only when there are rows in it", () => {
     const downloads: number[] = [];
     mount(batch(), () => downloads.push(1));
-    expect(
-      screen.getByRole("button", { name: "Download failed rows (.xlsx)" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download failed employees" })).toBeInTheDocument();
     expect(screen.getByText(/Row 4, Cara Das/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View 2 employees" })).toHaveAttribute(
       "href",
@@ -63,12 +63,18 @@ describe("BatchResult", () => {
 
   test("a clean batch has no failed-rows action", () => {
     mount(batch({ failed: 0, skipped: 0, total: 2 }));
-    expect(screen.queryByRole("button", { name: /Download failed rows/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Download failed employees/ }),
+    ).not.toBeInTheDocument();
   });
 
   test("an undone batch says the employees were added, and offers no way to view them", () => {
     mount(batch({ status: "undone" }));
-    expect(screen.getByRole("heading", { name: "2 employees were added" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: "2 employees were added before the import was reversed.",
+      }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /View 2 employees/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Import another file" })).toBeInTheDocument();
   });

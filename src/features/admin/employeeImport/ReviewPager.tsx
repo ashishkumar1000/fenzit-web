@@ -12,8 +12,9 @@ type Props = {
 
 /** Explicit paging, so the sticky bar is never the only way to reach the end. */
 export function ReviewPager({ page, pageCount, from, to, total, onPage }: Props) {
+  const remaining = total - to;
   return (
-    <nav className={styles.pager} aria-label="Rows pages">
+    <nav className={styles.pager} aria-label="Employee pages">
       <p className={styles.range} aria-live="polite">
         Showing rows {from}–{to} of {total}
       </p>
@@ -27,9 +28,11 @@ export function ReviewPager({ page, pageCount, from, to, total, onPage }: Props)
         >
           <ChevronLeft size={16} aria-hidden="true" />
         </button>
-        <span className={styles.page}>
-          Page {page} of {pageCount}
-        </span>
+        {remaining > 0 ? (
+          <span className={styles.page}>
+            {remaining} more {remaining === 1 ? "row" : "rows"}
+          </span>
+        ) : null}
         <button
           type="button"
           className={styles.button}

@@ -9,6 +9,8 @@ type Props = {
   body?: string;
   /** The label on the leave button. */
   leaveLabel?: string;
+  /** The label on the stay button. */
+  stayLabel?: string;
   onStay: () => void;
   onLeave: () => void;
 };
@@ -18,6 +20,7 @@ export function UnsavedDialog({
   title = "Leave without saving?",
   body = "You changed some settings and did not save them. If you leave now, those changes are lost.",
   leaveLabel = "Leave and lose changes",
+  stayLabel = "Stay and keep editing",
   onStay,
   onLeave,
 }: Props) {
@@ -46,7 +49,7 @@ export function UnsavedDialog({
           {leaveLabel}
         </Button>
         <Button onClick={onStay} autoFocus>
-          Stay and keep editing
+          {stayLabel}
         </Button>
       </div>
     </dialog>

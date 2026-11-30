@@ -7,10 +7,17 @@ function mount(page = 2, onPage: (page: number) => void = () => undefined) {
 }
 
 describe("ReviewPager", () => {
-  test("states the exact rows on show and the page of pages", () => {
+  test("states the exact rows on show and how many are left", () => {
     mount();
     expect(screen.getByText("Showing rows 26–50 of 61")).toBeInTheDocument();
-    expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
+    expect(screen.getByText("11 more rows")).toBeInTheDocument();
+  });
+
+  test("says nothing about more rows on the last page", () => {
+    render(
+      <ReviewPager page={3} pageCount={3} from={51} to={61} total={61} onPage={() => undefined} />,
+    );
+    expect(screen.queryByText(/more rows/)).not.toBeInTheDocument();
   });
 
   test("previous is disabled on the first page", () => {

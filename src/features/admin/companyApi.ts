@@ -671,7 +671,7 @@ export async function downloadHolidayTemplate(token: string, signal?: AbortSigna
   // filling time before the upload fails.
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("spreadsheetml.sheet")) {
-    throw new ApiError(response.status, "The download did not return an Excel sheet.");
+    throw new ApiError(response.status, "We could not download the Excel file. Please try again.");
   }
   return response.blob();
 }

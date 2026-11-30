@@ -140,8 +140,12 @@ describe("AdminEmployeeBatchPage: a stopped import", () => {
     renderBatch();
 
     expect(await screen.findByRole("heading", { name: "The import stopped" })).toBeInTheDocument();
-    expect(screen.getByText(/Fix the remaining rows in your original file/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Download failed rows (.xlsx)" })).toBeEnabled();
+    expect(screen.getByRole("heading", { name: "Import stopped" })).toBeInTheDocument();
+    expect(screen.getByText(/1 employee was added/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/correct the remaining details in your original Excel file/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download failed employees" })).toBeEnabled();
   });
 });
 
@@ -151,7 +155,7 @@ describe("AdminEmployeeBatchPage: a loader that cannot show the batch", () => {
     serveBatch(() => jsonResponse(batch()));
     renderBatch("not-a-batch-id");
 
-    expect(await screen.findByText(/This import was not found/)).toBeInTheDocument();
+    expect(await screen.findByText(/We could not find this import/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to import" })).toBeInTheDocument();
     expect(batchCalls()).toBe(0);
   });
@@ -161,7 +165,7 @@ describe("AdminEmployeeBatchPage: a loader that cannot show the batch", () => {
     serveBatch(() => apiError(500, "INTERNAL_ERROR"));
     renderBatch();
 
-    expect(await screen.findByText(/We could not load this import/)).toBeInTheDocument();
+    expect(await screen.findByText(/We could not load the import details/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to import" })).toBeInTheDocument();
   });
 });
@@ -171,7 +175,7 @@ describe("AdminEmployeeBatchPage: a dead session while polling", () => {
     start();
     serveBatch((call) => (call === 1 ? jsonResponse(batch()) : apiError(401, "UNAUTHORIZED")));
     const router = renderBatch();
-    await screen.findByRole("heading", { name: "Importing employees" });
+    await screen.findByRole("heading", { name: "Adding employees" });
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"), { timeout: 4000 });
     expect(readSession()).toBeNull();
@@ -197,10 +201,14 @@ describe("AdminEmployeeBatchPage: the poll's rhythm", () => {
       );
     });
     renderBatch();
-    await screen.findByRole("heading", { name: "Importing employees" });
+    await screen.findByRole("heading", { name: "Adding employees" });
 
     expect(
-      await screen.findByRole("heading", { name: "Import finished" }, { timeout: 5000 }),
+      await screen.findByRole(
+        "heading",
+        { name: "Employees added successfully" },
+        { timeout: 5000 },
+      ),
     ).toBeInTheDocument();
     expect(batchCalls()).toBe(3);
 
@@ -216,7 +224,7 @@ describe("AdminEmployeeBatchPage: polling pauses", () => {
     serveBatch(() => jsonResponse(batch()));
     setOnline(false);
     renderBatch();
-    await screen.findByRole("heading", { name: "Importing employees" });
+    await screen.findByRole("heading", { name: "Adding employees" });
 
     // The loader's read is the only call: an online page would have polled at 1.5 s.
     await sleep(3_100);
@@ -234,7 +242,7 @@ describe("AdminEmployeeBatchPage: polling pauses", () => {
     serveBatch(() => jsonResponse(batch()));
     setHidden(true);
     renderBatch();
-    await screen.findByRole("heading", { name: "Importing employees" });
+    await screen.findByRole("heading", { name: "Adding employees" });
 
     await sleep(3_100);
     expect(batchCalls()).toBe(1);

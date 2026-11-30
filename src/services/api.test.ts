@@ -157,7 +157,7 @@ describe("apiFetch: no response reached the client", () => {
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error.status).toBe(0);
-    expect(error.message).toMatch(/could not reach the server/i);
+    expect(error.message).toMatch(/could not connect to the server/i);
   });
 
   it("gives up after the timeout and reports it as a timeout, not a network error", async () => {
@@ -167,7 +167,7 @@ describe("apiFetch: no response reached the client", () => {
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error.status).toBe(0);
-    expect(error.message).toMatch(/took too long/i);
+    expect(error.message).toMatch(/taking too long/i);
   });
 
   it("times out a body that never finishes arriving", async () => {
@@ -273,7 +273,7 @@ describe("apiFetch: cancellation", () => {
     )) as ApiError;
 
     expect(error).toBeInstanceOf(ApiError);
-    expect(error.message).toMatch(/took too long/i);
+    expect(error.message).toMatch(/taking too long/i);
   });
 });
 

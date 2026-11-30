@@ -24,13 +24,15 @@ function pick(name: string, type = "") {
 describe("ImportUploadStep", () => {
   test("leads with the template and the three facts the sheet carries", () => {
     mount();
-    expect(screen.getByRole("heading", { name: "Step 1 · Get the template" })).toBeInTheDocument();
-    expect(screen.getByText(/20 columns · 2 required/)).toBeInTheDocument();
-    expect(screen.getByText("Dates as DD/MM/YYYY")).toBeInTheDocument();
-    expect(screen.getByText(/Up to 500 employees per file, 5 MB/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Download template" })).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Step 2 · Upload the filled sheet" }),
+      screen.getByRole("heading", { name: "Step 1 · Download the Excel file" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/20 columns\. Only 2 are required/)).toBeInTheDocument();
+    expect(screen.getByText("Enter dates as DD/MM/YYYY.")).toBeInTheDocument();
+    expect(screen.getByText(/Add up to 500 employees in one file/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download Excel file" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Step 2 · Upload your employee details" }),
     ).toBeInTheDocument();
   });
 
@@ -38,7 +40,7 @@ describe("ImportUploadStep", () => {
     const picked: File[] = [];
     mount((file) => picked.push(file));
     pick("notes.txt", "text/plain");
-    expect(screen.getByText("Upload the .xlsx template or a .csv file.")).toBeInTheDocument();
+    expect(screen.getByText("Please upload the Excel template or a CSV file.")).toBeInTheDocument();
     expect(picked).toHaveLength(0);
   });
 

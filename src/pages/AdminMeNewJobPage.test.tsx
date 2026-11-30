@@ -384,7 +384,7 @@ describe("AdminMeNewJobPage: the create goes out with the caller as its technici
     const keyBefore = window.sessionStorage.getItem(KEY_STORE);
     selectCustomer("c1");
     await submit();
-    expect(await screen.findByText(/Something went wrong on our side/)).toBeInTheDocument();
+    expect(await screen.findByText(/Please try again in a few moments/)).toBeInTheDocument();
     // The failed attempt keeps its key — a retry replays, not mints.
     expect(window.sessionStorage.getItem(KEY_STORE)).toBe(keyBefore);
     await submit();

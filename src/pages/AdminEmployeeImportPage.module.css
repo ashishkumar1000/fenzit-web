@@ -5,9 +5,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  max-width: var(--layout-content-max);
-  margin: 0 auto;
-  padding: var(--space-4) var(--layout-gutter-mobile);
+  padding: 0;
   min-height: 100dvh;
 }
 
@@ -40,8 +38,15 @@
 
 .review {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
+}
+
+/* The table sits inside the card, like the design; the card keeps its own
+   header and pager padding. */
+.tableWrap {
+  padding: 0 var(--space-4);
 }
 
 .review > .notice {
@@ -137,9 +142,12 @@
 
 @media (min-width: 768px) {
   .page {
-    max-width: none;
-    padding: var(--space-6) var(--layout-gutter-desktop);
+    padding: 0;
     gap: var(--space-5);
+  }
+
+  .tableWrap {
+    padding: 0 var(--space-5);
   }
 
   .head {

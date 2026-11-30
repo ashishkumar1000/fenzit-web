@@ -315,7 +315,7 @@ describe("AdminEmployeesPage: the settings dialog", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(
       await within(dialog as unknown as HTMLElement).findByText(
-        "Something went wrong on our side. Please try again in a moment.",
+        "Something went wrong. Please try again in a few moments.",
       ),
     ).toBeInTheDocument();
   });

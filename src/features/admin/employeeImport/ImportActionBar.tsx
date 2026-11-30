@@ -38,10 +38,10 @@ export function ImportActionBar({
           ) : null}
           <span id="import-disabled-reason">
             {checking
-              ? "Checking every row…"
+              ? "Checking all employee details…"
               : importCount === 0
-                ? "No rows are ready to import. Fix at least one row first."
-                : `${importCount} ${rows} will be added.`}
+                ? "No employees are ready to be added. Please fix the errors in at least one row."
+                : `${importCount} ${rows} will be added to your company.`}
             {!checking && skippedCount > 0
               ? ` ${skippedCount} ${skippedCount === 1 ? "row" : "rows"} with errors will be skipped.`
               : ""}
@@ -55,7 +55,7 @@ export function ImportActionBar({
         onClick={onDownload}
         disabled={!canDownloadErrors || downloadBusy}
       >
-        {downloadBusy ? "Preparing…" : "Download rows with errors (.xlsx)"}
+        {downloadBusy ? "Preparing…" : "Download Excel file with errors"}
       </button>
       <button
         type="button"
@@ -65,8 +65,8 @@ export function ImportActionBar({
         aria-describedby={importCount === 0 ? "import-disabled-reason" : undefined}
       >
         {importCount === 0
-          ? "Import employees"
-          : `Import ${importCount} ${importCount === 1 ? "employee" : "employees"}`}
+          ? "Add employees"
+          : `Add ${importCount} ${importCount === 1 ? "employee" : "employees"}`}
       </button>
     </StickyActionBar>
   );

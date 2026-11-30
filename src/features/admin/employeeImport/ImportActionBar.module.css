@@ -18,7 +18,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-primary);
+  color: var(--color-text-strong);
   font: inherit;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);

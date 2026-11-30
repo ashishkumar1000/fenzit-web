@@ -12,6 +12,8 @@ const SHORT_LABEL: Record<string, string> = {
   "Bank account number": "Bank account",
   "Employee code": "Employee code",
   "Date of joining (DD/MM/YYYY)": "Date of joining",
+  "Date of birth (DD/MM/YYYY)": "Date of birth",
+  "PF account number": "PF account",
 };
 
 /** "Date of joining (DD/MM/YYYY)" reads as "Date of joining" in a chip. */
@@ -47,21 +49,21 @@ export function rowLevel(result: RowResult | undefined): RowLevel {
 export function rowStatusWord(result: RowResult | undefined): RowStatusWord {
   const level = rowLevel(result);
   if (result === undefined || result.issues.length === 0) {
-    const word = level === "error" ? "Error" : level === "warning" ? "Warning" : "Ready";
+    const word = level === "error" ? "Error" : level === "warning" ? "Needs checking" : "Ready";
     return { word, short: word, level };
   }
   const errors = result.issues.filter((i) => i.level === "error");
   const warnings = result.issues.filter((i) => i.level === "warning");
   if (errors.length === 1 && warnings.length === 0) {
     const label = columnLabel(errors[0].column);
-    return { word: `${label} error`, short: label, level: "error" };
+    return { word: `${label} needs fixing`, short: label, level: "error" };
   }
   if (warnings.length === 1 && errors.length === 0) {
     const label = columnLabel(warnings[0].column);
-    return { word: `${label} warning`, short: label, level: "warning" };
+    return { word: `${label} needs checking`, short: label, level: "warning" };
   }
   if (errors.length === 0) {
-    const word = `${warnings.length} ${warnings.length === 1 ? "warning" : "warnings"}`;
+    const word = `${warnings.length} ${warnings.length === 1 ? "item needs" : "items need"} checking`;
     return { word, short: word, level: "warning" };
   }
   if (warnings.length === 0) {
@@ -69,7 +71,7 @@ export function rowStatusWord(result: RowResult | undefined): RowStatusWord {
     return { word, short: word, level: "error" };
   }
   const errorsWord = `${errors.length} ${errors.length === 1 ? "error" : "errors"}`;
-  const warningsWord = `${warnings.length} ${warnings.length === 1 ? "warning" : "warnings"}`;
+  const warningsWord = `${warnings.length} ${warnings.length === 1 ? "needs" : "need"} checking`;
   return {
     word: `${errorsWord}, ${warningsWord}`,
     short: errorsWord,

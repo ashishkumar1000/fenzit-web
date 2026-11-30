@@ -14,19 +14,19 @@ import styles from "./ImportHistory.module.css";
 
 const STATUS_COPY: Record<HistoryItem["status"], string> = {
   running: "Running",
-  done: "Done",
+  done: "Completed",
   interrupted: "Stopped",
-  undone: "Undone",
+  undone: "Reversed",
 };
 
 type Filter = "all" | "running" | "done" | "stopped" | "undone";
 
 const CHIPS: { value: Filter; label: string }[] = [
   { value: "all", label: "All" },
-  { value: "running", label: "Running" },
-  { value: "done", label: "Done" },
+  { value: "running", label: "In progress" },
+  { value: "done", label: "Completed" },
   { value: "stopped", label: "Stopped" },
-  { value: "undone", label: "Undone" },
+  { value: "undone", label: "Reversed" },
 ];
 
 function matches(item: HistoryItem, filter: Filter): boolean {
@@ -75,9 +75,9 @@ export function ImportHistory({ token, initial }: { token: string; initial: Hist
       <section id="recent-imports" className={styles.section} aria-labelledby="history-heading">
         <div className={styles.titles}>
           <h2 id="history-heading" className={styles.heading}>
-            Recent imports
+            Previous imports
           </h2>
-          <p className={styles.muted}>No imports yet.</p>
+          <p className={styles.muted}>You have not added any employees using Excel yet.</p>
         </div>
       </section>
     );
@@ -92,13 +92,10 @@ export function ImportHistory({ token, initial }: { token: string; initial: Hist
       <header className={styles.head}>
         <div className={styles.titles}>
           <h2 id="history-heading" className={styles.heading}>
-            Recent imports
+            Previous imports
           </h2>
-          <p className={styles.muted}>
-            The latest employee imports for this company, newest first.
-          </p>
         </div>
-        <div className={styles.filters} role="group" aria-label="Filter imports">
+        <div className={styles.filters} role="group" aria-label="Filter import history">
           {CHIPS.map((chip) => (
             <FilterChip
               key={chip.value}
@@ -112,13 +109,13 @@ export function ImportHistory({ token, initial }: { token: string; initial: Hist
       </header>
 
       {visible.length === 0 ? (
-        <p className={styles.empty}>No imports match this filter in the imports loaded so far.</p>
+        <p className={styles.empty}>No imports found in the records loaded so far.</p>
       ) : (
         <ul className={styles.table}>
           <li className={styles.headRow} aria-hidden="true">
-            <span>When</span>
-            <span>File</span>
-            <span>By</span>
+            <span>Date & time</span>
+            <span>File name</span>
+            <span>Uploaded by</span>
             <span>Result</span>
             <span>Status</span>
             <span>Action</span>
@@ -134,17 +131,28 @@ export function ImportHistory({ token, initial }: { token: string; initial: Hist
                   <Link
                     to={`/admin/company/employees/import/${item.batchId}`}
                     className={styles.file}
+                    title={item.fileName}
                   >
                     {item.fileName}
                   </Link>
-                  <span className={styles.by}>{item.createdByName || "Unknown"}</span>
+                  <span className={styles.by} title={item.createdByName || "Unknown"}>
+                    {item.createdByName || "Unknown"}
+                  </span>
                   <span className={styles.result}>
-                    {loaded
-                      ? `${item.created} of ${item.total} added so far`
-                      : `${item.created} added · ${item.skipped} skipped · ${item.failed} failed` +
-                        (item.status === "undone" && item.undoneByName
-                          ? ` · undone by ${item.undoneByName}`
-                          : "")}
+                    {loaded ? (
+                      `${item.created} of ${item.total} ${item.total === 1 ? "employee" : "employees"} added so far`
+                    ) : (
+                      <>
+                        {item.created} added
+                        {item.skipped > 0 ? ` · ${item.skipped} skipped` : ""}
+                        {item.failed > 0 ? (
+                          <span className={styles.failedCount}> · {item.failed} failed</span>
+                        ) : null}
+                        {item.status === "undone" && item.undoneByName ? (
+                          <span className={styles.undoneBy}>Reversed by {item.undoneByName}</span>
+                        ) : null}
+                      </>
+                    )}
                   </span>
                   <span className={styles.pill} data-status={item.status}>
                     {STATUS_COPY[item.status]}
@@ -164,7 +172,7 @@ export function ImportHistory({ token, initial }: { token: string; initial: Hist
                         className={styles.actionLink}
                         onClick={() => download(item)}
                       >
-                        Download failed rows
+                        Download failed employees
                       </button>
                     ) : null}
                     {canUndo ? (
@@ -175,7 +183,7 @@ export function ImportHistory({ token, initial }: { token: string; initial: Hist
                         ref={undoFor === item.batchId ? undoTrigger : undefined}
                         onClick={() => setUndoFor(undoFor === item.batchId ? null : item.batchId)}
                       >
-                        Undo
+                        Undo import
                       </button>
                     ) : null}
                     {hasAction ? null : <span className={styles.muted}>—</span>}
@@ -223,17 +231,19 @@ export function ImportHistory({ token, initial }: { token: string; initial: Hist
         </button>
       ) : null}
       {filter !== "all" ? (
-        <p className={styles.note}>Filtering the imports loaded so far.</p>
+        <p className={styles.note}>Showing only the imports loaded so far.</p>
       ) : null}
     </section>
   );
 }
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString("en-IN", {
+  const date = new Date(iso);
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return date.toLocaleString("en-IN", {
     day: "2-digit",
     month: "short",
-    year: "numeric",
+    ...(sameYear ? {} : { year: "numeric" }),
     hour: "numeric",
     minute: "2-digit",
   });

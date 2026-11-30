@@ -4,17 +4,17 @@ import { GENERIC_MESSAGE, SERVER_MESSAGE, messageForError } from "./errorMessage
 
 describe("messageForError: known codes", () => {
   it.each([
-    ["UNAUTHORIZED", /session has ended/i],
+    ["UNAUTHORIZED", /session has expired/i],
     ["INVALID_OTP", /code is not right/i],
     ["OTP_EXPIRED", /has expired/i],
-    ["RATE_LIMIT_EXCEEDED", /too many attempts/i],
+    ["RATE_LIMIT_EXCEEDED", /tried too many times/i],
     ["DUPLICATE_RESOURCE", /already exists/i],
     ["ALREADY_IN_TEAM", /already part of your team/i],
     ["LEAVE_TYPE_NOT_CONFIGURABLE", /kept for history/i],
     ["LEAVE_NOT_PENDING", /no longer waiting/i],
     ["LEAVE_NOT_REVOKABLE", /not started yet/i],
     ["LEAVE_INVALID_TRANSITION", /already moved on/i],
-    ["SUBSCRIPTION_EXPIRED", /plan has ended/i],
+    ["SUBSCRIPTION_EXPIRED", /plan has expired/i],
   ])("maps %s to its own copy", (code, expected) => {
     expect(messageForError(new ApiError(400, "technical", code))).toMatch(expected);
   });
@@ -45,9 +45,12 @@ describe("messageForError: no response", () => {
   it("shows the network message for status 0, which is already plain English", () => {
     expect(
       messageForError(
-        new ApiError(0, "Could not reach the server. Check your connection and try again."),
+        new ApiError(
+          0,
+          "Could not connect to the server. Please check your internet connection and try again.",
+        ),
       ),
-    ).toMatch(/check your connection/i);
+    ).toMatch(/check your internet connection/i);
   });
 });
 
