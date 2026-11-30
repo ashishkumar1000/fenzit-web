@@ -158,6 +158,19 @@
   color: var(--color-danger);
 }
 
+/* The live region that carries errors with no field of their own. Kept in the
+   accessibility tree, out of sight. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  clip: rect(0 0 0 0);
+}
+
 .done {
   margin: 0;
   padding: var(--space-4);

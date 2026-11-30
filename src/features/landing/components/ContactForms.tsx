@@ -1,4 +1,4 @@
-import { type ReactNode, Suspense, useState } from "react";
+import { type ReactNode, Suspense, useCallback, useRef, useState } from "react";
 import { Await, useLoaderData } from "react-router";
 import { DialCodeSelect } from "../../../components/ui/DialCodeSelect";
 import {
@@ -17,6 +17,27 @@ type ErrorField = Extract<ContactRequestResult, { ok: false }>["field"];
 // A stable function, so React calls it once when the note appears and not on every render.
 const focusOnMount = (node: HTMLParagraphElement | null) => node?.focus();
 
+/**
+ * After a failed submit, put focus on the field the server marked. The field is
+ * described by the error message, so focusing it reads the reason out. The error text
+ * is remembered: a rerender while the visitor types must not pull focus back.
+ */
+function useFocusFirstError(errorText: string | undefined) {
+  const focusedFor = useRef<string | null>(null);
+  return useCallback(
+    (node: HTMLElement | null) => {
+      if (node === null) {
+        focusedFor.current = null;
+        return;
+      }
+      if (errorText === undefined || focusedFor.current === errorText) return;
+      focusedFor.current = errorText;
+      node.focus();
+    },
+    [errorText],
+  );
+}
+
 /** The thank-you line. It takes focus, so a screen reader hears it after the form goes away. */
 function SuccessNote({ message }: { message: string }) {
   return (
@@ -33,15 +54,23 @@ function SuccessNote({ message }: { message: string }) {
  */
 function ContactFields({
   errorField,
+  errorText,
+  errorId,
   submit,
 }: {
   errorField: ErrorField;
+  errorText: string | undefined;
+  /** The id of the message that says what is wrong, used to describe the marked field. */
+  errorId: string;
   /** When given, the submit button sits on the same row as the two fields on wide screens. */
   submit?: ReactNode;
 }) {
   const { countryCodes } = useLoaderData() as CountryCodesData;
   const [dialCode, setDialCode] = useState<string>(DEFAULT_DIAL_CODE);
   const contactError = errorField === "contact";
+  const phoneError = errorField === "phone" || contactError;
+  const emailError = errorField === "email" || contactError;
+  const focusError = useFocusFirstError(errorText);
 
   const renderDialField = (countries: CountryCode[]) => (
     <DialCodeSelect
@@ -63,13 +92,7 @@ function ContactFields({
           <label htmlFor="contact-phone" className={styles.label}>
             Phone number
           </label>
-          <div
-            className={
-              errorField === "phone" || contactError
-                ? `${styles.phoneBox} ${styles.invalid}`
-                : styles.phoneBox
-            }
-          >
+          <div className={phoneError ? `${styles.phoneBox} ${styles.invalid}` : styles.phoneBox}>
             <Suspense fallback={renderDialField(FALLBACK_COUNTRY_CODES)}>
               <Await resolve={countryCodes}>{renderDialField}</Await>
             </Suspense>
@@ -80,7 +103,9 @@ function ContactFields({
               className={styles.numberInput}
               inputMode="tel"
               autoComplete="tel-national"
-              aria-invalid={errorField === "phone" || contactError}
+              aria-invalid={phoneError}
+              aria-describedby={phoneError ? errorId : undefined}
+              ref={phoneError ? focusError : undefined}
             />
           </div>
         </div>
@@ -92,14 +117,12 @@ function ContactFields({
             id="contact-email"
             type="email"
             name="email"
-            className={
-              errorField === "email" || contactError
-                ? `${styles.input} ${styles.invalid}`
-                : styles.input
-            }
+            className={emailError ? `${styles.input} ${styles.invalid}` : styles.input}
             autoComplete="email"
             maxLength={EMAIL_MAX_LENGTH}
-            aria-invalid={errorField === "email" || contactError}
+            aria-invalid={emailError}
+            aria-describedby={emailError ? errorId : undefined}
+            ref={emailError && !phoneError ? focusError : undefined}
           />
         </div>
         {submit}
@@ -127,6 +150,8 @@ export function CallBackForm() {
     >
       <ContactFields
         errorField={errorField}
+        errorText={errorText}
+        errorId="call-back-error"
         submit={
           <button
             type="submit"
@@ -138,8 +163,13 @@ export function CallBackForm() {
           </button>
         }
       />
-      <p className={styles.status} role="alert">
+      <p id="call-back-error" className={styles.status}>
         {errorText}
+      </p>
+      {/* One live region for the errors that name no field (a network failure, a long note):
+          an error on a field is read when focus moves to that field instead. */}
+      <p className={styles.srOnly} role="alert">
+        {errorField === undefined ? errorText : ""}
       </p>
     </fetcher.Form>
   );
@@ -149,6 +179,7 @@ export function CallBackForm() {
 export function DemoRequestForm() {
   const { fetcher, submitting, successMessage, errorText, errorField, onEdit, onSubmit } =
     useContactSubmission();
+  const demoFocus = useFocusFirstError(errorText);
 
   if (successMessage !== undefined) {
     return <SuccessNote message={successMessage} />;
@@ -174,6 +205,9 @@ export function DemoRequestForm() {
           autoComplete="name"
           maxLength={120}
           aria-invalid={errorField === "name"}
+          aria-required="true"
+          aria-describedby={errorField === "name" ? "demo-error" : undefined}
+          ref={errorField === "name" ? demoFocus : undefined}
         />
       </div>
       <div className={styles.field}>
@@ -186,11 +220,13 @@ export function DemoRequestForm() {
           name="company"
           className={errorField === "company" ? `${styles.input} ${styles.invalid}` : styles.input}
           aria-invalid={errorField === "company"}
+          aria-describedby={errorField === "company" ? "demo-error" : undefined}
+          ref={errorField === "company" ? demoFocus : undefined}
           autoComplete="organization"
           maxLength={120}
         />
       </div>
-      <ContactFields errorField={errorField} />
+      <ContactFields errorField={errorField} errorText={errorText} errorId="demo-error" />
       <div className={styles.field}>
         <label htmlFor="demo-note" className={styles.label}>
           Anything we should know? <span className={styles.optional}>(optional)</span>
@@ -200,8 +236,13 @@ export function DemoRequestForm() {
       <button type="submit" className={styles.submit} disabled={submitting} aria-busy={submitting}>
         {submitting ? "Sending…" : "Book a demo"}
       </button>
-      <p className={styles.status} role="alert">
+      <p id="demo-error" className={styles.status}>
         {errorText}
+      </p>
+      {/* One live region for the errors that name no field; a field's own error is read
+          when focus moves to that field. */}
+      <p className={styles.srOnly} role="alert">
+        {errorField === undefined ? errorText : ""}
       </p>
     </fetcher.Form>
   );
