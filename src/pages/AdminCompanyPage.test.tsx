@@ -716,9 +716,10 @@ describe("AdminCompanyPage: subscription", () => {
     );
   });
 
-  it("marks a past validity date Expired, not Active", async () => {
-    // The chip's class flips with the copy; a stale date must never read
-    // Active (BMAD review 2026-11-28: the branch had no test).
+  it("blocks an owner whose plan date has passed instead of showing the banner", async () => {
+    // The owner of an expired company no longer reaches the overview: the
+    // console's access check hands them the blocking card (2026-12-01), so a
+    // stale date must never read as a live subscription banner.
     meHasSubscription = true;
     const original = respondDefault;
     setRespond((url) =>
@@ -738,7 +739,114 @@ describe("AdminCompanyPage: subscription", () => {
         : original(url),
     );
     renderConsole();
-    expect(await screen.findByText("Expired")).toBeInTheDocument();
+
+    expect(
+      await screen.findByRole("heading", { name: "Your plan has ended. Renew to continue." }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Subscription")).toBeNull();
+  });
+
+  it("opens the one-time welcome in the console while the server says unseen", async () => {
+    // The console composition is the only place the welcome is mounted: a
+    // loader answer with an unseen trial must actually show the dialog.
+    const original = respondDefault;
+    setRespond((url) => {
+      if (url.endsWith("/users/me/trial-welcome-seen")) return jsonResponse({ welcomeSeen: true });
+      if (url.endsWith("/users/me"))
+        return jsonResponse({
+          id: "u-owner",
+          role: "company_admin",
+          name: "Ravi Kumar",
+          platformAdmin: false,
+          email: null,
+          countryCode: "+91",
+          phoneNumber: "9900000001",
+          employeeCode: null,
+          status: "active",
+          subscription: {
+            validUntil: "2027-05-30T00:00:00Z",
+            access: "active",
+            daysLeft: 180,
+            renewalDue: false,
+            trial: { endsAt: "2027-05-30T00:00:00Z", welcomeSeen: false },
+          },
+        });
+      return original(url);
+    });
+    renderConsole();
+
+    expect(
+      await screen.findByRole("heading", { name: "Welcome to full access, on us." }),
+    ).toBeInTheDocument();
+    // Welcome first: the reminder must not stack on top of it.
+    expect(screen.queryByText("Your plan ends in 3 days.")).toBeNull();
+  });
+
+  it("holds the reminder back and keeps it owner-only", async () => {
+    const original = respondDefault;
+    setRespond((url) => {
+      if (url.endsWith("/users/me"))
+        return jsonResponse({
+          id: "u-owner",
+          role: "company_admin",
+          name: "Ravi Kumar",
+          platformAdmin: false,
+          email: null,
+          countryCode: "+91",
+          phoneNumber: "9900000001",
+          employeeCode: null,
+          status: "active",
+          subscription: {
+            validUntil: "2026-12-04T00:00:00Z",
+            access: "active",
+            daysLeft: 3,
+            renewalDue: true,
+            trial: { endsAt: "2026-12-04T00:00:00Z", welcomeSeen: true },
+          },
+        });
+      return original(url);
+    });
+    renderConsole();
+
+    expect(await screen.findByText("Your plan ends in 3 days.")).toBeInTheDocument();
+  });
+
+  it("names the Trial Plan and the trial end while the window is live", async () => {
+    // The one banner requirement the owner stated: during the trial the chip
+    // reads "Trial Plan" and the line reads "Full access trial • ends <date>",
+    // never the paid plan name and billing cadence.
+    const original = respondDefault;
+    setRespond((url) =>
+      url.endsWith("/users/me")
+        ? jsonResponse({
+            id: "u-owner",
+            role: "company_admin",
+            name: "Ravi Kumar",
+            platformAdmin: false,
+            email: null,
+            countryCode: "+91",
+            phoneNumber: "9900000001",
+            employeeCode: null,
+            status: "active",
+            subscription: {
+              validUntil: "2027-05-30T00:00:00Z",
+              access: "active",
+              daysLeft: 180,
+              renewalDue: false,
+              trial: { endsAt: "2027-05-30T00:00:00Z", welcomeSeen: true },
+            },
+          })
+        : original(url),
+    );
+    renderConsole();
+
+    const banner = await screen.findByLabelText("Subscription");
+    expect(within(banner).getByText("Trial Plan")).toBeInTheDocument();
+    expect(within(banner).getByText(/Full access trial/)).toBeInTheDocument();
+    expect(within(banner).getByText("30 May 2027")).toBeInTheDocument();
+    // The paid facts give way to the trial line.
+    expect(within(banner).queryByText(/Valid until/)).toBeNull();
+    expect(within(banner).queryByText(/Annual Billing/)).toBeNull();
   });
 
   it("says the subscription has no end date when the profile carries none", async () => {

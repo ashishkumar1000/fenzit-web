@@ -1,6 +1,11 @@
 import { redirect, type LoaderFunctionArgs } from "react-router";
 import { clearSession } from "../../services/session";
-import { isAuthError, requireConsoleRole } from "./adminLoader";
+import {
+  isAuthError,
+  requireConsoleRole,
+  toConsoleSubscription,
+  type ConsoleSubscription,
+} from "./adminLoader";
 import {
   fetchOwnerExecReport,
   type OwnerExecReportResponse,
@@ -12,13 +17,8 @@ import { settle, type Slice } from "./slice";
 
 /** The banner's plan facts (tenants columns via /users/me; the BE defaults
  *  them, the FE defaults them again so an older backend never blanks the
- *  banner). */
-export interface SubscriptionFacts {
-  validUntil: string | null;
-  planName: string;
-  billingCycle: string;
-  autoRenews: boolean;
-}
+ *  banner). The trial fields ride the same snapshot. */
+export type SubscriptionFacts = ConsoleSubscription;
 
 export type CompanyData =
   | {
@@ -90,12 +90,7 @@ export async function adminCompanyLoader({ request }: LoaderFunctionArgs): Promi
       report,
       trend,
       range,
-      subscription: {
-        validUntil: me.subscription?.validUntil ?? null,
-        planName: me.subscription?.planName ?? "Enterprise",
-        billingCycle: me.subscription?.billingCycle ?? "Annual",
-        autoRenews: me.subscription?.autoRenews ?? true,
-      },
+      subscription: toConsoleSubscription(me),
       selfName: me.name,
     };
   } catch (error) {

@@ -23,14 +23,14 @@ function PlanAction({ plan }: { plan: PlanTier }) {
   );
 }
 
-/** The three plan cards. Every plan starts with the same 90 days free. */
+/** The three plan cards. Every plan starts with the same 180 days free. */
 export function PlanCards() {
   return (
     <section className={styles.section} aria-labelledby="plans-title">
       <PricingSectionHead
         id="plans-title"
         title="Plans for every team"
-        lead="Every plan starts with 90 days free. After that, pick the plan that fits your team."
+        lead="Every plan starts with 180 days free. After that, pick the plan that fits your team."
       />
       <ul className={styles.grid}>
         {PLANS.map((plan) => (
@@ -45,7 +45,7 @@ export function PlanCards() {
             </div>
             <p className={styles.summary}>{plan.summary}</p>
             <div className={styles.price}>
-              <span className={styles.priceValue}>90 days free</span>
+              <span className={styles.priceValue}>180 days free</span>
               <span className={styles.priceNote}>Then a price for your team</span>
             </div>
             <ul className={styles.features}>

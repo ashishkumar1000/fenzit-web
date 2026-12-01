@@ -40,7 +40,7 @@ describe("PlanCards", () => {
 
     const starter = screen.getByRole("link", { name: "Start free trial" });
     expect(starter.getAttribute("href")).toBe("/book-demo");
-    const growth = screen.getByRole("link", { name: "Claim 90 days free" });
+    const growth = screen.getByRole("link", { name: "Claim 180 days free" });
     expect(growth.getAttribute("href")).toBe("/book-demo");
     const enterprise = screen.getByRole("link", { name: "Contact sales" });
     expect(enterprise.getAttribute("href")).toBe(`mailto:${CONTACT_EMAIL}`);

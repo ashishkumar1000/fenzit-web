@@ -12,10 +12,11 @@ import {
   useRouteLoaderData,
   useSearchParams,
 } from "react-router";
-// The phone menu closes when the address changes. That is UI state synced
-// to a navigation, not server data — the router loader owns the data, and
-// no fetch happens here.
-// eslint-disable-next-line no-restricted-imports -- UI-only navigation sync; no data fetched
+// The phone menu closes when the address changes, and a return to the tab
+// asks the router to revalidate. Both are UI lifecycle tied to a navigation
+// or visibility change, not server data fetched in an effect — the router
+// loader still owns every read.
+// eslint-disable-next-line no-restricted-imports -- UI navigation/visibility sync only; no data fetched here
 import { useEffect, useRef, useState } from "react";
 import {
   CircleQuestionMark,
@@ -37,6 +38,9 @@ import { SkeletonBlock, SkeletonSlot } from "../components/ui/Skeleton";
 import { ToastHost } from "../components/ui/ToastHost";
 import { sectionGroupsFor, sectionsFor } from "../features/admin/adminLoader";
 import { invalidateIdentityCache } from "../features/admin/identityCache";
+import { SubscriptionExpiredBlock } from "../features/trial/SubscriptionExpiredBlock";
+import { TrialRenewalReminder } from "../features/trial/TrialRenewalReminder";
+import { TrialWelcomeDialog } from "../features/trial/TrialWelcomeDialog";
 import {
   RegionDetailSkeleton,
   RegionRowsSkeleton,
@@ -330,6 +334,34 @@ export function AdminLayout() {
     navigation.state !== "idle" ||
     revalidator.state !== "idle" ||
     fetchers.some((fetcher) => fetcher.state !== "idle");
+
+  // The trial surfaces snapshot once per console load, from the server's
+  // answer at mount: a revalidation (the welcome's own POST) must not unmount
+  // an open card, and the reminder must not reappear on every section hop.
+  // The server flag stays the truth for the *next* load.
+  const ownerSubscription =
+    data.status === "ok" && data.role === "owner" ? data.subscription : null;
+  const trial = ownerSubscription?.trial ?? null;
+  const welcomeDue = trial != null && trial.welcomeSeen === false;
+  const [welcomeOpen, setWelcomeOpen] = useState(welcomeDue);
+  const [reminderOpen, setReminderOpen] = useState(
+    ownerSubscription?.renewalDue === true && !welcomeDue,
+  );
+
+  // A plan can lapse or be renewed while the console stays open. Coming back
+  // to the tab re-runs the loaders, so the block (or the restored shell) is
+  // current without polling or a clock read in the component.
+  const ownerOrBlocked =
+    (data.status === "ok" && data.role === "owner") || data.status === "blocked";
+  useEffect(() => {
+    if (!ownerOrBlocked) return;
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") revalidator.revalidate();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [ownerOrBlocked, revalidator]);
+
   // A different console page is loading (a route navigation — includes the
   // target page's first lazy chunk and both loader levels): the content
   // region stands in with the target page's archetype while the load
@@ -352,6 +384,22 @@ export function AdminLayout() {
     invalidateIdentityCache();
     navigate("/login", { replace: true });
   };
+
+  if (data.status === "blocked") {
+    return (
+      <SubscriptionExpiredBlock
+        endedOn={data.endedOn}
+        checking={revalidator.state !== "idle"}
+        onCheckAgain={() => {
+          // The identity cache would replay the pre-renewal answer for up to
+          // 30 seconds, so drop it before asking again.
+          invalidateIdentityCache();
+          revalidator.revalidate();
+        }}
+        onLogOut={logOut}
+      />
+    );
+  }
 
   if (data.status === "failed") {
     return (
@@ -469,6 +517,24 @@ export function AdminLayout() {
           a mutation's outcome outlives the card that started it and any
           scroll away from its status line. */}
       <ToastHost />
+      {/* The owner's one-time welcome and final-week reminder. Both are in the
+          top layer via their native <dialog>; the snapshot above decides
+          whether they are due for this load, and the server decides the next. */}
+      {ownerSubscription !== null && welcomeOpen && trial !== null ? (
+        <TrialWelcomeDialog endsAt={trial.endsAt} onDismiss={() => setWelcomeOpen(false)} />
+      ) : null}
+      {ownerSubscription !== null &&
+      reminderOpen &&
+      !welcomeOpen &&
+      ownerSubscription.renewalDue &&
+      ownerSubscription.daysLeft !== null &&
+      ownerSubscription.validUntil !== null ? (
+        <TrialRenewalReminder
+          daysLeft={ownerSubscription.daysLeft}
+          endsAt={ownerSubscription.validUntil}
+          onDismiss={() => setReminderOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }
@@ -654,6 +720,12 @@ export function AdminHome() {
         We could not load your dashboard. Please check your internet connection and try again.
       </p>
     );
+  }
+
+  if (data.status === "blocked") {
+    // The shell renders the full-page block instead of this outlet. This
+    // branch only keeps the union exhaustive.
+    return null;
   }
 
   if (data.role === "member") {

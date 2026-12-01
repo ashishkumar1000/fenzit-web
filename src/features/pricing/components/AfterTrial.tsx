@@ -16,7 +16,7 @@ export function AfterTrial() {
           After the trial
         </h2>
         <p className={styles.text}>
-          We will tell you your price before the 90 days end. Ask us any time.
+          We will tell you your price before the 180 days end. Ask us any time.
         </p>
         <p className={styles.text}>Want a quote today? Talk to our team.</p>
         <div className={styles.actions}>

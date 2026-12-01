@@ -8,7 +8,7 @@ export function PricingHero() {
       <h1 id="pricing-title" className={styles.title}>
         Pricing
       </h1>
-      <p className={styles.lead}>Every team gets 90 days free to try Fenzit.</p>
+      <p className={styles.lead}>Every team gets 180 days free to try Fenzit.</p>
       <p className={styles.sub}>Try every feature with no risk. No credit card needed to start.</p>
       <ul className={styles.perks}>
         {PERKS.map((perk) => (

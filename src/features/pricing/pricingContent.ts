@@ -16,7 +16,7 @@ export const PERKS: PerkItem[] = [
   {
     key: "unlimited",
     icon: ShieldIcon,
-    title: "90 days unlimited",
+    title: "180 days unlimited",
     detail: "Full access for the whole trial",
   },
   { key: "cancel", icon: CancelIcon, title: "Cancel anytime", detail: "No lock-in fees" },
@@ -42,14 +42,14 @@ export type TrialStep = {
 export const TRIAL_STEPS: TrialStep[] = [
   {
     key: "free",
-    badge: "Day 1 to 90",
+    badge: "Day 1 to 180",
     title: "100% free full access",
     body: "Use Fenzit with your whole team: field staff, supervisors and office staff. No charges.",
     footer: "Cost: $0.00 / month",
   },
   {
     key: "checkpoint",
-    badge: "Day 75 check-in",
+    badge: "Day 165 check-in",
     title: "A fair price for your team",
     body: "We look at how many people use Fenzit. Then we send you a fair price before the trial ends.",
     footer: "No surprise charges ever",
@@ -100,7 +100,7 @@ export const PLANS: PlanTier[] = [
       "Save customers with their address on a map",
       "Live alerts with a link to the job",
     ],
-    cta: "Claim 90 days free",
+    cta: "Claim 180 days free",
     highlighted: true,
   },
   {
@@ -129,7 +129,7 @@ export type FaqEntry = {
 export const PRICING_FAQ: FaqEntry[] = [
   {
     key: "trial",
-    question: "What happens during the 90-day free trial?",
+    question: "What happens during the 180-day free trial?",
     answer:
       "Your whole team gets full access to all Fenzit features. This includes check-ins at the office, jobs with photos and signatures, leave requests, and reports. There are no limits on people or jobs.",
   },
@@ -137,7 +137,7 @@ export const PRICING_FAQ: FaqEntry[] = [
     key: "price",
     question: "How will we know our price before the trial ends?",
     answer:
-      "We will contact you around day 75 with a clear price. It is based on how your team uses Fenzit. You can also call or email us at any time during the trial.",
+      "We will contact you around day 165 with a clear price. It is based on how your team uses Fenzit. You can also call or email us at any time during the trial.",
   },
   {
     key: "card",

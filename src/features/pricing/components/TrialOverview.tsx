@@ -22,7 +22,7 @@ const SIMULATOR_ROWS = [
   },
 ];
 
-/** The 90-day trial card, with a mock live simulator beside it. */
+/** The 180-day trial card, with a mock live simulator beside it. */
 export function TrialOverview() {
   return (
     <section className={styles.section} aria-labelledby="trial-title">
@@ -33,10 +33,10 @@ export function TrialOverview() {
             <span className={styles.badgeTier}>Plan: all features</span>
           </p>
           <h2 id="trial-title" className={styles.title}>
-            90 days free for every team
+            180 days free for every team
           </h2>
           <p className={styles.text}>
-            Your team can use everything on our features page for the first 90 days.
+            Your team can use everything on our features page for the first 180 days.
           </p>
           <ul className={styles.features}>
             {TRIAL_FEATURES.map((feature) => (
@@ -59,7 +59,7 @@ export function TrialOverview() {
         <aside className={styles.simulator} aria-label="Sample simulator">
           <div className={styles.simHead}>
             <span className={styles.dots} aria-hidden="true" />
-            <span className={styles.simLabel}>Sample view · 90 days</span>
+            <span className={styles.simLabel}>Sample view · 180 days</span>
           </div>
           <ul className={styles.rows}>
             {SIMULATOR_ROWS.map((row) => (
@@ -74,7 +74,7 @@ export function TrialOverview() {
             ))}
           </ul>
           <p className={styles.note}>
-            No contract to sign. We show prices only after the trial. You can cancel before day 90.
+            No contract to sign. We show prices only after the trial. You can cancel before day 180.
           </p>
         </aside>
       </div>

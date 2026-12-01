@@ -172,9 +172,9 @@ export const WATER_PURIFIER_PAGE: PageMeta = {
 
 export const PRICING_PAGE: PageMeta = {
   path: "/pricing",
-  title: "Fenzit pricing — 90 days free for every team",
+  title: "Fenzit pricing — 180 days free for every team",
   description:
-    "Every team gets 90 days free to try Fenzit. Call or email us for the price for your team before the trial ends.",
+    "Every team gets 180 days free to try Fenzit. Call or email us for the price for your team before the trial ends.",
 };
 
 export const BOOK_DEMO_PAGE: PageMeta = {
@@ -209,7 +209,7 @@ export const TERMS_PAGE: PageMeta = {
   path: "/terms",
   title: "Fenzit terms of service",
   description:
-    "The rules for using Fenzit: sign-in, your responsibilities, the 3-month free trial and how to stop using the app.",
+    "The rules for using Fenzit: sign-in, your responsibilities, the 180-day free trial and how to stop using the app.",
 };
 
 export const SECURITY_TRUST_PAGE: PageMeta = {

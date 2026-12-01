@@ -7,6 +7,26 @@ import type { LookupResponse } from "./dossier-types";
  * headers and the error_code envelope are uniform.
  */
 
+/** One company subscription as `/users/me` sends it. Optional fields keep an
+ *  older backend from breaking the console during a rollout. */
+export type SubscriptionSnapshot = {
+  validUntil: string | null;
+  planName?: string;
+  billingCycle?: string;
+  autoRenews?: boolean;
+  /** Server-resolved from `validUntil` and the server clock. */
+  access?: "active" | "expired";
+  /** Whole days until the plan ends; null with no date/expired. */
+  daysLeft?: number | null;
+  /** Access is active and 7 days or fewer are left. */
+  renewalDue?: boolean;
+  /** Owner-only while the trial window is live. */
+  trial?: {
+    endsAt: string;
+    welcomeSeen: boolean;
+  } | null;
+};
+
 export type CurrentUser = {
   id: string;
   name: string | null;
@@ -20,12 +40,7 @@ export type CurrentUser = {
   /** The company's subscription end; null when there is no company or no date.
    *  The 2026-11-27 exec dashboard also reads the plan facts (tenants columns
    *  via /users/me) — optional so an older backend never breaks this shape. */
-  subscription?: {
-    validUntil: string | null;
-    planName?: string;
-    billingCycle?: string;
-    autoRenews?: boolean;
-  } | null;
+  subscription?: SubscriptionSnapshot | null;
   /** The caller's own company, from their membership — never a header the
    *  browser chose. `/users/me` sends it for a company admin and an employee;
    *  optional so an older backend never breaks this shape, and null/absent

@@ -9,7 +9,7 @@ import styles from "./GetApp.module.css";
 const PERKS: string[] = [
   "Built for owners and employees.",
   "Phone-number sign-in — no usernames.",
-  "Every team gets 90 days free.",
+  "Every team gets 180 days free.",
 ];
 
 /** The home-page download panel, where the early-access form used to be. */
@@ -22,7 +22,7 @@ export function GetApp() {
             <SectionHeading
               id="get-app-title"
               title="Get the Fenzit app"
-              lead="Live on Google Play and the App Store. Every team gets 90 days free."
+              lead="Live on Google Play and the App Store. Every team gets 180 days free."
             />
             <div className={styles.actions}>
               <StoreBadge />

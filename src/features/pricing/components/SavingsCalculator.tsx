@@ -64,7 +64,7 @@ export function SavingsCalculator() {
           <div className={styles.stat}>
             <dt className={styles.statLabel}>Plan for your team</dt>
             <dd className={styles.statValue}>{tierForMembers(members)}</dd>
-            <dd className={styles.statNote}>We send a quote before day 90</dd>
+            <dd className={styles.statNote}>We send a quote before day 180</dd>
           </div>
         </dl>
       </div>

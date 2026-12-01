@@ -35,15 +35,21 @@ describe("pricing copy", () => {
     }
   });
 
-  it("uses 90 days, not 3 months, for the trial", () => {
+  it("uses 180 days, not 3 months, for the trial", () => {
     for (const text of allVisibleText()) {
       expect(text).not.toMatch(/3 months/i);
     }
+    // Negative assertions alone would pass on an empty page: pin the claim
+    // where the trial length is actually stated.
+    expect(PERKS.find((perk) => perk.key === "unlimited")?.title).toMatch(/180 days/);
+    expect(TRIAL_STEPS.find((step) => step.key === "free")?.badge).toBe("Day 1 to 180");
+    expect(PRICING_FAQ.find((entry) => entry.key === "trial")?.question).toMatch(/180-day/);
+    expect(PRICING_FAQ.find((entry) => entry.key === "price")?.answer).toMatch(/day 165/);
   });
 
-  it("says 90 days in the page title and description, not 3 months", () => {
-    expect(PRICING_PAGE.title).toMatch(/90 days/);
-    expect(PRICING_PAGE.description).toMatch(/90 days/);
+  it("says 180 days in the page title and description, not 3 months", () => {
+    expect(PRICING_PAGE.title).toMatch(/180 days/);
+    expect(PRICING_PAGE.description).toMatch(/180 days/);
     expect(PRICING_PAGE.title).not.toMatch(/3 months/i);
     expect(PRICING_PAGE.description).not.toMatch(/3 months/i);
   });

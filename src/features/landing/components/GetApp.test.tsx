@@ -39,7 +39,7 @@ describe("GetApp", () => {
 
     for (const perk of screen.getAllByRole("listitem")) {
       expect(
-        /90 days free|owners and employees|phone-number sign-in/i.test(perk.textContent!),
+        /180 days free|owners and employees|phone-number sign-in/i.test(perk.textContent!),
       ).toBe(true);
     }
   });

@@ -168,7 +168,7 @@ export function AttendancePage() {
               See it working for your team
             </h2>
             <p className={styles.ctaText}>
-              Download the Fenzit app for Android or iPhone, add your team, and start with 90 days
+              Download the Fenzit app for Android or iPhone, add your team, and start with 180 days
               free.
             </p>
             <StoreBadge />

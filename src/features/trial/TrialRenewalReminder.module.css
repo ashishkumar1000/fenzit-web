@@ -1,0 +1,291 @@
+.dialog {
+  margin: auto;
+  width: min(56.25rem, calc(100% - var(--space-6)));
+  max-height: calc(100dvh - var(--space-6));
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-2xl);
+  background: var(--color-surface-card);
+  color: var(--color-text-body);
+  box-shadow: var(--shadow-lg);
+  overflow-y: auto;
+}
+
+.dialog::backdrop {
+  background: var(--color-scrim);
+  backdrop-filter: blur(3px);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-2);
+}
+
+/* ── Amber urgency panel ────────────────────────────────── */
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border: 1px solid var(--color-status-scheduled-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-status-scheduled-bg);
+  text-align: center;
+}
+
+.pill {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-surface-card) 80%, transparent);
+  color: var(--color-status-scheduled-fg);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pillDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--color-warning);
+}
+
+.ringWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 10.625rem;
+  height: 10.625rem;
+  margin: var(--space-2) 0;
+}
+
+.ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ringTrack {
+  fill: none;
+  stroke: var(--color-status-scheduled-border);
+  stroke-width: 8;
+}
+
+.ringArc {
+  fill: none;
+  stroke: var(--color-warning);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.ringBadge {
+  position: absolute;
+  top: calc(var(--space-1) * -1);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  background: var(--color-warning);
+  color: var(--color-on-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.ringBadgeIcon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.ringText {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.ringNumber {
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-extra);
+  line-height: 1;
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-strong);
+}
+
+.ringLabel {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-status-scheduled-fg);
+}
+
+.headline {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-strong);
+}
+
+.subline {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* ── Action panel ───────────────────────────────────────── */
+
+.body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  text-align: left;
+}
+
+.copy {
+  margin: 0;
+  font-size: var(--font-size-base);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-muted);
+}
+
+.infoCard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.infoColumn {
+  flex: 1;
+  min-width: 8rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.infoColumn + .infoColumn {
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--color-border-subtle);
+}
+
+.infoLabel {
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.infoValue {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-strong);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.cta {
+  width: 100%;
+  min-height: var(--touch-large);
+  gap: var(--space-2);
+  font-weight: var(--font-weight-bold);
+}
+
+.ctaArrow {
+  width: 1rem;
+  height: 1rem;
+}
+
+.later {
+  min-height: var(--touch-min);
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.later:hover {
+  color: var(--color-text-strong);
+}
+
+.support {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+}
+
+.supportIcon {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--color-text-disabled);
+}
+
+.supportLink {
+  color: var(--color-text-strong);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+
+.supportLink:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 760px) {
+  .card {
+    flex-direction: row;
+    align-items: stretch;
+    gap: var(--space-6);
+  }
+
+  .hero {
+    flex: 0 0 23.75rem;
+    justify-content: space-between;
+  }
+
+  .body {
+    flex: 1;
+  }
+}
+
+@media (min-width: 760px) and (max-width: 960px) {
+  .hero {
+    flex-basis: 20rem;
+    padding: var(--space-5);
+  }
+}

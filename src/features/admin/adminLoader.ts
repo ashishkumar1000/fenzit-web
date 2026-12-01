@@ -7,14 +7,73 @@ import type { CurrentUser } from "./adminApi";
 
 export type ConsoleRole = "staff" | "owner" | "member";
 
+/** The company subscription as the console consumes it, normalised from
+ *  `/users/me` at the loader boundary. Optional wire fields become explicit
+ *  values here, so no component has to guess — and an older backend that sends
+ *  no `access`/`trial` degrades to "active, not a trial" instead of a fake
+ *  state with no date. */
+export interface ConsoleSubscription {
+  validUntil: string | null;
+  planName: string;
+  billingCycle: string;
+  autoRenews: boolean;
+  /** Server-resolved access; derived from the date only when the backend does
+   *  not send it. */
+  access: "active" | "expired";
+  /** Whole days left; null with no date or once expired. */
+  daysLeft: number | null;
+  /** Access is active and 7 days or fewer are left. */
+  renewalDue: boolean;
+  /** Owner-only while the trial window is live. */
+  trial: { endsAt: string; welcomeSeen: boolean } | null;
+}
+
+/** A last-resort expiry read for an older backend: the server is the truth,
+ *  this only keeps the block working during a rollout. */
+function legacyExpired(validUntil: string | null): boolean {
+  if (validUntil === null) return false;
+  const until = Date.parse(validUntil);
+  // `<=` matches the server rule (`now >= validUntil`): the instant of expiry
+  // is already expired.
+  return Number.isFinite(until) && until <= Date.now();
+}
+
+export function toConsoleSubscription(me: CurrentUser): ConsoleSubscription {
+  const snapshot = me.subscription ?? null;
+  const validUntil = snapshot?.validUntil ?? null;
+  return {
+    validUntil,
+    planName: snapshot?.planName ?? "Enterprise",
+    billingCycle: snapshot?.billingCycle ?? "Annual",
+    autoRenews: snapshot?.autoRenews ?? true,
+    access: snapshot?.access ?? (legacyExpired(validUntil) ? "expired" : "active"),
+    daysLeft: snapshot?.daysLeft ?? null,
+    renewalDue: snapshot?.renewalDue ?? false,
+    trial: snapshot?.trial ?? null,
+  };
+}
+
 export type AdminLayoutData =
   | {
       status: "ok";
       name: string | null;
       role: ConsoleRole;
+      /** The signed-in user, so a new sign-in remounts the trial surfaces. */
+      userId: string;
+      /** The whole subscription snapshot, resolved on the server. */
+      subscription: ConsoleSubscription;
       /** The Leave sidebar badge's count — null when unknown (non-owner, a
        *  failed summary read) so the badge simply doesn't render. */
       pendingLeaves: number | null;
+    }
+  | {
+      /** Owner only: the company's access has ended. The shell renders the
+       *  full-page block instead of the console; members and staff never land
+       *  here. */
+      status: "blocked";
+      name: string | null;
+      /** The plan end the block names, or null when none is stored. */
+      endedOn: string | null;
     }
   | { status: "failed" };
 
@@ -154,6 +213,12 @@ export async function adminLoader({ request }: LoaderFunctionArgs): Promise<Admi
   try {
     const { me, token } = await loadMe(request);
     const role = consoleRole(me);
+    const subscription = toConsoleSubscription(me);
+    // The owner is the only role whose access ends the console: an employee's
+    // app and console keep working, and Fenzit staff are never blocked.
+    if (role === "owner" && subscription.access === "expired") {
+      return { status: "blocked", name: me.name, endedOn: subscription.validUntil };
+    }
     // Owners only — no Leave section, no summary read. The count refreshes
     // whenever this layout loader re-runs: a submission anywhere in the
     // console (a decision's fetcher post) is a revalidation, and the
@@ -161,7 +226,14 @@ export async function adminLoader({ request }: LoaderFunctionArgs): Promise<Admi
     // updates the badge in the same sweep.
     const pendingLeaves =
       role === "owner" ? await pendingLeavesOrNull(token, request.signal) : null;
-    return { status: "ok", name: me.name, role, pendingLeaves };
+    return {
+      status: "ok",
+      name: me.name,
+      role,
+      userId: me.id,
+      subscription,
+      pendingLeaves,
+    };
   } catch (error) {
     // A redirect thrown deeper down (no session) is navigation, not a failure.
     if (error instanceof Response) throw error;

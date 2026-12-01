@@ -153,8 +153,11 @@ export function AdminCompanyPage() {
 /** The mock's full-width subscription banner: plan chip, active pulse, the
  *  validity line and the billing note, with Manage Plan on the right. */
 function SubscriptionBanner({ subscription }: { subscription: SubscriptionFacts }) {
-  const { validUntil, planName, billingCycle, autoRenews } = subscription;
-  const expired = isSubscriptionExpired(validUntil);
+  const { validUntil, planName, billingCycle, autoRenews, trial, access } = subscription;
+  // Server-resolved access wins: a stored date that has passed while the
+  // server still grants access (grace period) must not flip the chip to
+  // "Expired" under a console that is clearly working.
+  const expired = access === "expired";
   return (
     <section className={styles.banner} aria-label="Subscription">
       <div className={styles.bannerLeft}>
@@ -170,30 +173,39 @@ function SubscriptionBanner({ subscription }: { subscription: SubscriptionFacts 
           </span>
         </span>
         <span className={styles.bannerDivider} aria-hidden="true" />
-        <span className={styles.planChip}>{planName} Plan</span>
-        <span className={styles.bannerMeta}>
-          {validUntil === null ? (
-            "No end date is set for this company."
-          ) : (
-            <>
-              Valid until <strong>{fmtIstDay(validUntil)}</strong>{" "}
-              <span className={styles.bannerMetaSoft}>(India time)</span>
-            </>
-          )}
-        </span>
-        {validUntil !== null ? (
+        <span className={styles.planChip}>{trial != null ? "Trial" : planName} Plan</span>
+        {trial != null ? (
+          <span className={styles.bannerMeta}>
+            Full access trial <span className={styles.bannerMetaSoft}>•</span> ends{" "}
+            <strong>{fmtIstDay(trial.endsAt)}</strong>
+          </span>
+        ) : (
           <>
-            <span className={styles.bannerDivider} aria-hidden="true" />
             <span className={styles.bannerMeta}>
-              {billingCycle} Billing
-              {autoRenews ? (
+              {validUntil === null ? (
+                "No end date is set for this company."
+              ) : (
                 <>
-                  <span className={styles.bannerMetaSoft}> • </span>Auto-renews
+                  Valid until <strong>{fmtIstDay(validUntil)}</strong>{" "}
+                  <span className={styles.bannerMetaSoft}>(India time)</span>
                 </>
-              ) : null}
+              )}
             </span>
+            {validUntil !== null ? (
+              <>
+                <span className={styles.bannerDivider} aria-hidden="true" />
+                <span className={styles.bannerMeta}>
+                  {billingCycle} Billing
+                  {autoRenews ? (
+                    <>
+                      <span className={styles.bannerMetaSoft}> • </span>Auto-renews
+                    </>
+                  ) : null}
+                </span>
+              </>
+            ) : null}
           </>
-        ) : null}
+        )}
       </div>
       <div className={styles.bannerRight}>
         <Link to="/pricing" className={styles.managePlan}>
@@ -825,13 +837,6 @@ function WorkforceCard({
       </div>
     </article>
   );
-}
-
-/** Render-time clock read, isolated at module scope (the same shape the
- *  console's istToday() uses): a banner's expiry is judged on the render
- *  instant — a re-render refreshes it, which is exactly what we want. */
-function isSubscriptionExpired(validUntil: string | null): boolean {
-  return validUntil !== null && new Date(validUntil).getTime() < Date.now();
 }
 
 function workforceRate(bucket: OwnerWorkforceBucket | undefined): string {

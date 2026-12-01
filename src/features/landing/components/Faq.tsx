@@ -48,7 +48,7 @@ const ITEMS: FaqItem[] = [
         <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer">
           the App Store
         </a>{" "}
-        (iPhone), add your team, and every team gets 90 days free.
+        (iPhone), add your team, and every team gets 180 days free.
       </>
     ),
   },
