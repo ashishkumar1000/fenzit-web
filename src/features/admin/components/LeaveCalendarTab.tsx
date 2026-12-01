@@ -41,7 +41,7 @@ function pulseOf(rows: LeaveRow[], month: string): { people: number; days: numbe
   return { people: people.size, days };
 }
 
-/** The calendar tab — the design's "Upcoming Leaves" screen. One controls
+/** The calendar tab — the design's "Upcoming leave" screen. One controls
  *  card (month nav pill, Timeline | Monthly Grid toggle, type filter pills,
  *  search) over the active view, with the Monthly Pulse, Upcoming Holidays
  *  and Leave Breakdown cards riding the rail. The month is URL state; the

@@ -11,6 +11,9 @@ export const EMPLOYEE_PROFILE_TABS = [
   { value: "attendance", label: "Attendance" },
   { value: "leave", label: "Leave" },
   { value: "payroll", label: "Salary" },
+  // The second door to the employee-app switches (SPEC-employee-app-visibility):
+  // the same truth as Settings → Employee app, scoped to this person.
+  { value: "app-access", label: "App access" },
 ] as const;
 
 /** The master-record fields in their fixed display order. `statutory` marks

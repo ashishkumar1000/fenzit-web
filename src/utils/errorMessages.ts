@@ -7,6 +7,7 @@ const MESSAGES_BY_CODE = new Map<string, string>([
   ["FORBIDDEN", "You are not allowed to do this."],
   ["VALIDATION_ERROR", "Please correct the highlighted details and try again."],
   ["RESOURCE_NOT_FOUND", "We could not find this information. It may have been removed."],
+  ["NOT_AN_EMPLOYEE", "This person is not an employee of your company."],
   // Neutral on purpose: a duplicate on one screen must not say that another
   // company holds the number. Screen-specific wording belongs at the call site.
   ["DUPLICATE_RESOURCE", "This information already exists."],
@@ -21,7 +22,7 @@ const MESSAGES_BY_CODE = new Map<string, string>([
   // Screen-neutral: this one map serves every owner write, not just the import.
   [
     "SUBSCRIPTION_EXPIRED",
-    "Your company's plan has expired. Please contact Fenzit support to renew it before making changes.",
+    "Your company's plan has ended. Please contact Fenzit support to renew it before making changes.",
   ],
   ["INVALID_OTP", "That code is not right. Check it and try again."],
   ["OTP_EXPIRED", "That code has expired. Ask for a new one."],
@@ -56,6 +57,13 @@ const MESSAGES_BY_CODE = new Map<string, string>([
   [
     "HIERARCHY_DEPTH",
     "That would make the team more than 20 levels deep. Pick a manager higher up.",
+  ],
+  // Employee app visibility (SPEC-employee-app-visibility). The owner turned
+  // the component off, so the server refuses the write rather than the client
+  // hiding a control that used to work.
+  [
+    "APP_MODULE_DISABLED",
+    "This feature is turned off for your company. Ask the company owner to turn it on.",
   ],
   // Employee bulk import (plan 8). The 409 does not name the running batch, so the copy points to waiting.
   [

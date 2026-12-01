@@ -12,18 +12,20 @@ import { CrownIcon } from "../components/ui/consoleIcons";
 import styles from "./AdminLeavePage.module.css";
 
 const LEAVE_TABS = [
-  // "Config" — the mobile redesign renamed the tab (the fixed catalog's
-  // values are configuration, not a list of types); parity with the app.
-  { value: "types", label: "Config" },
+  // Decisions first (owner call, 2026-12-01): the queue is the daily job;
+  // "Upcoming leave" is the look-ahead and "Settings" the rare change.
   { value: "requests", label: "Requests" },
-  { value: "calendar", label: "Upcoming Leaves" },
+  { value: "calendar", label: "Upcoming leave" },
+  // "Settings" — the mobile redesign renamed the tab (the fixed catalog's
+  // values are configuration, not a list of types); parity with the app.
+  { value: "types", label: "Settings" },
 ];
 
-/** The Leave section, one tab per panel: the fixed leave-type catalog's
- *  values — rate, carry-forward, paid, enabled — the whole company's
- *  requests with the owner's decisions, and the month calendar of approved
- *  time off. Only the active tab's data is fetched — a tab change is
- *  navigation (`?tab=`), a filter or pager change is an address. */
+/** The Leave section, one tab per panel: the whole company's requests with
+ *  the owner's decisions, the month calendar of approved time off, and the
+ *  fixed leave-type catalog's values — rate, carry-forward, paid, enabled.
+ *  Only the active tab's data is fetched — a tab change is navigation
+ *  (`?tab=`), a filter or pager change is an address. */
 export function AdminLeavePage() {
   const data = useLoaderData<typeof adminLeaveLoader>();
   const revalidator = useRevalidator();

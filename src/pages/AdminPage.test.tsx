@@ -159,6 +159,7 @@ describe("sectionsFor", () => {
       "/admin/company/holidays",
       "/admin/company/leave",
       "/admin/company/attendance",
+      "/admin/settings",
       "/admin/help",
     ]);
   });
@@ -196,7 +197,7 @@ describe("sectionGroupsFor", () => {
       {
         caption: "Preferences",
         links: [
-          { to: "/admin/settings", label: "Settings", disabled: true },
+          { to: "/admin/settings", label: "Settings" },
           { to: "/admin/help", label: "Help & Support" },
         ],
       },
@@ -464,12 +465,11 @@ describe("Console: the sidebar's captions and the Leave badge", () => {
 
     // The labels leave the picture, not the accessibility tree.
     expect(screen.getByRole("link", { name: "Employees" })).toBeInTheDocument();
-    // Settings is drawn but cannot open — the screen does not exist yet.
-    // The visible "Coming soon" note is gone (owner, 2026-11-28); the
-    // disabled link still answers why through its title tooltip.
+    // Settings now opens (the employee-app tab is its first screen), so the
+    // rail's row is a plain link with a real address.
     const settings = screen.getByRole("link", { name: /Settings/ });
-    expect(settings).toHaveAttribute("aria-disabled", "true");
-    expect(settings.getAttribute("aria-describedby")).toBeNull();
+    expect(settings).toHaveAttribute("href", "/admin/settings");
+    expect(settings).not.toHaveAttribute("aria-disabled");
     expect(document.getElementById("console-settings-note")).toBeNull();
   });
 

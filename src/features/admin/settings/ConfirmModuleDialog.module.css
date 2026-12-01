@@ -1,0 +1,134 @@
+/* The enable/disable confirmation: a 480px modal, centred in the page on
+   every size. The <dialog> element carries no padding — every click that
+   lands on it is a genuine backdrop press. */
+
+.dialog {
+  width: min(480px, calc(100vw - var(--space-8)));
+  max-width: none;
+  /* The top layer does not centre on its own once a width is set. */
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text-body);
+  /* Scroll gestures inside the dialog must not chain to the page behind it. */
+  overscroll-behavior: contain;
+}
+
+.dialog[open] {
+  display: block;
+}
+
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--color-text-strong) 45%, transparent);
+  /* ::backdrop is not a scroll container by default, so overscroll-behavior
+     would be ignored without this. */
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-6);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+/* A modal is its own scope, so its heading is the level 1 of that scope. It
+   sits beside the icon on one line and wraps under itself, never behind it. */
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  color: var(--color-text-strong);
+}
+
+.body {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-body);
+}
+
+.note {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.cancel,
+.confirm {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.cancel {
+  border: 1px solid var(--color-border-default);
+  background: var(--color-surface-card);
+  color: var(--color-text-body);
+}
+
+.cancel:hover {
+  background: var(--color-surface-sunken);
+}
+
+.confirm {
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-text-on-color);
+}
+
+.confirm:hover {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+.confirm[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.cancel:focus-visible,
+.confirm:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}

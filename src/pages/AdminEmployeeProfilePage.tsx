@@ -30,6 +30,7 @@ import { ProfileJobsPanel } from "../features/admin/components/employee/ProfileJ
 import { ProfileAttendancePanel } from "../features/admin/components/employee/ProfileAttendancePanel";
 import { ProfileLeavePanel } from "../features/admin/components/employee/ProfileLeavePanel";
 import { ProfilePayrollPanel } from "../features/admin/components/employee/ProfilePayrollPanel";
+import { ProfileAppAccessPanel } from "../features/admin/components/employee/ProfileAppAccessPanel";
 import {
   RegionFormSkeleton,
   RegionTableSkeleton,
@@ -318,6 +319,9 @@ export function AdminEmployeeProfilePage() {
             payslips={data.payslips}
           />
         ) : null}
+        {data.tab === "app-access" ? (
+          <ProfileAppAccessPanel access={data.access} memberName={member.name ?? "this person"} />
+        ) : null}
       </SkeletonSlot>
       <dialog
         ref={dialogRef}
@@ -354,6 +358,7 @@ export function AdminEmployeeProfilePage() {
  *  footprint each panel fills. */
 function ProfileSkeleton({ tab }: { tab: string }) {
   if (tab === "master") return <RegionFormSkeleton fields={6} />;
+  if (tab === "app-access") return <RegionFormSkeleton fields={7} />;
   if (tab === "attendance") return <RegionTableSkeleton rows={5} columns={[1.4, 2.2, 1.4, 1]} />;
   return <RegionTableSkeleton rows={7} columns={[2, 1.2, 1.2, 1]} />;
 }

@@ -7,7 +7,14 @@ import styles from "./LoadFailed.module.css";
  * route to fetch it again. Every console screen uses this, so a transient
  * failure is never a dead end that sends the owner back to the menu.
  */
-export function LoadFailed({ children }: { children: ReactNode }) {
+export function LoadFailed({
+  children,
+  retryLabel = "Try Again",
+}: {
+  children: ReactNode;
+  /** The retry's wording, where a surface's own copy pins it. */
+  retryLabel?: string;
+}) {
   const revalidator = useRevalidator();
   const busy = revalidator.state !== "idle";
   return (
@@ -19,7 +26,7 @@ export function LoadFailed({ children }: { children: ReactNode }) {
         onClick={() => revalidator.revalidate()}
         disabled={busy}
       >
-        {busy ? "Trying…" : "Try Again"}
+        {busy ? "Trying…" : retryLabel}
       </button>
     </p>
   );

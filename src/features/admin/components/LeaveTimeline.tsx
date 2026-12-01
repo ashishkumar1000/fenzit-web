@@ -51,7 +51,7 @@ function backOrStarts(row: LeaveRow, today: string): string {
   return `Back on ${monthDay(nextWorkingDay(row.endDate))}`;
 }
 
-/** The timeline view of the "Upcoming Leaves" tab: the approved requests
+/** The timeline view of the "Upcoming leave" tab: the approved requests
  *  of the upcoming window, bucketed This Week / Next Week / Later — each
  *  a person card with their type pill, EMP • office line, the span with
  *  its working-day count, the note, and the return line. Read-only:

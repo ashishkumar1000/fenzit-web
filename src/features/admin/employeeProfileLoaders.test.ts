@@ -130,3 +130,58 @@ describe("employeeProfileAction: the manager intent", () => {
     expect(result).toEqual({ kind: "activate", state: "done", status: "active" });
   });
 });
+
+describe("employeeProfileAction: the app-module intent", () => {
+  it("saves one person's value through the same mapping as Settings", async () => {
+    setRespond((url) => {
+      if (url.endsWith("/users/me")) return owner();
+      if (url.endsWith("/members/u-a/app-modules")) return jsonResponse({ moduleKey: "payslips" });
+      return jsonResponse({});
+    });
+
+    const result = await employeeProfileAction(
+      post({ intent: "app-module", moduleKey: "payslips", value: "off" }),
+    );
+
+    expect(result).toEqual({
+      kind: "member-save",
+      state: "done",
+      userId: "u-a",
+      moduleKey: "payslips",
+    });
+    const put = sentRequests().find((r) => r.method === "PUT");
+    expect(put?.url).toContain("/members/u-a/app-modules");
+    expect(put?.body).toEqual({ moduleKey: "payslips", enabled: false });
+  });
+
+  it("'company' clears the person's own setting", async () => {
+    setRespond((url) => {
+      if (url.endsWith("/users/me")) return owner();
+      return jsonResponse({});
+    });
+
+    await employeeProfileAction(
+      post({ intent: "app-module", moduleKey: "your_team", value: "company" }),
+    );
+
+    const put = sentRequests().find((r) => r.method === "PUT");
+    expect(put?.body).toEqual({ moduleKey: "your_team", enabled: null });
+  });
+
+  it("an unknown component is a 400 rather than a made-up row", async () => {
+    setRespond((url) => (url.endsWith("/users/me") ? owner() : jsonResponse({})));
+
+    let thrown: unknown = null;
+    try {
+      await employeeProfileAction(
+        post({ intent: "app-module", moduleKey: "salary_slips", value: "on" }),
+      );
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(Response);
+    expect((thrown as Response).status).toBe(400);
+    expect(sentRequests().some((r) => r.method === "PUT")).toBe(false);
+  });
+});

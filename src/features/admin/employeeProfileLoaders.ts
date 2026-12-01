@@ -3,9 +3,13 @@ import { ApiError } from "../../services/api";
 import { clearSession } from "../../services/session";
 import { messageForError } from "../../utils/errorMessages";
 import { isAuthError, requireConsoleRole } from "./adminLoader";
+import { withActionError } from "./adminBrowseLoaders";
 import { fetchJobsPage, fetchMembers, setManager, type JobsPageResult } from "./companyApi";
 import type { LeaveRow, MemberRow, Page } from "./companyApi";
 import { settle, type Slice } from "./slice";
+import { fetchAppModuleMember, isAppModuleKey } from "./settings/settingsApi";
+import type { AppModuleMemberDetail } from "./settings/settingsApi";
+import { saveMemberFromForm, type MemberSaveResult } from "./settings/settingsLoaders";
 import { fetchEmployment, fetchStructures } from "./payrollApi";
 import type { EmploymentView } from "./payrollViews";
 import type { SalaryStructureView } from "./payrollViews";
@@ -36,9 +40,17 @@ import { istToday } from "./format";
  * failed one. The deactivate/reinstate action posts to this same route.
  */
 
-export type EmployeeProfileTab = "master" | "jobs" | "attendance" | "leave" | "payroll";
+export type EmployeeProfileTab =
+  "master" | "jobs" | "attendance" | "leave" | "payroll" | "app-access";
 
-const TABS = new Set<EmployeeProfileTab>(["master", "jobs", "attendance", "leave", "payroll"]);
+const TABS = new Set<EmployeeProfileTab>([
+  "master",
+  "jobs",
+  "attendance",
+  "leave",
+  "payroll",
+  "app-access",
+]);
 
 /** The address's tab — Master Record when the address is bare (the first tab
  *  links to the bare path, the Tabs component's convention). */
@@ -105,6 +117,10 @@ export type EmployeeProfileData =
       tab: "payroll";
       structures: Slice<SalaryStructureView[]>;
       payslips: Slice<PayslipRow[]>;
+    })
+  | (EmployeeProfileOk & {
+      tab: "app-access";
+      access: Slice<AppModuleMemberDetail>;
     });
 
 export async function employeeProfileLoader({
@@ -194,6 +210,16 @@ export async function employeeProfileLoader({
           punches,
         };
       }
+      case "app-access": {
+        return {
+          state: "ok",
+          selfUserId: me.id,
+          tab,
+          member,
+          directory: roster,
+          access: await settle(() => fetchAppModuleMember(token, userId, request.signal)),
+        };
+      }
       case "leave": {
         const [balances, requests] = await Promise.all([
           settle(() => fetchLeaveBalances(token, userId, request.signal)),
@@ -275,7 +301,8 @@ export type EmployeeManagerResult =
   | { kind: "manager"; state: "done"; userId: string; managerId: string | null }
   | { kind: "manager"; state: "error"; message: string };
 
-export type EmployeeProfileActionResult = EmployeeActivateResult | EmployeeManagerResult;
+export type EmployeeProfileActionResult =
+  EmployeeActivateResult | EmployeeManagerResult | MemberSaveResult;
 
 export async function employeeProfileAction({
   request,
@@ -285,6 +312,9 @@ export async function employeeProfileAction({
   const userId = params.userId ?? "";
   if (form.get("intent") === "manager") {
     return saveManager(request, userId, form);
+  }
+  if (form.get("intent") === "app-module") {
+    return saveAppModule(request, userId, form);
   }
   if (form.get("intent") !== "activate") {
     return {
@@ -319,6 +349,39 @@ export async function employeeProfileAction({
       }
     }
     return { kind: "activate", state: "error", message: messageForError(error) };
+  }
+}
+
+/** One App access row on the profile: the same write Settings makes, through
+ *  this route so the profile's own loader revalidates the panel. */
+async function saveAppModule(
+  request: Request,
+  userId: string,
+  form: FormData,
+): Promise<MemberSaveResult> {
+  const moduleKey = String(form.get("moduleKey") ?? "");
+  if (!isAppModuleKey(moduleKey)) {
+    // Only a tampered form reaches this. Filing the failure under a made-up
+    // component would hide it from every row, so it is a loud bad request.
+    throw new Response("Unknown employee app component", { status: 400 });
+  }
+  try {
+    const { token } = await requireConsoleRole(request, ["owner"]);
+    return await saveMemberFromForm(
+      token,
+      userId,
+      moduleKey,
+      String(form.get("value") ?? ""),
+      request.signal,
+    );
+  } catch (error) {
+    return withActionError(error, request.signal, (message) => ({
+      kind: "member-save" as const,
+      state: "error" as const,
+      userId,
+      moduleKey,
+      message,
+    }));
   }
 }
 

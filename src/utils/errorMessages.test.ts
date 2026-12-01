@@ -10,11 +10,13 @@ describe("messageForError: known codes", () => {
     ["RATE_LIMIT_EXCEEDED", /tried too many times/i],
     ["DUPLICATE_RESOURCE", /already exists/i],
     ["ALREADY_IN_TEAM", /already part of your team/i],
+    ["NOT_AN_EMPLOYEE", /not an employee of your company/i],
     ["LEAVE_TYPE_NOT_CONFIGURABLE", /kept for history/i],
     ["LEAVE_NOT_PENDING", /no longer waiting/i],
     ["LEAVE_NOT_REVOKABLE", /not started yet/i],
     ["LEAVE_INVALID_TRANSITION", /already moved on/i],
-    ["SUBSCRIPTION_EXPIRED", /plan has expired/i],
+    ["SUBSCRIPTION_EXPIRED", /plan has ended/i],
+    ["APP_MODULE_DISABLED", /feature is turned off for your company/i],
   ])("maps %s to its own copy", (code, expected) => {
     expect(messageForError(new ApiError(400, "technical", code))).toMatch(expected);
   });

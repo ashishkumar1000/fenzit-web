@@ -186,6 +186,22 @@ export const routes: RouteObject[] = [
             },
           },
           {
+            // Owner-only: the loader and action both refuse other roles. The
+            // URL owns the tab and the open component sheet.
+            path: "settings",
+            lazy: async () => {
+              const [page, loaderModule] = await Promise.all([
+                import("../pages/AdminSettingsPage"),
+                import("../features/admin/settings/settingsLoaders"),
+              ]);
+              return {
+                Component: page.AdminSettingsPage,
+                loader: loaderModule.adminSettingsLoader,
+                action: loaderModule.adminSettingsAction,
+              };
+            },
+          },
+          {
             // The console's Help & Support page: static content, no loader —
             // the shell already carries identity and the sidebar.
             path: "help",

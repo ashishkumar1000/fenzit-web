@@ -120,7 +120,7 @@ describe("AdminEmployeeImportPage: a refused commit", () => {
 
     confirmImport();
 
-    const notice = await screen.findByText(/Your company's plan has expired/);
+    const notice = await screen.findByText(/Your company's plan has ended/);
     expect(notice).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(router.state.location.pathname).toBe("/admin/company/employees/import");

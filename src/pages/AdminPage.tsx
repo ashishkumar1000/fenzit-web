@@ -617,6 +617,7 @@ function pageHasOwnHeader(pathname: string): boolean {
 }
 
 const PAGES_WITH_OWN_HEADER = new Set([
+  "/admin/settings",
   "/admin/config",
   "/admin/inspect",
   "/admin/account",
@@ -652,7 +653,7 @@ const SECTION_BLURBS: Record<string, string> = {
   "/admin/company/jobs": "Create jobs, assign them to employees and track their progress.",
   "/admin/company/holidays": "Manage holidays for your team.",
   "/admin/company/holidays/schedule": "See every holiday of the year in one table.",
-  "/admin/company/leave": "Manage leave types and employee leave requests.",
+  "/admin/company/leave": "Review leave requests and manage leave types.",
   "/admin/company/attendance": "See who checked in, where they checked in and at what time.",
   "/admin/help": "Answers to common questions and a direct line to the Fenzit team.",
 };

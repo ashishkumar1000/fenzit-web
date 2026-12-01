@@ -22,11 +22,11 @@ import { isMonth, localIsoToday, monthBounds } from "./leaveDateMath";
 import { invalidateLeaveSummaryCache, readLeaveSummaryCached } from "./leaveSummaryCache";
 
 /**
- * Loaders for the owner's Leave section: the fixed leave-type catalog on the
- * first tab, the whole-company requests with their approvals on the second,
- * and the month calendar of approved time off on the third. Each tab fetches
- * only its own data — a tab change is navigation, so nothing the user is not
- * looking at is asked of the backend.
+ * Loaders for the owner's Leave section: the whole-company requests with
+ * their approvals on the first (default) tab, the month calendar of approved
+ * time off on the second, and the fixed leave-type catalog on the third.
+ * Each tab fetches only its own data — a tab change is navigation, so
+ * nothing the user is not looking at is asked of the backend.
  */
 
 export type LeaveTab = "types" | "requests" | "calendar";
@@ -206,7 +206,7 @@ async function readSummaryOrNull(token: string, signal: AbortSignal): Promise<Le
 export async function adminLeaveLoader({ request }: LoaderFunctionArgs): Promise<LeaveData> {
   const url = new URL(request.url);
   const rawTab = url.searchParams.get("tab");
-  const tab: LeaveTab = rawTab === "requests" || rawTab === "calendar" ? rawTab : "types";
+  const tab: LeaveTab = rawTab === "calendar" || rawTab === "types" ? rawTab : "requests";
   try {
     const { token, me } = await requireConsoleRole(request, ["owner"]);
     if (tab === "calendar") {

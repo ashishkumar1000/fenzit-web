@@ -114,6 +114,7 @@ export function sectionsFor(role: ConsoleRole): SectionLink[] {
       { to: "/admin/company/holidays", label: "Holidays" },
       { to: "/admin/company/leave", label: "Leave" },
       { to: "/admin/company/attendance", label: "Attendance" },
+      { to: "/admin/settings", label: "Settings" },
       { to: "/admin/help", label: "Help & Support" },
     ];
   }
@@ -158,12 +159,7 @@ export function sectionGroupsFor(role: ConsoleRole): SectionGroup[] {
     { caption: "Payroll", links: pick(["/admin/company/payroll"]) },
     {
       caption: "Preferences",
-      links: [
-        // The design's Settings row. No settings screen exists yet, so it is
-        // shown disabled rather than left out of the sidebar.
-        { to: "/admin/settings", label: "Settings", disabled: true },
-        ...pick(["/admin/help"]),
-      ],
+      links: pick(["/admin/settings", "/admin/help"]),
     },
   ];
 }

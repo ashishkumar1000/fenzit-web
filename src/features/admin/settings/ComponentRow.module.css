@@ -1,0 +1,130 @@
+/* One employee-app component: glyph, name and consequence, the company switch.
+   The row is a list item, not a link — only the switch and "Manage" act. */
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3) 0;
+  list-style: none;
+}
+
+/* The divider starts at the title column and runs to the trailing edge, so the
+   names line up as one column and the glyphs do not break the rule. */
+.row + .row::before {
+  content: "";
+  position: absolute;
+  inset-inline: calc(32px + var(--space-3)) 0;
+  top: 0;
+  height: 1px;
+  background: var(--color-border-subtle);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  color: var(--color-text-strong);
+}
+
+.description {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}
+
+/* The Your-team caution: a note, not a blocking dialog. Warning is the only
+   place colour appears outside a state. */
+.warning {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-snug);
+  color: var(--color-warning);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.manage {
+  color: var(--color-primary);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+.manage:hover {
+  text-decoration: underline;
+}
+
+.manage:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+/* The in-place save state: "Saving…" while the post is out, "Saved" once it
+   lands, the failure sentence instead when it does not. It reserves its space
+   so the row does not jump as the words change. */
+.saveState {
+  min-height: 1em;
+  color: var(--color-text-muted);
+}
+
+.saveState[data-state="error"] {
+  color: var(--color-danger);
+}
+
+/* The switch sits inside a 44px hit area while the track stays 22px tall. */
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  margin: calc(var(--space-3) * -1) calc(var(--space-2) * -1) 0 0;
+}
+
+@media (max-width: 480px) {
+  .row {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: var(--space-2);
+  }
+
+  .row + .row::before {
+    inset-inline: calc(24px + var(--space-2)) 0;
+  }
+
+  .icon {
+    width: 24px;
+    height: 24px;
+  }
+}

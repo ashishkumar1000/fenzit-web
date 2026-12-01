@@ -247,7 +247,7 @@ function renderLeave(entry = "/admin/company/leave"): ReturnType<typeof createMe
 
 describe("AdminLeavePage: the types tab", () => {
   it("renders the card row, the selected editor and the remnant line", async () => {
-    renderLeave();
+    renderLeave("/admin/company/leave?tab=types");
     // The cards are toggle buttons — `pressed` separates them from the
     // editors' "Save …" buttons, which share the type's name. Unselected
     // editors sit in hidden wrappers, out of the accessibility tree.
@@ -277,10 +277,10 @@ describe("AdminLeavePage: the types tab", () => {
     expect(
       screen.getByText("No rate — days come from approved comp-off earns, not a rate."),
     ).toBeInTheDocument();
-    // The tab strip reads the redesign's word — "Config", not the retired
+    // The tab strip reads the rename — "Settings", not the retired
     // "Types" (the mobile parity rename; a revert must fail here, the way
     // the Jobs page pins its own strip).
-    expect(screen.getByLabelText("Page sections").textContent).toContain("Config");
+    expect(screen.getByLabelText("Page sections").textContent).toContain("Settings");
     expect(screen.getByLabelText("Page sections").textContent).not.toContain("Types");
     expect(
       screen.getByText(/Kept for history, not editable: Old Casual Leave/),
@@ -307,7 +307,7 @@ describe("AdminLeavePage: the types tab", () => {
   });
 
   it("the PATCH carries changed fields only", async () => {
-    renderLeave();
+    renderLeave("/admin/company/leave?tab=types");
     const days = (await screen.findAllByLabelText("Days given each month"))[0];
     fireEvent.change(days, { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Save Earned Leave" }));
@@ -320,7 +320,7 @@ describe("AdminLeavePage: the types tab", () => {
   });
 
   it("the stepper nudges the rate and the chip annualizes it", async () => {
-    renderLeave();
+    renderLeave("/admin/company/leave?tab=types");
     // The ×12 chip previews the annual figure for the monthly rate.
     expect(await screen.findByText("1 day/mo = 12 days/yr")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Increase days" }));
@@ -334,7 +334,7 @@ describe("AdminLeavePage: the types tab", () => {
   });
 
   it("the header switch turns a type off — the form sleeps and the save posts enabled only", async () => {
-    renderLeave();
+    renderLeave("/admin/company/leave?tab=types");
     const onOff = await screen.findByRole("switch", { name: "Turn Earned Leave on or off" });
     const earnedEditor = screen.getByText("Earned Leave rules").closest("section")!;
     // The awake tile carries no asleep mark — the primary glow is only for
@@ -368,6 +368,20 @@ describe("AdminLeavePage: the types tab", () => {
 });
 
 describe("AdminLeavePage: the requests tab", () => {
+  it("lands on Requests, and the strip runs Requests, Upcoming leave, Settings", async () => {
+    renderLeave();
+    // The bare address is the queue (owner call, 2026-12-01) — approvals are
+    // the daily job, and the strip's order says so.
+    await screen.findAllByText("Asha V");
+    const strip = screen.getByLabelText("Page sections");
+    expect(strip.textContent).toContain("Requests");
+    const order = ["Requests", "Upcoming leave", "Settings"].map(
+      (label) => strip.textContent?.indexOf(label) ?? -1,
+    );
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
   it("the pills carry the summary's counts, and a pill change is an address that drops the selection", async () => {
     renderLeave("/admin/company/leave?tab=requests&status=pending");
     await screen.findAllByText("Asha V");
