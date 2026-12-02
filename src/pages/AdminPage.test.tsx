@@ -138,13 +138,14 @@ describe("consoleRole", () => {
 });
 
 describe("sectionsFor", () => {
-  it("gives staff Inspect Person, Account Details, Reports, Delete Requests, App Settings and Help", () => {
+  it("gives staff Inspect Person, Account Details, Reports, Delete Requests, App Settings, Settings and Help", () => {
     expect(sectionsFor("staff").map((s) => s.to)).toEqual([
       "/admin/inspect",
       "/admin/account",
       "/admin/reports",
       "/admin/deletion-requests",
       "/admin/config",
+      "/admin/settings",
       "/admin/help",
     ]);
   });
@@ -164,10 +165,11 @@ describe("sectionsFor", () => {
     ]);
   });
 
-  it("gives a member My Details, the shared Jobs page and Help", () => {
+  it("gives a member My Details, the shared Jobs page, Settings and Help", () => {
     expect(sectionsFor("member").map((s) => s.to)).toEqual([
       "/admin/me",
       "/admin/company/jobs",
+      "/admin/settings",
       "/admin/help",
     ]);
   });

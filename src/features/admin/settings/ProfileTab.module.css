@@ -1,0 +1,454 @@
+/* The Profile tab: the person's own page. Identity first, then editable
+   cards, a quiet locked-facts sheet and the owner's organisation area. */
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  overflow: hidden;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-soft);
+}
+
+.avatarWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+/* The photo is the control: hover/focus lays a scrim with a pencil, and a
+   device without hover keeps a small pencil badge visible (no hover-only
+   affordance). */
+.avatarButton {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.avatarButton:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 3px;
+}
+
+.avatarButton:disabled {
+  cursor: default;
+}
+
+.avatar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 2px solid var(--color-surface-card);
+  background: var(--color-primary);
+  color: var(--color-text-on-color);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.02em;
+}
+
+.avatarOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  border-radius: 50%;
+  background: var(--color-scrim);
+  color: var(--color-text-on-color);
+  opacity: 0;
+  transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.avatarButton:is(:hover, :focus-visible) .avatarOverlay,
+.avatarButton[aria-busy="true"] .avatarOverlay {
+  opacity: 1;
+}
+
+.overlayText {
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.1;
+}
+
+.avatarBadge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 50%;
+  background: var(--color-surface-card);
+  color: var(--color-text-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+@media (any-hover: none) {
+  .avatarOverlay {
+    display: none;
+  }
+
+  /* The pencil badge replaces hover, but a save in flight still has to say so. */
+  .avatarButton[aria-busy="true"] .avatarOverlay {
+    display: flex;
+    opacity: 1;
+  }
+
+  .avatarBadge {
+    display: flex;
+  }
+}
+
+.photoHelp {
+  max-width: 96px;
+  margin: 0;
+  font-size: var(--font-size-2xs);
+  line-height: var(--leading-tight);
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.avatarImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatarBroken {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.heroText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.heroName {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
+  color: var(--color-text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heroMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.heroCompany {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-body);
+}
+
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-xs);
+}
+
+.cardHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.cardTitleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  color: var(--color-text-strong);
+}
+
+.cardHelp {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+.cardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-status-done-fg);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-danger);
+}
+
+.locked {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.lockedHead {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.factLabel {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.factValue {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-body);
+  overflow-wrap: anywhere;
+}
+
+.factValueMuted {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.dividerCaption {
+  margin: var(--space-4) 0 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 560px) {
+  .locked {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 720px) {
+  .fields {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .fieldFull {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero {
+    padding: var(--space-4);
+    align-items: flex-start;
+  }
+
+  .avatarButton,
+  .avatar {
+    width: 64px;
+    height: 64px;
+  }
+
+  .card {
+    padding: var(--space-4);
+  }
+}
+
+/* A quiet dot grid fills the hero's right side; the mask dissolves it before
+   it reaches the identity text. Pure CSS, no asset, aria-invisible. */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 42%;
+  pointer-events: none;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-primary) 26%, transparent) 1.5px,
+    transparent 1.5px
+  );
+  background-size: 16px 16px;
+  -webkit-mask-image: linear-gradient(to left, #000 12%, transparent 78%);
+  mask-image: linear-gradient(to left, #000 12%, transparent 78%);
+}
+
+.hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.heroAside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  flex: none;
+  margin-left: auto;
+}
+
+.heroSince {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.heroAction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.heroAction:hover {
+  border-color: var(--color-border-strong);
+}
+
+.heroAction:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  /* The texture needs width it no longer has. */
+  .hero::before {
+    display: none;
+  }
+
+  /* The owner's way into the employee record moves under the identity instead
+     of disappearing; only the joining date is dropped, and it stays in the
+     Account details sheet. */
+  .hero {
+    flex-wrap: wrap;
+  }
+
+  .heroAside {
+    flex-basis: 100%;
+    flex-direction: row;
+    align-items: center;
+    margin-left: 0;
+  }
+
+  .heroSince {
+    display: none;
+  }
+
+  .heroName {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+}
+
+/* A tap target, not a desktop-sized button, once the pointer is coarse. */
+@media (any-pointer: coarse) {
+  .heroAction {
+    min-height: var(--touch-min);
+  }
+}

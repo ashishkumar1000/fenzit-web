@@ -2,26 +2,28 @@ import { Link, useLoaderData, useRevalidator } from "react-router";
 import { Tabs } from "../features/admin/components/Tabs";
 import { EmployeeAppTab } from "../features/admin/settings/EmployeeAppTab";
 import { OverrideSheet } from "../features/admin/settings/OverrideSheet";
+import { ProfileTab } from "../features/admin/settings/ProfileTab";
 import type { AdminSettingsData } from "../features/admin/settings/settingsLoaders";
 import styles from "./AdminSettingsPage.module.css";
 
-/** The strip's tabs. One today; the page is built to take more. */
-const SETTINGS_TABS = [{ value: "employee-app", label: "Employee app" }];
-
 /**
- * The owner's Settings page. Employee app is its first tab: seven company-wide
- * switches, and a second door to one person's exceptions. The URL owns the tab
- * and the open sheet, so every state is shareable and a refresh keeps it.
+ * The console's Settings page. Profile is every person's own tab; Employee
+ * app is the owner's. The URL owns the tab and the open sheet, so every state
+ * is shareable and a refresh keeps it.
  */
 export function AdminSettingsPage() {
   const data = useLoaderData<AdminSettingsData>();
   const revalidator = useRevalidator();
-  const tab = data.state === "ok" ? data.tab : "employee-app";
 
   const sheetModule =
-    data.state === "ok" && data.component !== null
+    data.state === "ok" && data.tab === "employee-app" && data.component !== null
       ? data.settings.modules.find((row) => row.key === data.component)
       : undefined;
+
+  const lede =
+    data.state === "ok" && data.tab === "profile"
+      ? "Your details, and how your team sees you."
+      : "Choose what employees can use in the Fenzit app. Changes will appear on their phones the next time they open the app.";
 
   return (
     <div className={styles.page}>
@@ -38,13 +40,18 @@ export function AdminSettingsPage() {
           </span>
         </nav>
         <h1 className={styles.title}>Settings</h1>
-        <p className={styles.lede}>
-          Choose what employees can use in the Fenzit app. Changes will appear on their phones the
-          next time they open the app.
-        </p>
+        <p className={styles.lede}>{lede}</p>
       </header>
 
-      <Tabs basePath="/admin/settings" tabs={SETTINGS_TABS} current={tab} />
+      {/* The strip renders from what the role read already knows, so an
+          owner whose Employee-app read failed can still open Profile. */}
+      {data.tabs !== undefined ? (
+        <Tabs
+          basePath="/admin/settings"
+          tabs={data.tabs}
+          current={data.tab ?? data.tabs[0].value}
+        />
+      ) : null}
 
       {data.state === "failed" ? (
         <section className={styles.failed} role="alert">
@@ -65,10 +72,17 @@ export function AdminSettingsPage() {
           </button>
         </section>
       ) : (
-        <EmployeeAppTab settings={data.settings} />
+        <>
+          {data.tab === "employee-app" ? (
+            <EmployeeAppTab settings={data.settings} />
+          ) : (
+            <ProfileTab profile={data.profile} businessTypes={data.businessTypes} />
+          )}
+        </>
       )}
 
       {data.state === "ok" &&
+      data.tab === "employee-app" &&
       data.component !== null &&
       data.members !== null &&
       sheetModule !== undefined ? (

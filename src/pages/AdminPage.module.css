@@ -289,7 +289,21 @@
 
 .chipGlyph {
   display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 50%;
   color: var(--color-primary);
+}
+
+.chipAvatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .chipText {
@@ -785,6 +799,17 @@
     display: none;
   }
 
+  /* A real photo fills the rail's chip; initials stay the no-photo fallback. */
+  .sidebar[data-collapsed="true"] .chipWithPhoto .chipGlyph {
+    display: inline-flex;
+    width: 100%;
+    height: 100%;
+  }
+
+  .sidebar[data-collapsed="true"] .chipWithPhoto .chipInitials {
+    display: none;
+  }
+
   .sidebar[data-collapsed="true"] .chipInitials {
     display: inline-flex;
     font-size: var(--font-size-xs);
@@ -881,4 +906,70 @@
   background: var(--color-surface-sunken);
   color: var(--color-text-body);
   font-size: var(--font-size-sm);
+}
+
+/* The company row under the Fenzit mark: the logo the owner set in
+   Settings → Profile, with the company name beside it. Collapsed rail shows
+   the logo alone; the phone menu shows both. */
+.workspace {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 var(--space-3) var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+}
+
+.workspaceLogo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-bold);
+}
+
+/* The initials inheriting the wrapper's size and weight is deliberate; the
+   class exists so the fallback has a hook and never inherits body text. */
+.workspaceInitials {
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  color: var(--color-primary);
+}
+
+.workspaceImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.workspaceName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.sidebar[data-collapsed="true"] .workspace {
+  justify-content: center;
+  margin-inline: var(--space-2);
+  padding: var(--space-1);
+  border-color: transparent;
+  background: transparent;
+}
+
+.sidebar[data-collapsed="true"] .workspaceName {
+  display: none;
 }

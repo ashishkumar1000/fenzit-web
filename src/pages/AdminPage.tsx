@@ -135,6 +135,33 @@ function readSidebarCollapsed(): boolean {
   }
 }
 
+/** The signed-in person's company, under the Fenzit mark: the logo they set in
+ *  Settings → Profile, with the company name beside it. A failed presigned
+ *  image falls back to initials rather than a broken-image glyph. */
+function CompanyBrand({ name, logoUrl }: { name: string; logoUrl: string | null }) {
+  // Keyed by URL, not a latch: a new presigned link (or a re-upload) must
+  // render even after an earlier one failed.
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
+  const showImage = logoUrl !== null && brokenUrl !== logoUrl;
+  return (
+    <div className={styles.workspace} title={name}>
+      <span className={styles.workspaceLogo} aria-hidden="true">
+        {showImage ? (
+          <img
+            src={logoUrl ?? ""}
+            alt=""
+            className={styles.workspaceImage}
+            onError={() => setBrokenUrl(logoUrl)}
+          />
+        ) : (
+          <span className={styles.workspaceInitials}>{initialsFor(name)}</span>
+        )}
+      </span>
+      <span className={styles.workspaceName}>{name}</span>
+    </div>
+  );
+}
+
 function BrandMark() {
   return (
     <Link to="/" className={styles.brand} aria-label="Fenzit home">
@@ -164,22 +191,42 @@ function initialsFor(name: string): string {
   return picked.map((word) => word[0]?.toUpperCase() ?? "").join("");
 }
 
-function UserChip({ name, role }: { name: string | null; role?: ConsoleRole }) {
+function UserChip({
+  name,
+  role,
+  avatarUrl,
+}: {
+  name: string | null;
+  role?: ConsoleRole;
+  avatarUrl?: string | null;
+}) {
   // A missing name shows the role as the chip's first line — never a
   // "(no name)" placeholder.
   // A blank or whitespace-only name counts as missing.
   const label = name !== null && name.trim() !== "" ? name : null;
   const primary = label ?? (role !== undefined ? ROLE_CAPTION[role] : "Signed In");
   const initials = label === null ? null : initialsFor(label);
+  // Same URL-keyed fallback: after a failed load, the NEXT photo still shows.
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
+  const showPhoto = avatarUrl !== undefined && avatarUrl !== null && brokenUrl !== avatarUrl;
   return (
     <span
-      className={styles.chip}
+      className={`${styles.chip}${showPhoto ? ` ${styles.chipWithPhoto}` : ""}`}
       title={role !== undefined ? `${primary} (${ROLE_CAPTION[role]})` : primary}
     >
       <span className={styles.chipGlyph} aria-hidden="true">
-        <GlyphMe size={15} />
+        {showPhoto ? (
+          <img
+            src={avatarUrl ?? ""}
+            alt=""
+            className={styles.chipAvatar}
+            onError={() => setBrokenUrl(avatarUrl ?? null)}
+          />
+        ) : (
+          <GlyphMe size={15} />
+        )}
       </span>
-      {initials !== null ? (
+      {!showPhoto && initials !== null ? (
         <span className={styles.chipInitials} aria-hidden="true">
           {initials}
         </span>
@@ -475,6 +522,9 @@ export function AdminLayout() {
             </button>
           </div>
         </div>
+        {data.companyName !== null ? (
+          <CompanyBrand name={data.companyName} logoUrl={data.companyLogoUrl} />
+        ) : null}
         <NavLinks
           role={data.role}
           landing={location.pathname.replace(/\/+$/, "") === "/admin"}
@@ -482,7 +532,7 @@ export function AdminLayout() {
           collapsed={railCollapsed}
         />
         <div className={styles.sidebarFoot}>
-          <UserChip name={data.name} role={data.role} />
+          <UserChip name={data.name} role={data.role} avatarUrl={data.avatarUrl} />
           <Button variant="secondary" className={styles.logOut} onClick={logOut}>
             <LogOut className={styles.logOutIcon} size={16} aria-hidden="true" />
             <span className={styles.logOutText}>Log Out</span>

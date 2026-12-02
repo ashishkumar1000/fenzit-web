@@ -65,6 +65,11 @@ const MESSAGES_BY_CODE = new Map<string, string>([
     "APP_MODULE_DISABLED",
     "This feature is turned off for your company. Ask the company owner to turn it on.",
   ],
+  // Profile (SPEC-web-profile-and-org-logo). One email belongs to one person;
+  // an image is checked again on the server after the upload.
+  ["EMAIL_TAKEN", "That email is already used by another account. Try a different one."],
+  ["IMAGE_INVALID", "Choose a PNG or JPG image up to 2 MB."],
+  ["IMAGE_UPLOAD_STALE", "Someone else changed the logo. Try again."],
   // Employee bulk import (plan 8). The 409 does not name the running batch, so the copy points to waiting.
   [
     "IMPORT_ALREADY_RUNNING",

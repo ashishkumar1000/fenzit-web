@@ -60,6 +60,12 @@ export type AdminLayoutData =
       role: ConsoleRole;
       /** The signed-in user, so a new sign-in remounts the trial surfaces. */
       userId: string;
+      /** The signed-in person's own photo, for the sidebar chip. */
+      avatarUrl: string | null;
+      /** The signed-in person's company identity for the sidebar row, or null
+       *  for Fenzit staff / a person with no company. */
+      companyName: string | null;
+      companyLogoUrl: string | null;
       /** The whole subscription snapshot, resolved on the server. */
       subscription: ConsoleSubscription;
       /** The Leave sidebar badge's count — null when unknown (non-owner, a
@@ -101,6 +107,8 @@ export function sectionsFor(role: ConsoleRole): SectionLink[] {
       { to: "/admin/reports", label: "Reports" },
       { to: "/admin/deletion-requests", label: "Delete Requests" },
       { to: "/admin/config", label: "App Settings" },
+      // Every role has its own Settings → Profile page (2026-12-02).
+      { to: "/admin/settings", label: "Settings" },
       { to: "/admin/help", label: "Help & Support" },
     ];
   }
@@ -121,6 +129,8 @@ export function sectionsFor(role: ConsoleRole): SectionLink[] {
   return [
     { to: "/admin/me", label: "My Details" },
     { to: "/admin/company/jobs", label: "Jobs" },
+    // The person's own profile lives in Settings → Profile (2026-12-02).
+    { to: "/admin/settings", label: "Settings" },
     { to: "/admin/help", label: "Help & Support" },
   ];
 }
@@ -227,6 +237,9 @@ export async function adminLoader({ request }: LoaderFunctionArgs): Promise<Admi
       name: me.name,
       role,
       userId: me.id,
+      avatarUrl: me.avatarUrl ?? null,
+      companyName: me.tenant?.companyName ?? null,
+      companyLogoUrl: me.tenant?.logoUrl ?? null,
       subscription,
       pendingLeaves,
     };

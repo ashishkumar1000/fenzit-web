@@ -27,6 +27,8 @@ export type SubscriptionSnapshot = {
   } | null;
 };
 
+import type { EmploymentView } from "./payrollViews";
+
 export type CurrentUser = {
   id: string;
   name: string | null;
@@ -37,6 +39,12 @@ export type CurrentUser = {
   phoneNumber: string;
   employeeCode: string | null;
   status: string | null;
+  /** Short-lived link to the person's own photo, or null. Optional so an
+   *  older backend never breaks the shape. */
+  avatarUrl?: string | null;
+  /** The caller's own employment record (personal + read-only payroll
+   *  fields). Null/absent for Fenzit staff and a person with no membership. */
+  employment?: EmploymentView | null;
   /** The company's subscription end; null when there is no company or no date.
    *  The 2026-11-27 exec dashboard also reads the plan facts (tenants columns
    *  via /users/me) — optional so an older backend never breaks this shape. */
@@ -45,7 +53,16 @@ export type CurrentUser = {
    *  browser chose. `/users/me` sends it for a company admin and an employee;
    *  optional so an older backend never breaks this shape, and null/absent
    *  means the page must not run company-scoped work. */
-  tenant?: { id: string } | null;
+  tenant?: {
+    id: string;
+    companyName?: string;
+    gstin?: string | null;
+    address?: string | null;
+    stateCode?: string;
+    upiVpa?: string | null;
+    logoUrl?: string | null;
+    businessTypes?: Array<{ code: string; label: string }>;
+  } | null;
   /** Epic 22 (CAP-1) — the employee's own job switches. Present for
    *  employees; absent (undefined) on other shapes of the profile. Display
    *  truth only — the create endpoint re-checks server-side. */

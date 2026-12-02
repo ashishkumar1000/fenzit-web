@@ -1,8 +1,11 @@
 import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { ApiError } from "../../../services/api";
 import { clearSession } from "../../../services/session";
-import { isAuthError, requireConsoleRole } from "../adminLoader";
+import { isAuthError, loadMe, requireConsoleRole, consoleRole } from "../adminLoader";
 import { withActionError } from "../adminBrowseLoaders";
+import type { CurrentUser } from "../adminApi";
+import type { EmploymentView } from "../payrollViews";
+import { settle, type Slice } from "../slice";
 import {
   fetchAppModuleMembers,
   fetchAppModuleSettings,
@@ -13,55 +16,155 @@ import {
   type AppModuleMembersPage,
   type AppModuleSettings,
 } from "./settingsApi";
+import { roleHasSettingsTab, settingsTabsFor, type SettingsTabLink } from "./settingsTabs";
+import { fetchBusinessTypes, type BusinessTypeOption } from "./profileApi";
+import { profileSettingsAction, type ProfileActionResult } from "./profileAction";
 
 /**
- * The Settings page. One tab today (Employee app) and the strip is built to
- * take more; the URL owns the tab, the open component sheet, the roster search
- * and the roster page, so every state is shareable and the loader fetches only
- * what the address needs.
+ * The Settings page. Profile is the person's tab and is open to every console
+ * role; Employee app is the owner's and keeps its existing behaviour. The URL
+ * owns the tab and the open component sheet, so every state is shareable and
+ * the loader fetches only what the address needs.
  */
-export type SettingsTab = "employee-app";
 
-const TABS = new Set<SettingsTab>(["employee-app"]);
+const PAGE_SIZE = 20;
 
-export function readSettingsTab(url: URL): SettingsTab {
-  const requested = url.searchParams.get("tab") ?? "";
-  return TABS.has(requested as SettingsTab) ? (requested as SettingsTab) : "employee-app";
+const ROLE_LABELS: Record<string, string> = {
+  company_admin: "Company owner",
+  employee: "Employee",
+  viewer: "Viewer",
+  platform_admin: "Fenzit staff",
+};
+
+/** The Profile tab's read model, built from the shell's `/users/me` answer. */
+export interface ProfileView {
+  id: string;
+  name: string | null;
+  email: string | null;
+  countryCode: string;
+  phoneNumber: string;
+  employeeCode: string | null;
+  role: string | null;
+  roleLabel: string;
+  status: string | null;
+  avatarUrl: string | null;
+  employment: EmploymentView | null;
+  company: {
+    name: string;
+    gstin: string | null;
+    address: string | null;
+    stateCode: string;
+    upiVpa: string | null;
+    logoUrl: string | null;
+    selectedTypes: BusinessTypeOption[];
+  } | null;
+}
+
+export function toProfileView(me: CurrentUser): ProfileView {
+  const tenant = me.tenant ?? null;
+  return {
+    id: me.id,
+    name: me.name,
+    email: me.email,
+    countryCode: me.countryCode,
+    phoneNumber: me.phoneNumber,
+    employeeCode: me.employeeCode,
+    role: me.role,
+    roleLabel: ROLE_LABELS[me.role ?? ""] ?? "Team member",
+    status: me.status,
+    avatarUrl: me.avatarUrl ?? null,
+    employment: me.employment ?? null,
+    company:
+      tenant === null || tenant.companyName === undefined
+        ? null
+        : {
+            name: tenant.companyName,
+            gstin: tenant.gstin ?? null,
+            address: tenant.address ?? null,
+            stateCode: tenant.stateCode ?? "",
+            upiVpa: tenant.upiVpa ?? null,
+            logoUrl: tenant.logoUrl ?? null,
+            selectedTypes: tenant.businessTypes ?? [],
+          },
+  };
 }
 
 export type AdminSettingsData =
   /**
    * `offline` — the request never reached the server (or it timed out).
    * `unavailable` — the server answered 404: this build of the console is
-   * newer than the backend, so the feature simply is not there yet. The two
-   * deserve different copy; Retry stays either way.
+   * newer than the backend, so the feature simply is not there yet.
    */
-  | { state: "failed"; reason: "offline" | "unavailable" }
+  | {
+      state: "failed";
+      reason: "offline" | "unavailable";
+      /** Known once the person and their role were read. The tab strip still
+       *  renders from it, so one failing tab cannot hide the others. */
+      tabs?: SettingsTabLink[];
+      tab?: string;
+    }
   | {
       state: "ok";
-      tab: SettingsTab;
+      tab: "employee-app";
+      tabs: SettingsTabLink[];
       settings: AppModuleSettings;
       /** The open exception sheet's component, or null when closed. */
       component: AppModuleKey | null;
       members: AppModuleMembersPage | null;
       search: string;
       page: number;
+    }
+  | {
+      state: "ok";
+      tab: "profile";
+      tabs: SettingsTabLink[];
+      profile: ProfileView;
+      /** The pickable catalog; a failed read degrades to the selected types. */
+      businessTypes: Slice<BusinessTypeOption[]>;
     };
-
-const PAGE_SIZE = 20;
 
 export async function adminSettingsLoader({
   request,
 }: LoaderFunctionArgs): Promise<AdminSettingsData> {
   const url = new URL(request.url);
-  const tab = readSettingsTab(url);
-  const requestedComponent = url.searchParams.get("component") ?? "";
-  const component = isAppModuleKey(requestedComponent) ? requestedComponent : null;
+  const requested = url.searchParams.get("tab") ?? "";
+  const component = isAppModuleKey(url.searchParams.get("component") ?? "")
+    ? (url.searchParams.get("component") as AppModuleKey)
+    : null;
   const search = (url.searchParams.get("q") ?? "").slice(0, 80);
   const page = Math.max(1, Math.trunc(Number(url.searchParams.get("page") ?? "1")) || 1);
 
+  // Known after the role read, so the failed branch can still offer the tabs.
+  let knownTabs: SettingsTabLink[] | null = null;
+  let knownTab: string | null = null;
+
   try {
-    const { token } = await requireConsoleRole(request, ["owner"]);
+    const { token, me } = await loadMe(request);
+    const role = consoleRole(me);
+    // A hand-typed tab the role does not own lands on its own first tab, not
+    // on an error page and never on another role's data.
+    if (requested !== "" && !roleHasSettingsTab(role, requested)) {
+      throw redirect("/admin/settings");
+    }
+    const tabs = settingsTabsFor(role);
+    const tab = requested === "" ? tabs[0].value : requested;
+    knownTabs = tabs;
+    knownTab = tab;
+
+    if (tab === "profile") {
+      const businessTypes: Slice<BusinessTypeOption[]> =
+        role === "owner"
+          ? await settle(() => fetchBusinessTypes(token, request.signal))
+          : { ok: true, data: [] };
+      return {
+        state: "ok",
+        tab,
+        tabs,
+        profile: toProfileView(me),
+        businessTypes,
+      };
+    }
+
     const settings = await fetchAppModuleSettings(token, request.signal);
     const members =
       component === null
@@ -71,7 +174,7 @@ export async function adminSettingsLoader({
             { q: search, page, pageSize: PAGE_SIZE },
             request.signal,
           );
-    return { state: "ok", tab, component, settings, members, search, page };
+    return { state: "ok", tab: "employee-app", tabs, settings, component, members, search, page };
   } catch (error) {
     if (error instanceof Response) throw error;
     if (isAuthError(error)) {
@@ -82,6 +185,7 @@ export async function adminSettingsLoader({
     return {
       state: "failed",
       reason: error instanceof ApiError && error.status === 404 ? "unavailable" : "offline",
+      ...(knownTabs !== null ? { tabs: knownTabs, tab: knownTab ?? knownTabs[0].value } : {}),
     };
   }
 }
@@ -96,10 +200,11 @@ export type MemberSaveResult =
       message: string;
     };
 
-export type SettingsActionResult =
+export type SettingsActionResult = CompanySaveResult | MemberSaveResult | ProfileActionResult;
+
+type CompanySaveResult =
   | { kind: "company-save"; state: "done"; moduleKey: AppModuleKey }
-  | { kind: "company-save"; state: "error"; moduleKey: AppModuleKey; message: string }
-  | MemberSaveResult;
+  | { kind: "company-save"; state: "error"; moduleKey: AppModuleKey; message: string };
 
 const BAD_SEND = "We could not save this change. Please try again.";
 
@@ -138,11 +243,19 @@ export async function adminSettingsAction({
 }: ActionFunctionArgs): Promise<SettingsActionResult> {
   const form = await request.formData();
   const intent = text(form, "intent");
+
+  // Profile intents have no component and are open to every signed-in role;
+  // they carry their own owner checks. Dispatched before the component check
+  // so a profile save is never mistaken for a bad employee-app request.
+  if (intent.startsWith("profile-")) {
+    return profileSettingsAction(request, form);
+  }
+
   const moduleKey = text(form, "moduleKey");
   if (!isAppModuleKey(moduleKey)) {
-    // Only a tampered form can get here. Answering with a fabricated key
-    // would file the failure under a row the owner never touched, so it is a
-    // loud bad request instead.
+    // Only a tampered form gets here. Answering with a fabricated key would
+    // file the failure under a row the owner never touched, so it is a loud
+    // bad request instead.
     throw new Response("Unknown employee app component", { status: 400 });
   }
 
@@ -179,12 +292,7 @@ export async function adminSettingsAction({
             moduleKey,
             message,
           }
-        : {
-            kind: "company-save" as const,
-            state: "error" as const,
-            moduleKey,
-            message,
-          },
+        : { kind: "company-save" as const, state: "error" as const, moduleKey, message },
     );
   }
 }
