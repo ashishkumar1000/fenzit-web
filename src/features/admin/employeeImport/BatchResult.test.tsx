@@ -85,4 +85,73 @@ describe("BatchResult", () => {
     expect(screen.getByText("0 not delivered")).toBeInTheDocument();
     expect(screen.getByText("0 waiting")).toBeInTheDocument();
   });
+
+  // A dev build's rows were deliberately not texted (spec-dev-client-sms-skip).
+  // They are neither "sent to all" nor "waiting" — they need their own line.
+  test("a dev-client batch never claims every invitation went out", () => {
+    const rows = [
+      {
+        rowNumber: 2,
+        name: "Asha Rao",
+        status: "created" as const,
+        issue: null,
+        smsStatus: "skipped_dev_client" as const,
+      },
+      {
+        rowNumber: 3,
+        name: "Bhim Sen",
+        status: "created" as const,
+        issue: null,
+        smsStatus: "skipped_dev_client" as const,
+      },
+    ];
+    mount(
+      batch({
+        inviteMode: "now",
+        total: 2,
+        created: 2,
+        failed: 0,
+        skipped: 0,
+        rows,
+      }),
+    );
+
+    expect(screen.queryByText(/Invitation SMS sent to all/)).not.toBeInTheDocument();
+    expect(screen.getByText("0 waiting")).toBeInTheDocument();
+    expect(screen.getByText("2 skipped (development build)")).toBeInTheDocument();
+  });
+
+  test("a mixed batch names how many were skipped, not as sent and not as waiting", () => {
+    const rows = [
+      {
+        rowNumber: 2,
+        name: "Asha Rao",
+        status: "created" as const,
+        issue: null,
+        smsStatus: "sent" as const,
+      },
+      {
+        rowNumber: 3,
+        name: "Bhim Sen",
+        status: "created" as const,
+        issue: null,
+        smsStatus: "skipped_dev_client" as const,
+      },
+    ];
+    mount(
+      batch({
+        inviteMode: "now",
+        total: 2,
+        created: 2,
+        failed: 0,
+        skipped: 0,
+        rows,
+      }),
+    );
+
+    expect(screen.queryByText(/Invitation SMS sent to all/)).not.toBeInTheDocument();
+    expect(screen.getByText("1 sent")).toBeInTheDocument();
+    expect(screen.getByText("0 waiting")).toBeInTheDocument();
+    expect(screen.getByText("1 skipped (development build)")).toBeInTheDocument();
+  });
 });

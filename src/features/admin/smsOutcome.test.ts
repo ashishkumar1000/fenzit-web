@@ -10,14 +10,29 @@ describe("smsOutcome: the invite dialog", () => {
     ["sent", /Invitation sent successfully to the employee's phone/],
     ["refused_cap", /too many messages/],
     ["failed", /could not be sent right now/],
+    ["skipped_dev_client", /development build/],
+    ["skipped_active", /joined before the SMS/],
   ])("status %s says its own outcome", (status, expected) => {
     expect(smsOutcome(status)).toMatch(expected);
   });
 
   it("tells the owner the invite is saved whenever the SMS did not go out", () => {
-    for (const status of ["refused_cap", "failed", null, "something_new"]) {
+    for (const status of [
+      "refused_cap",
+      "failed",
+      "skipped_dev_client",
+      "skipped_active",
+      null,
+      "something_new",
+    ]) {
       expect(smsOutcome(status)).toMatch(/Invitation saved/);
     }
+  });
+
+  // A dev build is not "sending switched off" — the two must not read alike.
+  it("names the development build instead of claiming sending is switched off", () => {
+    expect(smsOutcome("skipped_dev_client")).toMatch(/development build/);
+    expect(smsOutcome("skipped_dev_client")).not.toMatch(/turned off/);
   });
 });
 
@@ -27,6 +42,8 @@ describe("resendOutcomeLine: the table row", () => {
     ["refused_cap", /too many messages/],
     // A resend saves nothing new — the failure line must not claim it did.
     ["failed", /could not be sent again right now/],
+    ["skipped_dev_client", /development build/],
+    ["skipped_active", /already joined/],
   ])("status %s says its own outcome", (status, expected) => {
     const line = resendOutcomeLine(status);
     if (typeof expected === "string") expect(line).toBe(expected);

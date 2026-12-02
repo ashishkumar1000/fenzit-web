@@ -45,6 +45,14 @@ export const CORRELATION_HEADER = "X-Correlation-Id";
 export const SESSION_HEADER = "X-Session-Id";
 /** Staff only: names the company a company-scoped call acts on. The BE ignores it for anyone else. */
 export const COMPANY_HEADER = "X-Company-Id";
+/**
+ * Marks a development client (spec-dev-client-sms-skip). The Vite dev server
+ * sends `dev`; fenzit-be then skips the SMS provider for this request while its
+ * pre-release flag is on, so local testing never spends SMS credit. A built
+ * bundle sends no header, and absent means production.
+ */
+export const CLIENT_CHANNEL_HEADER = "X-Client-Channel";
+export const DEV_CLIENT_CHANNEL = "dev";
 
 /**
  * A staff company-scoped call was made with no company picked. Thrown before
@@ -102,6 +110,13 @@ export function createApiFetch(options: ApiFetchOptions = {}) {
     }
     if (!headers.has(SESSION_HEADER)) {
       headers.set(SESSION_HEADER, sessionId);
+    }
+    // Dev server only: a built bundle has `import.meta.env.DEV === false`.
+    // Set inside createApiFetch so every client built from it (including the
+    // import screen's slowFetch) carries it; fetchXlsx is a plain fetch and
+    // deliberately sends nothing (it has no SMS path).
+    if (import.meta.env.DEV) {
+      headers.set(CLIENT_CHANNEL_HEADER, DEV_CLIENT_CHANNEL);
     }
     // Honour the caller's own cancel signal as well as the timeout.
     const signal = init.signal

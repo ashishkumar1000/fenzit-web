@@ -16,6 +16,7 @@ const SMS_COPY: Record<NonNullable<BatchRow["smsStatus"]>, string> = {
   not_configured: "Not sent – SMS service is not set up",
   refused_cap: "Not sent – Daily SMS limit reached",
   skipped_active: "Not sent – Employee already has an active account",
+  skipped_dev_client: "Not sent – Development build",
 };
 
 type Props = {
@@ -120,7 +121,7 @@ export function BatchResult({ batch, onDownloadFailedRows, downloading }: Props)
         ) : (
           <>
             <p className={styles.lede}>
-              {batch.created > 0 && sms.failed === 0 && sms.notSent === 0
+              {batch.created > 0 && sms.failed === 0 && sms.notSent === 0 && sms.skippedDev === 0
                 ? `Invitation SMS sent to all ${batch.created} ${batch.created === 1 ? "employee" : "employees"}. `
                 : ""}
               You can check each employee&apos;s message status on the Employees page.
@@ -138,6 +139,12 @@ export function BatchResult({ batch, onDownloadFailedRows, downloading }: Props)
                 <Clock size={18} className={styles.clock} aria-hidden="true" />
                 <span>{sms.notSent} waiting</span>
               </li>
+              {sms.skippedDev > 0 ? (
+                <li>
+                  <TriangleAlert size={18} className={styles.clock} aria-hidden="true" />
+                  <span>{sms.skippedDev} skipped (development build)</span>
+                </li>
+              ) : null}
             </ul>
           </>
         )}

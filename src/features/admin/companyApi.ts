@@ -86,8 +86,8 @@ export interface InviteMemberResult {
   inviteId: string;
   /** The employee code the new member got, for example "EMP-006". */
   employeeCode: string;
-  /** What happened to the invite SMS: sent, failed, refused_cap or
-   *  not_configured. The invite is saved either way. */
+  /** What happened to the invite SMS: sent, failed, refused_cap,
+   *  skipped_dev_client or not_configured. The invite is saved either way. */
   smsStatus: string | null;
 }
 
@@ -275,8 +275,8 @@ export function fetchMembersPage(
 }
 
 /** POST /auth/invite/:id/resend-sms — sends the invite text again. Returns the
- *  new `sms_status` (sent, failed, refused_cap or not_configured); null when
- *  the body carries none. */
+ *  new `sms_status` (sent, failed, refused_cap, skipped_dev_client or
+ *  not_configured); null when the body carries none. */
 export function resendInviteSms(
   token: string,
   membershipUserId: string,

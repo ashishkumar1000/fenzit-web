@@ -200,6 +200,7 @@ export type BatchRow = {
     | "not_configured"
     | "refused_cap"
     | "skipped_active"
+    | "skipped_dev_client"
     | null;
 };
 

@@ -778,9 +778,9 @@ export type JobSettingsResult =
   | { kind: "job-settings"; state: "error"; userId: string; message: string };
 
 /** One invite from the add-employee dialog. `smsStatus` mirrors the backend:
- *  sent, failed, refused_cap or not_configured — the invite is saved either
- *  way, and the row already shows in the team list through the loader's
- *  refetch after the action. */
+ *  sent, failed, refused_cap, skipped_dev_client or not_configured — the invite
+ *  is saved either way, and the row already shows in the team list through the
+ *  loader's refetch after the action. */
 export type InviteResult =
   | { kind: "invite"; state: "done"; smsStatus: string | null; employeeCode: string }
   | { kind: "invite"; state: "error"; message: string };
