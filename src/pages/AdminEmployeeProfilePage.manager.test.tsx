@@ -48,6 +48,8 @@ type Person = {
   chain: Array<{ userId: string; name: string }>;
   headcount: number;
   directReports: number;
+  /** Story 28-5 — the "(Owner)" mark follows the real owner flag. */
+  isOwner?: boolean;
 };
 
 function person(overrides: Partial<Person> & Pick<Person, "userId" | "name">): Person {
@@ -65,7 +67,7 @@ function person(overrides: Partial<Person> & Pick<Person, "userId" | "name">): P
 
 function baseRoster(): Person[] {
   return [
-    person({ userId: OWNER_ID, name: "Ravi Kumar", role: "company_admin" }),
+    person({ userId: OWNER_ID, name: "Ravi Kumar", role: "company_admin", isOwner: true }),
     person({
       userId: MEMBER_ID,
       name: "Asha V",

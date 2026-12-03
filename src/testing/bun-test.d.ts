@@ -10,6 +10,8 @@ declare module "bun:test" {
     toBeChecked(): void;
     toBeDisabled(): void;
     toBeEnabled(): void;
+    toBeEmptyDOMElement(): void;
+    toContainElement(element: HTMLElement | SVGElement | null): void;
     toBeVisible(): void;
     toHaveAttribute(name: string, value?: unknown): void;
     toHaveAccessibleName(name?: string | RegExp): void;

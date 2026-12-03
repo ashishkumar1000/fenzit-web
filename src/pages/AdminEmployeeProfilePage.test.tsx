@@ -54,7 +54,8 @@ function memberProfile(): Record<string, unknown> {
     countryCode: "+91",
     phoneNumber: "9800000002",
     employeeCode: "EMP-002",
-    role: "employee",
+    role: (state.member.role as string | undefined) ?? "employee",
+    isOwner: state.member.isOwner === true,
     status: state.member.status,
     createdAt: "2026-01-01T00:00:00Z",
     avatarUrl: null,
@@ -1106,5 +1107,21 @@ describe("Employee profile: the employment dialog", () => {
         .getAttribute("aria-selected"),
     ).toBe("true");
     expect(within(dialog).getByLabelText("PAN")).toBeTruthy();
+  });
+});
+
+describe("Employee profile: the role badge", () => {
+  it("reads Owner only for the real owner, Admin for a second admin", async () => {
+    state.member = { userId: "u-a", status: "active", role: "company_admin", isOwner: true };
+    renderAt("/admin/company/employees/u-a");
+    await screen.findByText("Date of Birth");
+    expect(screen.getByText("Owner")).toBeTruthy();
+
+    cleanup();
+    state.member = { userId: "u-a", status: "active", role: "company_admin", isOwner: false };
+    renderAt("/admin/company/employees/u-a");
+    await screen.findByText("Date of Birth");
+    expect(screen.getByText("Admin")).toBeTruthy();
+    expect(screen.queryByText("Owner")).toBeNull();
   });
 });

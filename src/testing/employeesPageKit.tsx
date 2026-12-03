@@ -42,6 +42,9 @@ export function row(
     createdAt: "2026-01-01T00:00:00Z",
     canCreateJobs,
     jobApprovalRequired,
+    // Story 28-2/28-5 — the real owner flag the pills and the "(Owner)" mark
+    // follow. Tests set it on the one owner row they seed.
+    isOwner: false as boolean,
     // Epic 24 — the shipped hierarchy fields. Tests override them per case.
     managerId: null as string | null,
     managerName: null as string | null,

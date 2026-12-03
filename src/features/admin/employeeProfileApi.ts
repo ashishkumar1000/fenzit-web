@@ -24,6 +24,9 @@ export interface EmployeeProfile extends MemberHierarchy {
   canCreateJobs: boolean;
   jobApprovalRequired: boolean;
   skills: Array<{ id: string; name: string }>;
+  /** Story 28-2 — true only for the real company owner; optional so an older
+   *  backend (and the fixtures) degrade to "Admin". */
+  isOwner?: boolean;
 }
 
 export function fetchMember(

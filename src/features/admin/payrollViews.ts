@@ -46,37 +46,51 @@ export interface SalaryStructureView {
   updatedAt: string;
 }
 
-/** One effective-dated payroll calendar row (23-4). An empty list means the
- *  defaults govern: fixed-26 divisor, cutoff 25, pay date 1. */
-export interface PayrollCalendarView {
-  effectiveFrom: string;
-  divisorConvention: "calendar" | "fixed-30" | "fixed-26";
-  cutoffDay: number;
-  payDate: number;
-  createdAt: string;
-  updatedAt: string;
+/** How a day's pay is worked out — the company's one divisor setting (28-3).
+ *  `calendar` means the real days in the month. */
+export type DivisorConvention = "fixed-26" | "fixed-30" | "calendar";
+
+/** The company's payroll settings (28-3): the divisor the next run uses and
+ *  the first salary month (null until the first run). */
+export interface PayrollSettingsView {
+  divisorConvention: DivisorConvention;
+  firstSalaryMonth: string | null;
+  updatedAt: string | null;
 }
 
-/** What one payroll month looks like: the resolved policy, what governs it
- *  (a dated row or the defaults), the first payable month's bound and, when
- *  the month cannot run yet, the plain-English reason. */
+/** The salary-month reminder (28-3): before the 8th of the following month,
+ *  then overdue. Null before the salary month has ended. */
+export type ReminderPhase = "due" | "awaitingLock" | "overdue";
+
+/** What one payroll month looks like (28-3, 28-4): the salary month the
+ *  company is on, whether this month can be run and locked today and why not,
+ *  the salary month's reminder, its loose ends, the divisors and the owner.
+ *  The old calendar fields (cutoffDay, payDate, effectiveFrom,
+ *  firstPayrollMonth, notRunnableReason) are gone from the web's view; the BE
+ *  still sends the first three as null for older consoles. */
 export interface PayrollMonthStatusView {
   month: string;
-  divisorConvention: PayrollCalendarView["divisorConvention"];
-  cutoffDay: number;
-  payDate: number;
-  /** The governing row's effectiveFrom, or null when defaults govern. */
-  effectiveFrom: string | null;
+  /** The salary month the company is on — the page's month, always set. */
+  runnableMonth: string;
+  canRun: boolean;
+  runBlockedReason: string | null;
+  /** About the salary month, whichever month was asked for. */
+  reminderPhase: ReminderPhase | null;
+  /** Leave requests with a pending day in the salary month. */
+  pendingLeaveRequests: number;
+  /** Past days in the salary month with a check-in and no check-out. */
+  missingCheckouts: number;
+  divisorConvention: DivisorConvention;
+  /** The divisor this month's latest completed run used; null when none. */
+  lastRunDivisor: DivisorConvention | null;
   locked: boolean;
-  firstPayrollMonth: string | null;
-  notRunnableReason: string | null;
-}
-
-/** The state's rules-notified flag; `updatedAt` is the epoch sentinel while
- *  no row has been saved yet. */
-export interface PayrollStateRulesView {
-  notified: boolean;
-  updatedAt: string;
+  /** Only the company owner can lock, once the month has ended with a
+   *  completed run on the current divisor. */
+  canLock: boolean;
+  lockBlockedReason: string | null;
+  /** The company owner's name, the only person who can lock; null when the
+   *  company has no owner. */
+  ownerName: string | null;
 }
 
 /** One effective-dated deduction head (23-5). `basis` exists on percent

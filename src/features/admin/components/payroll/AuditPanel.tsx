@@ -1,5 +1,6 @@
-import { fmtWhen } from "../../format";
-import { fmtMoney } from "../../payrollFormat";
+import { fmtDay, fmtWhen } from "../../format";
+import { DIVISOR_WORDS, fmtMoney } from "../../payrollFormat";
+import type { DivisorConvention } from "../../payrollViews";
 import type { AuditEntryView } from "../../payrollRunApi";
 import type { MemberRow } from "../../companyApi";
 import styles from "./AuditPanel.module.css";
@@ -31,6 +32,7 @@ const ACTION_LABELS: Record<string, string> = {
   head_saved: "Deduction added",
   head_deactivated: "Deduction stopped",
   calendar_saved: "Salary settings updated",
+  divisor_saved: "How a day's pay is worked out changed",
   state_rules_updated: "State government rules updated",
   pf_config_saved: "PF settings updated",
   pf_exclusion_set: "Employee's PF settings updated",
@@ -57,8 +59,13 @@ function detailsLine(action: string, details: Record<string, unknown>): string {
       return [month(details.month), typeof details.reason === "string" ? details.reason : ""]
         .filter((part) => part !== "")
         .join(" – ");
-    case "month_locked":
-      return month(details.month);
+    case "month_locked": {
+      const issued =
+        typeof details.issuedOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(details.issuedOn)
+          ? `Payslips issued ${fmtDay(details.issuedOn)}`
+          : "";
+      return [month(details.month), issued].filter((part) => part !== "").join(" – ");
+    }
     case "run_override_set":
       return details.field === "tds"
         ? `TDS changed to ${money(details.amount)} for ${month(details.month)}`
@@ -100,6 +107,13 @@ function detailsLine(action: string, details: Record<string, unknown>): string {
       return month(details.effective_from) !== ""
         ? `Starts from ${month(details.effective_from)}.`
         : "";
+    case "divisor_saved": {
+      const word = (value: unknown): string => {
+        if (typeof value !== "string" || value === "") return "the old setting";
+        return DIVISOR_WORDS[value as DivisorConvention]?.short ?? value;
+      };
+      return `From ${word(details.old)} to ${word(details.new)}`;
+    }
     case "state_rules_updated":
       return details.notified === true ? "Marked as updated." : "Marked as not updated.";
     case "pf_config_saved":

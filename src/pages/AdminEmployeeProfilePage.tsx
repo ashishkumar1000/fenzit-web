@@ -200,7 +200,11 @@ export function AdminEmployeeProfilePage() {
                 />
               ) : null}
               {member.role === "company_admin" ? (
-                <Badge label="Owner" tone="primary" className={styles.profileBadge} />
+                <Badge
+                  label={member.isOwner === true ? "Owner" : "Admin"}
+                  tone="primary"
+                  className={styles.profileBadge}
+                />
               ) : null}
               {member.role === "viewer" ? (
                 <Badge label="Viewer" tone="neutral" className={styles.profileBadge} />

@@ -46,16 +46,23 @@
   gap: var(--space-4);
 }
 
-.calendarLink,
 .monthLink {
   color: var(--color-text-link);
   font-size: var(--font-size-sm);
   text-decoration: none;
 }
 
-.calendarLink:hover,
 .monthLink:hover {
   text-decoration: underline;
+}
+
+.noticeLine {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-status-cancelled-bg);
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
 }
 
 .policyFacts {
@@ -127,6 +134,22 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+.quietButton {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: var(--space-2) var(--space-5);
+}
+
+.quietButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .saveButton:disabled {

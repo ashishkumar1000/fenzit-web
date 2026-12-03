@@ -8,11 +8,10 @@ import { normalizeMoney } from "./payrollFormat";
 import {
   createComponent,
   deactivateHead,
-  saveCalendar,
   saveHead,
   savePfConfig,
   savePfExclusion,
-  saveStateRules,
+  saveSettings,
   saveStructure,
   updateComponent,
   type StructureLineInput,
@@ -41,24 +40,43 @@ export type PayrollActionResult =
   | { kind: "pf-config-save"; state: "error"; message: string }
   | { kind: "pf-exclusion-save"; state: "done" }
   | { kind: "pf-exclusion-save"; state: "error"; message: string }
-  | { kind: "calendar-save"; state: "done" }
-  | { kind: "calendar-save"; state: "error"; message: string }
-  | { kind: "state-rules-save"; state: "done" }
-  | { kind: "state-rules-save"; state: "error"; message: string };
+  | { kind: "divisor-save"; state: "done" }
+  | { kind: "divisor-save"; state: "error"; message: string };
 
 const BAD_SEND = "That save could not be sent. Try again.";
+
+/** A 403 that carries a payroll product code is a refusal, not a dead
+ *  session (28-5, D9): the BE names who can lock, and the person must stay
+ *  signed in to read it. Every other 403 stays with the session-loss rule. */
+function isPayrollRefusal(error: unknown): error is ApiError & { errorCode: "PAYROLL_OWNER_ONLY" } {
+  return (
+    error instanceof ApiError && error.status === 403 && error.errorCode === "PAYROLL_OWNER_ONLY"
+  );
+}
+
+/** The refusal's own sentence, else the shared copy for the code. */
+function payrollRefusalMessage(error: ApiError): string {
+  const body = error.body as { message?: unknown } | undefined;
+  if (body !== undefined && typeof body.message === "string" && body.message !== "") {
+    return body.message;
+  }
+  return messageForError(error);
+}
 
 /**
  * The payroll surfaces' error copy: the BE writes these refusals as product
  * copy (the February reason, the CoW window, the cycle chain, the
  * referencing-employees list) and journey-pins them, so a 4xx body's message
  * is shown verbatim. `ApiError.message` is only ever the generic status line
- * — the sentence lives in `error.body.message`. 403 stays with the shared
- * mapping (the guard's message is developer copy); everything else falls
- * back to `messageForError` as everywhere else in the console.
+ * — the sentence lives in `error.body.message`. The one 403 whose body is
+ * product copy (the owner-only lock) rides the same path; every other 403
+ * stays with the shared mapping (the guard's message is developer copy);
+ * everything else falls back to `messageForError` as everywhere else in the
+ * console.
  */
 export function beActionError(error: unknown): string {
   if (!(error instanceof ApiError)) return messageForError(error);
+  if (isPayrollRefusal(error)) return payrollRefusalMessage(error);
   if (error.status >= 400 && error.status < 500 && error.status !== 403) {
     const body = error.body as { message?: unknown } | undefined;
     if (body !== undefined && typeof body.message === "string" && body.message !== "") {
@@ -70,13 +88,15 @@ export function beActionError(error: unknown): string {
 
 /** The shared catch shape (the employees action's withActionError, pointing
  *  at the payroll copy): session loss redirects, aborts stay quiet, anything
- *  else becomes the caller's error result. */
+ *  else becomes the caller's error result. A payroll refusal 403 is told to
+ *  the person, never treated as a lost session. */
 export function withPayrollError<R>(
   error: unknown,
   signal: AbortSignal,
   build: (message: string) => R,
 ): R {
   if (error instanceof Response) throw error;
+  if (isPayrollRefusal(error)) return build(payrollRefusalMessage(error));
   if (isAuthError(error)) {
     clearSession();
     throw redirect("/login");
@@ -200,35 +220,15 @@ export async function adminPayrollAction(
         await savePfExclusion(token, userId, excluded, request.signal);
         return { kind: "pf-exclusion-save", state: "done" };
       }
-      case "calendar-save": {
-        const effectiveFrom = text(form, "effectiveFrom");
-        if (!DATE_SHAPE.test(effectiveFrom))
-          return errorResult("calendar-save", "Pick a real date to save the calendar row.");
-        const body: {
-          effectiveFrom: string;
-          divisorConvention?: "calendar" | "fixed-30" | "fixed-26";
-          cutoffDay?: number;
-          payDate?: number;
-        } = { effectiveFrom };
+      case "divisor-save": {
         const divisor = text(form, "divisorConvention");
-        if (divisor === "calendar" || divisor === "fixed-30" || divisor === "fixed-26") {
-          body.divisorConvention = divisor;
-        }
-        const cutoff = text(form, "cutoffDay");
-        if (cutoff !== "" && /^\d{1,2}$/.test(cutoff)) body.cutoffDay = Number(cutoff);
-        const payDate = text(form, "payDate");
-        if (payDate !== "" && /^\d{1,2}$/.test(payDate)) body.payDate = Number(payDate);
-        await saveCalendar(token, body, request.signal);
-        return { kind: "calendar-save", state: "done" };
-      }
-      case "state-rules-save": {
-        const notified = flag(form, "notified");
-        if (notified === null) return errorResult("state-rules-save", BAD_SEND);
-        await saveStateRules(token, notified, request.signal);
-        return { kind: "state-rules-save", state: "done" };
+        if (divisor !== "calendar" && divisor !== "fixed-30" && divisor !== "fixed-26")
+          return errorResult("divisor-save", "Pick one of the three options.");
+        await saveSettings(token, divisor, request.signal);
+        return { kind: "divisor-save", state: "done" };
       }
       default:
-        return errorResult("structure-save", BAD_SEND);
+        return errorResult("divisor-save", BAD_SEND);
     }
   } catch (error) {
     // The component dialog matches its own error by the row's id, so the id
@@ -263,10 +263,8 @@ function errorResult(intent: string, message: string, componentId?: string): Pay
       return { kind: "pf-config-save", state: "error", message };
     case "pf-exclusion-save":
       return { kind: "pf-exclusion-save", state: "error", message };
-    case "calendar-save":
-      return { kind: "calendar-save", state: "error", message };
     default:
-      return { kind: "state-rules-save", state: "error", message };
+      return { kind: "divisor-save", state: "error", message };
   }
 }
 

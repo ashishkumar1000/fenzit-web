@@ -1,7 +1,9 @@
 /** Team-page dropdown and column words, shared by the filter bar, the pager and the CSV. */
 export const ROLE_WORDS: Record<string, string> = {
   all: "All",
-  company_admin: "Owner",
+  // Story 28-5 (D10): every company admin the console lists reads "Admin";
+  // only the real owner is "Owner" (the pill takes `isOwner`).
+  company_admin: "Admin",
   employee: "Employee",
   viewer: "Viewer",
 };

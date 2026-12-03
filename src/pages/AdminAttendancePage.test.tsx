@@ -55,6 +55,8 @@ function respondDefault(url: string): Response {
       role: "company_admin",
       name: "Ravi Kumar",
       platformAdmin: false,
+      // Story 28-5 — the real owner; a second admin reads "Admin".
+      isOwner: true,
     });
   }
   if (url.includes("/attendance/monthly")) {

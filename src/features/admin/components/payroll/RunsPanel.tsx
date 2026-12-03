@@ -1,27 +1,29 @@
-import { Link, Form, useActionData, useFetcher, useNavigation, useRevalidator } from "react-router";
+import { Link, Form, useActionData, useNavigation, useRevalidator } from "react-router";
 // eslint-disable-next-line no-restricted-imports -- effects wire the module run watcher and toast announcements, never server reads
-import { useEffect, useId, useRef, useState } from "react";
-import { fmtDay, fmtWhen } from "../../format";
+import { useEffect, useRef, useState } from "react";
+import { fmtWhen } from "../../format";
 import type { adminPayrollAction } from "../../payrollAction";
-import { fmtMoney, fmtMonthHead } from "../../payrollFormat";
+import { DIVISOR_WORDS, fmtMoney, fmtMonthHead } from "../../payrollFormat";
 import type { PayrollMonthStatusView } from "../../payrollViews";
 import type { LockView, OffCycleLineView, PayrollRunView } from "../../payrollRunApi";
 import { resumePayrollRunWatch, setPayrollRunRevalidator } from "../../payrollRunWatcher";
 import type { MemberRow } from "../../companyApi";
 import { Spinner } from "../../../../components/ui/Spinner";
-import dialogStyles from "../JobSettingsDialog.module.css";
 import { OverrideControl } from "./OverrideDialog";
 import { OffCycleList } from "./OffCycleList";
+import { RunsReminder } from "./RunsReminder";
+import { RunsLockCard, isRunResult } from "./RunsLockCard";
 import styles from "./RunsPanel.module.css";
 import { LoadFailed } from "../LoadFailed";
 
 /**
- * The Runs tab: everything about one month — the resolved policy and its
- * run button, the run's status and summary, the lock (confirm dialog
- * quoting the BE's own permanence copy), the month's off-cycle lines
- * (read-only: staging writes need a BE addition), and the company's run
- * history. The status machine is async on the BE; a manual Refresh
- * revalidates the loader (no polling loop anywhere).
+ * The Runs tab: everything about the salary month — the reminder and loose
+ * ends before the run, the month's facts and its run button, the run's status
+ * and summary, the lock, the month's off-cycle lines (read-only: staging
+ * writes need a BE addition), and the company's run history. The month is the
+ * backend's salary month; a past month opens from History read-only. The
+ * status machine is async on the BE; a manual Refresh revalidates the loader
+ * (no polling loop anywhere).
  */
 
 const SKIP_LABELS: Record<string, string> = {
@@ -29,13 +31,6 @@ const SKIP_LABELS: Record<string, string> = {
   not_configured: "Salary Structure Missing",
   empty_window: "No Salary Due",
   never_enrolled: "PF / Other Benefit Not Added",
-};
-
-/** The divisor words the Calendar tab uses — no raw convention codes. */
-const DIVISOR_WORDS: Record<string, string> = {
-  calendar: "Actual days in the month",
-  "fixed-30": "Fixed 30 days",
-  "fixed-26": "Fixed 26 days",
 };
 
 type SliceOf<T> = { ok: true; data: T } | { ok: false };
@@ -47,6 +42,9 @@ function isInFlight(run: PayrollRunView | null): run is PayrollRunView {
 
 export function RunsPanel({
   month,
+  salaryMonth,
+  viewingOther,
+  isOwner,
   monthStatus,
   run,
   runStale,
@@ -56,6 +54,12 @@ export function RunsPanel({
   members,
 }: {
   month: string;
+  /** The backend's salary month — the one the page runs and locks. */
+  salaryMonth: string;
+  /** `?month=` asked for a month that is not the salary month. */
+  viewingOther: boolean;
+  /** True only for the company owner (`/users/me`). */
+  isOwner: boolean;
   monthStatus: SliceOf<PayrollMonthStatusView>;
   run: PayrollRunView | null;
   runStale: boolean;
@@ -100,6 +104,10 @@ export function RunsPanel({
     );
   }
   const status = monthStatus.data;
+  // Loose ends are about the salary month, before a run exists — and only
+  // when the month can actually run (otherwise runBlockedReason explains).
+  const showLooseEnds =
+    !viewingOther && status.canRun && !status.locked && run?.status !== "completed";
   return (
     <div className={styles.stack}>
       <p className={styles.panelLede}>
@@ -107,7 +115,22 @@ export function RunsPanel({
         <br />
         You can check salary details, start salary calculations and see the results.
       </p>
-      <MonthCard month={month} status={status} run={run} members={members.data} />
+      <RunsReminder
+        status={status}
+        ownerName={status.ownerName}
+        isOwner={isOwner}
+        month={month}
+        viewingOther={viewingOther}
+      />
+      {showLooseEnds ? <LooseEnds status={status} /> : null}
+      <MonthCard
+        month={month}
+        salaryMonth={salaryMonth}
+        viewingOther={viewingOther}
+        status={status}
+        run={run}
+        members={members.data}
+      />
       {run !== null ? <RunCard run={run} /> : null}
       {run !== null && runStale ? (
         <div className={styles.card}>
@@ -131,26 +154,60 @@ export function RunsPanel({
           </p>
         </div>
       ) : null}
-      <LockCard
+      <RunsLockCard
         month={month}
         status={status}
         run={run}
         lock={lock.data}
         offCycleLines={offCycleLines.data}
+        isOwner={isOwner}
+        viewingOther={viewingOther}
       />
       <OffCycleList month={month} lines={offCycleLines.data} locked={status.locked} />
-      <HistoryCard history={history} chosenMonth={month} />
+      <HistoryCard history={history} chosenMonth={month} salaryMonth={salaryMonth} />
+    </div>
+  );
+}
+
+/** "2 pending leave requests" / "1 pending leave request" / "No pending leave
+ *  requests"; the missing check-outs read the same way. */
+function LooseEnds({ status }: { status: PayrollMonthStatusView }) {
+  const leaves = status.pendingLeaveRequests;
+  const checkouts = status.missingCheckouts;
+  return (
+    <div className={styles.card}>
+      <h2 className={styles.panelTitle}>Before you run</h2>
+      <ul className={styles.lineItems}>
+        <li className={styles.lineItem}>
+          {leaves === 0
+            ? "No pending leave requests"
+            : leaves === 1
+              ? "1 pending leave request"
+              : `${leaves} pending leave requests`}
+        </li>
+        <li className={styles.lineItem}>
+          {checkouts === 0
+            ? "No days with a missing check-out"
+            : checkouts === 1
+              ? "1 day with a missing check-out"
+              : `${checkouts} days with a missing check-out`}
+        </li>
+      </ul>
     </div>
   );
 }
 
 function MonthCard({
   month,
+  salaryMonth,
+  viewingOther,
   status,
   run,
   members,
 }: {
   month: string;
+  salaryMonth: string;
+  viewingOther: boolean;
   status: PayrollMonthStatusView;
   run: PayrollRunView | null;
   members: MemberRow[];
@@ -163,53 +220,35 @@ function MonthCard({
   // calculation does not.
   const [confirming, setConfirming] = useState(false);
   const rerun = inFlight || run?.status === "failed";
+  // D5: the divisor moved after this run, so its slips would freeze a
+  // divisor the month is no longer on. A null lastRunDivisor counts as
+  // different — the backend's lock rule does the same.
+  const divisorChanged =
+    !viewingOther &&
+    run?.status === "completed" &&
+    !status.locked &&
+    status.lastRunDivisor !== status.divisorConvention;
   return (
     <div className={styles.card}>
       <div className={styles.monthHead}>
         <h2 className={styles.panelTitle}>{fmtMonthHead(month)}</h2>
-        <Link
-          to={`/admin/company/payroll?tab=calendar&month=${month}`}
-          className={styles.calendarLink}
-        >
-          View Salary Calendar
-        </Link>
       </div>
       <dl className={styles.policyFacts}>
         <div>
           <dt>Daily Salary Calculation</dt>
-          <dd>{DIVISOR_WORDS[status.divisorConvention] ?? status.divisorConvention}</dd>
-        </div>
-        <div>
-          <dt>Attendance Cut-off</dt>
-          <dd>{status.cutoffDay}</dd>
-        </div>
-        <div>
-          <dt>Salary Payment Date</dt>
-          <dd>{status.payDate}</dd>
-        </div>
-        <div>
-          <dt>Salary Rule Used</dt>
           <dd>
-            {status.effectiveFrom === null
-              ? "Default Settings"
-              : `Rule from ${fmtDay(status.effectiveFrom)}`}
+            {DIVISOR_WORDS[status.divisorConvention]?.short ?? status.divisorConvention}{" "}
+            <Link to="/admin/company/payroll?tab=structures" className={styles.monthLink}>
+              Change
+            </Link>
           </dd>
-        </div>
-        <div>
-          <dt>First Month Salary Can Be Paid</dt>
-          <dd>{status.firstPayrollMonth ?? "No employee joining date has been added yet."}</dd>
         </div>
         <div>
           <dt>Is This Month Locked?</dt>
           <dd>{status.locked ? "Yes" : "No"}</dd>
         </div>
       </dl>
-      {status.notRunnableReason !== null ? (
-        <p className={styles.hint} role="status">
-          {status.notRunnableReason}
-        </p>
-      ) : null}
-      {status.locked ? (
+      {viewingOther ? null : status.locked ? (
         <p className={styles.lockedLine} role="status">
           This month has been completed and locked.
           <br />
@@ -217,59 +256,79 @@ function MonthCard({
         </p>
       ) : (
         <>
-          {inFlight ? (
-            <InFlightLine run={run} />
-          ) : (
-            <OverrideControl month={month} members={members} />
+          {inFlight ? <InFlightLine run={run} /> : null}
+          {status.canRun ? (
+            <>
+              {inFlight ? null : <OverrideControl month={month} members={members} />}
+              <Form method="post" className={styles.saveForm}>
+                <input type="hidden" name="intent" value="run-trigger" />
+                <input type="hidden" name="month" value={month} />
+                {result?.state === "error" ? (
+                  <p className={styles.errorLine} role="alert">
+                    {result.message}
+                  </p>
+                ) : null}
+                {rerun && confirming ? (
+                  <p className={styles.hint} role="status">
+                    Calculating again replaces this month&rsquo;s salary slips with a fresh
+                    calculation.
+                  </p>
+                ) : null}
+                <div className={styles.saveRow}>
+                  {rerun && !confirming ? (
+                    <button
+                      type="button"
+                      className={styles.saveButton}
+                      disabled={busy}
+                      onClick={() => setConfirming(true)}
+                    >
+                      Calculate Again
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      className={styles.saveButton}
+                      disabled={busy}
+                      aria-busy={busy ? true : undefined}
+                    >
+                      {busy ? <Spinner size={13} /> : null}
+                      {busy ? "Starting…" : rerun ? "Yes, calculate again" : "Calculate Salary"}
+                    </button>
+                  )}
+                  {rerun && confirming ? (
+                    <button
+                      type="button"
+                      className={styles.quietButton}
+                      disabled={busy}
+                      onClick={() => setConfirming(false)}
+                    >
+                      Keep this month&rsquo;s slips
+                    </button>
+                  ) : null}
+                </div>
+              </Form>
+            </>
+          ) : inFlight ? null : (
+            // Never a dead button: the backend's own reason stands in when
+            // the month cannot run (SR10) and no run is already going.
+            <p className={styles.hint} role="status">
+              {status.runBlockedReason}
+            </p>
           )}
-          <Form method="post" className={styles.saveForm}>
-            <input type="hidden" name="intent" value="run-trigger" />
-            <input type="hidden" name="month" value={month} />
-            {result?.state === "error" ? (
-              <p className={styles.errorLine} role="alert">
-                {result.message}
-              </p>
-            ) : null}
-            {rerun && confirming ? (
-              <p className={styles.hint} role="status">
-                Calculating again replaces this month&rsquo;s salary slips with a fresh calculation.
-              </p>
-            ) : null}
-            <div className={styles.saveRow}>
-              {rerun && !confirming ? (
-                <button
-                  type="button"
-                  className={styles.saveButton}
-                  disabled={busy}
-                  onClick={() => setConfirming(true)}
-                >
-                  Calculate Again
-                </button>
-              ) : (
-                <button
-                  type="submit"
-                  className={styles.saveButton}
-                  disabled={busy}
-                  aria-busy={busy ? true : undefined}
-                >
-                  {busy ? <Spinner size={13} /> : null}
-                  {busy ? "Starting…" : rerun ? "Yes, calculate again" : "Calculate Salary"}
-                </button>
-              )}
-              {rerun && confirming ? (
-                <button
-                  type="button"
-                  className={styles.quietButton}
-                  disabled={busy}
-                  onClick={() => setConfirming(false)}
-                >
-                  Keep this month&rsquo;s slips
-                </button>
-              ) : null}
-            </div>
-          </Form>
         </>
       )}
+      {divisorChanged ? (
+        <p className={styles.noticeLine} role="status">
+          Divisor changed since this month was run — run again before locking.
+        </p>
+      ) : null}
+      {viewingOther ? (
+        <p className={styles.hint}>
+          <Link to="/admin/company/payroll?tab=runs" className={styles.monthLink}>
+            Back to {fmtMonthHead(salaryMonth)}
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -435,199 +494,15 @@ function SummaryCard({ run }: { run: PayrollRunView }) {
   );
 }
 
-/** The lock: offered on a completed, unlocked month (the confirm dialog
- *  quotes the BE's own sentence); already-locked months render the BE's
- *  confirmation read-only. The refusal renders inside the dialog — behind
- *  the open modal nothing else is visible — and on success the same
- *  dialog element survives the card's swap to show the BE's receipt, so
- *  its native close restores focus instead of dropping it to the body. */
-function LockCard({
-  month,
-  status,
-  run,
-  lock,
-  offCycleLines,
+function HistoryCard({
+  history,
+  chosenMonth,
+  salaryMonth,
 }: {
-  month: string;
-  status: PayrollMonthStatusView;
-  run: PayrollRunView | null;
-  lock: LockView | null;
-  offCycleLines: OffCycleLineView[];
+  history: PayrollRunView[];
+  chosenMonth: string;
+  salaryMonth: string;
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  const fetcher = useFetcher<typeof adminPayrollAction>();
-  const busy = fetcher.state !== "idle";
-  const result =
-    fetcher.data !== undefined && isRunResult(fetcher.data, "lock-month") ? fetcher.data : null;
-  const completed = run?.status === "completed";
-  const staged = offCycleLines.filter((line) => line.status === "staged");
-  const saved = result !== null && result.state === "done" && lock !== null;
-  const offerable = completed && !status.locked;
-  if (lock === null && !offerable) return null;
-  return (
-    <div className={styles.card}>
-      {lock !== null ? (
-        <>
-          <h2 className={styles.panelTitle}>Month Locked</h2>
-          <p className={styles.lockedLine} role="status">
-            {lock.confirmation.statement}
-          </p>
-          <p className={styles.hint}>{lock.confirmation.permanence}</p>
-          <p className={styles.hint}>{lock.confirmation.remedy}</p>
-          {lock.confirmation.stagedOffCycleLines.length > 0 ? (
-            <div className={styles.listBlock}>
-              <h3 className={styles.listTitle}>Extra Payments Not Included</h3>
-              <ul className={styles.lineItems}>
-                {lock.confirmation.stagedOffCycleLines.map((line) => (
-                  <li key={`${line.employee}-${line.label}`} className={styles.lineItem}>
-                    <strong className={styles.itemName}>{line.employee}</strong>
-                    <span className={styles.itemDetail}>
-                      {line.label} ({fmtMoney(line.amount)})
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          <p className={styles.itemDetail}>Locked At: {fmtWhen(lock.lockedAt)}</p>
-        </>
-      ) : (
-        <>
-          <h2 className={styles.panelTitle}>Lock This Month</h2>
-          <p className={styles.panelLede}>
-            Once you lock this month, all salary slips, deductions and attendance details become
-            final.
-            <br />
-            You cannot unlock this month later.
-          </p>
-          <div className={styles.saveRow}>
-            <button
-              type="button"
-              className={styles.saveButton}
-              disabled={busy}
-              onClick={() => dialogRef.current?.showModal()}
-              aria-haspopup="dialog"
-            >
-              {busy ? <Spinner size={13} /> : null}
-              {busy ? "Locking…" : "Lock This Month"}
-            </button>
-          </div>
-        </>
-      )}
-      {offerable || saved ? (
-        <dialog
-          ref={dialogRef}
-          className={dialogStyles.dialog}
-          aria-labelledby={titleId}
-          // Mid-send the dialog locks (CAP-5): backdrop click and Esc cannot
-          // dismiss it while the lock posts — an accidental dismissal on a
-          // permanent action is exactly the accident this lock exists for.
-          onCancel={(event) => {
-            if (busy) event.preventDefault();
-          }}
-          onClick={(event) => {
-            if (event.target === dialogRef.current && !busy) dialogRef.current?.close();
-          }}
-        >
-          {saved && lock !== null ? (
-            <div className={dialogStyles.dialogForm}>
-              <h3 id={titleId} className={dialogStyles.dialogTitle}>
-                {fmtMonthHead(month)} Locked Successfully
-              </h3>
-              <p className={dialogStyles.savedMark} role="status">
-                {lock.confirmation.statement}
-              </p>
-              <div className={dialogStyles.dialogActions}>
-                <button
-                  type="button"
-                  className={dialogStyles.saveButton}
-                  onClick={() => dialogRef.current?.close()}
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          ) : (
-            <fetcher.Form method="post" className={dialogStyles.dialogForm}>
-              <input type="hidden" name="intent" value="lock-month" />
-              <input type="hidden" name="month" value={month} />
-              <h3 id={titleId} className={dialogStyles.dialogTitle}>
-                Lock {month}?
-              </h3>
-              <p className={dialogStyles.dialogHint}>
-                After locking this month, you cannot change salary slips, deductions or attendance
-                details.
-              </p>
-              <p className={dialogStyles.dialogHint}>
-                This action cannot be undone. You cannot unlock this month later.
-              </p>
-              {staged.length > 0 ? (
-                <div>
-                  <p className={dialogStyles.dialogHint}>
-                    {staged.length === 1
-                      ? "One extra payment is still waiting to be included in a salary calculation."
-                      : `${staged.length} extra payments are still waiting to be included in a salary calculation.`}
-                    <br />
-                    {staged.length === 1
-                      ? "It will not be included if you lock this month."
-                      : "They will not be included if you lock this month."}
-                  </p>
-                  <ul className={styles.lineItems}>
-                    {staged.map((line) => (
-                      <li key={line.id} className={styles.lineItem}>
-                        <strong className={styles.itemName}>{line.employeeName ?? "—"}</strong>
-                        <span className={styles.itemDetail}>
-                          {line.label} ({fmtMoney(String(line.amount))})
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              {result?.state === "error" ? (
-                <p className={dialogStyles.dialogError} role="alert">
-                  {result.message}
-                </p>
-              ) : null}
-              <div className={dialogStyles.dialogActions}>
-                <button
-                  type="button"
-                  className={dialogStyles.quietButton}
-                  onClick={() => dialogRef.current?.close()}
-                  disabled={busy}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className={styles.saveButton}
-                  disabled={busy}
-                  aria-busy={busy ? true : undefined}
-                >
-                  {busy ? <Spinner size={13} /> : null}
-                  {busy ? "Locking…" : "Lock Permanently"}
-                </button>
-              </div>
-            </fetcher.Form>
-          )}
-        </dialog>
-      ) : null}
-    </div>
-  );
-}
-
-function isRunResult(
-  data: unknown,
-  kind: string,
-): data is { kind: string; state: "done" } | { kind: string; state: "error"; message: string } {
-  if (typeof data !== "object" || data === null) return false;
-  return (data as { kind?: unknown }).kind === kind;
-}
-
-/** The company's runs across months, newest first — failed rows offer the
- *  same re-run the month card has. */
-function HistoryCard({ history, chosenMonth }: { history: PayrollRunView[]; chosenMonth: string }) {
   if (history.length === 0) {
     return (
       <div className={styles.card}>
@@ -659,13 +534,19 @@ function HistoryCard({ history, chosenMonth }: { history: PayrollRunView[]; chos
             <tr key={run.id}>
               <td>
                 {run.month === chosenMonth ? (
-                  <strong>{run.month}</strong>
+                  <strong>{fmtMonthHead(run.month)}</strong>
+                ) : run.month === salaryMonth ? (
+                  // The salary month's own row opens the plain Runs page —
+                  // `?month=` there would read as a past-month view (D15).
+                  <Link to="/admin/company/payroll?tab=runs" className={styles.monthLink}>
+                    {fmtMonthHead(run.month)}
+                  </Link>
                 ) : (
                   <Link
                     to={`/admin/company/payroll?tab=runs&month=${run.month}`}
                     className={styles.monthLink}
                   >
-                    {run.month}
+                    {fmtMonthHead(run.month)}
                   </Link>
                 )}
               </td>

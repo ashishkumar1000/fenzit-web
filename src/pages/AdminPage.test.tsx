@@ -87,6 +87,9 @@ function me(
       role: "company_admin",
       name: "Ravi Kumar",
       platformAdmin: false,
+      // Story 28-5 — the default fixture is the real owner; a test that says
+      // otherwise gets the matching ownership.
+      isOwner: (overrides.role ?? "company_admin") === "company_admin",
       ...overrides,
     });
 }

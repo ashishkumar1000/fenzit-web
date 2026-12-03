@@ -71,6 +71,9 @@ export type AdminLayoutData =
       /** The Leave sidebar badge's count — null when unknown (non-owner, a
        *  failed summary read) so the badge simply doesn't render. */
       pendingLeaves: number | null;
+      /** Story 28-2/28-5 — true only for the real company owner. The heading
+       *  pills read it; every other company admin reads "Admin". */
+      isOwner: boolean;
     }
   | {
       /** Owner only: the company's access has ended. The shell renders the
@@ -242,6 +245,7 @@ export async function adminLoader({ request }: LoaderFunctionArgs): Promise<Admi
       companyLogoUrl: me.tenant?.logoUrl ?? null,
       subscription,
       pendingLeaves,
+      isOwner: me.isOwner === true,
     };
   } catch (error) {
     // A redirect thrown deeper down (no session) is navigation, not a failure.

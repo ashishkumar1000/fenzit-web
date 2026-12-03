@@ -37,12 +37,21 @@ function member(overrides: Partial<MemberRow> & Pick<MemberRow, "userId" | "name
   };
 }
 
-const ARJUN = member({ userId: "u-arjun", name: "Arjun", role: "company_admin" });
+const ARJUN = member({
+  userId: "u-arjun",
+  name: "Arjun",
+  role: "company_admin",
+  // Story 28-2/28-5 — the "(Owner)" mark follows the real owner flag.
+  isOwner: true,
+});
 const PRIYA = member({ userId: "u-priya", name: "Priya" });
 const MEERA = member({ userId: "u-meera", name: "Meera" });
 const VIKAS = member({ userId: "u-vikas", name: "Vikas", role: "viewer" });
 const GONE = member({ userId: "u-gone", name: "Gone", status: "deactivated" });
 const MEENA = member({ userId: "u-meena", name: "Meena" });
+const SECOND_ADMIN = member({ userId: "u-admin", name: "Priya", role: "company_admin" });
+const OLD_ADMIN = member({ userId: "u-old-admin", name: "Old Admin", role: "company_admin" });
+OLD_ADMIN.isOwner = false;
 
 describe("memberHierarchy: the chain line", () => {
   it("is empty when there is no chain", () => {
@@ -64,6 +73,24 @@ describe("memberHierarchy: the chain line", () => {
 
   it("never marks a non-admin branch top as the owner", () => {
     expect(chainLine([{ userId: "u-priya", name: "Priya" }], roleMap([PRIYA]))).toBe("Priya");
+  });
+
+  it("does not mark a second company admin as the owner — flag false or absent", () => {
+    // Story 28-5 D10: the console role value says company_admin for every
+    // admin; only the real owner gets the mark.
+    expect(chainLine([{ userId: "u-admin", name: "Priya" }], roleMap([SECOND_ADMIN]))).toBe(
+      "Priya",
+    );
+    expect(chainLine([{ userId: "u-old-admin", name: "Old Admin" }], roleMap([OLD_ADMIN]))).toBe(
+      "Old Admin",
+    );
+    // An older backend that sends no flag at all is not the owner either.
+    expect(
+      reportsToLine(
+        { ...PRIYA, chain: [{ userId: "u-admin", name: "Priya" }] },
+        roleMap([SECOND_ADMIN]),
+      ),
+    ).toBe("Priya");
   });
 
   it("degrades to a plain chain when the roster read failed", () => {
@@ -171,7 +198,9 @@ describe("memberHierarchy: the D13 viewer note", () => {
 
 describe("memberHierarchy: role words", () => {
   it("never prints a database slug", () => {
-    expect(roleWord("company_admin")).toBe("Owner");
+    // Story 28-5 — the plain role word no longer claims ownership; the pill
+    // shows "Owner" only from the real `isOwner` flag.
+    expect(roleWord("company_admin")).toBe("Admin");
     expect(roleWord("employee")).toBe("Employee");
     expect(roleWord("viewer")).toBe("Viewer");
     expect(roleWord("technician")).toBe("Team member");
@@ -235,7 +264,7 @@ describe("memberHierarchy: helpers", () => {
   });
 
   it("builds the role map and tolerates a malformed roster", () => {
-    expect(roleMap([ARJUN, PRIYA]).get("u-arjun")).toBe("company_admin");
+    expect(roleMap([ARJUN, PRIYA]).get("u-arjun")).toBe("owner");
     expect(roleMap(undefined as unknown as MemberRow[]).size).toBe(0);
   });
 });

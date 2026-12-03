@@ -1,13 +1,13 @@
 import { apiFetch } from "../../services/api";
 import type {
   DeductionHeadView,
+  DivisorConvention,
   EmploymentView,
   FormulaNode,
-  PayrollCalendarView,
   PayrollMonthStatusView,
   PayrollPfConfigView,
   PayrollPfExclusionView,
-  PayrollStateRulesView,
+  PayrollSettingsView,
   SalaryComponentView,
   SalaryStructureView,
   TdsConfigView,
@@ -209,36 +209,43 @@ export function fetchTdsConfig(token: string, signal?: AbortSignal): Promise<Tds
   });
 }
 
-/** ── Calendar, month status, state rules (23-4) ───────────────────────── */
+/** ── Settings and month status (28-3, 28-4) ───────────────────────────── */
 
-export function fetchCalendar(token: string, signal?: AbortSignal): Promise<PayrollCalendarView[]> {
-  return apiFetch<PayrollCalendarView[]>("/api/v1/payroll/calendar", {
+/** The company's one divisor setting. `GET /payroll/settings` answers for any
+ *  company admin; saving the current value changes nothing (no audit). */
+export function fetchSettings(token: string, signal?: AbortSignal): Promise<PayrollSettingsView> {
+  return apiFetch<PayrollSettingsView>("/api/v1/payroll/settings", {
     headers: { Authorization: `Bearer ${token}` },
     signal,
   });
 }
 
-/** Absent fields keep the default (the BE's full-envelope idiom: a
- *  same-date save replaces the whole row, missing fields fall back to the
- *  defaults — NOT to the replaced revision's values). */
-export function saveCalendar(
+export function saveSettings(
   token: string,
-  body: {
-    effectiveFrom: string;
-    divisorConvention?: PayrollCalendarView["divisorConvention"];
-    cutoffDay?: number;
-    payDate?: number;
-  },
+  divisorConvention: DivisorConvention,
   signal?: AbortSignal,
-): Promise<PayrollCalendarView> {
-  return apiFetch<PayrollCalendarView>("/api/v1/payroll/calendar", {
+): Promise<PayrollSettingsView> {
+  return apiFetch<PayrollSettingsView>("/api/v1/payroll/settings", {
     method: "PUT",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ divisorConvention }),
     signal,
   });
 }
 
+/** The salary month the company is on — the Runs tab asks this first and never
+ *  decides a month from its own clock. */
+export function fetchCurrentMonthStatus(
+  token: string,
+  signal?: AbortSignal,
+): Promise<PayrollMonthStatusView> {
+  return apiFetch<PayrollMonthStatusView>("/api/v1/payroll/months/current", {
+    headers: { Authorization: `Bearer ${token}` },
+    signal,
+  });
+}
+
+/** One named month (Salary History opens a past month with this). */
 export function fetchMonthStatus(
   token: string,
   month: string,
@@ -246,29 +253,6 @@ export function fetchMonthStatus(
 ): Promise<PayrollMonthStatusView> {
   return apiFetch<PayrollMonthStatusView>(`/api/v1/payroll/months/${encodeURIComponent(month)}`, {
     headers: { Authorization: `Bearer ${token}` },
-    signal,
-  });
-}
-
-export function fetchStateRules(
-  token: string,
-  signal?: AbortSignal,
-): Promise<PayrollStateRulesView> {
-  return apiFetch<PayrollStateRulesView>("/api/v1/payroll/state-rules", {
-    headers: { Authorization: `Bearer ${token}` },
-    signal,
-  });
-}
-
-export function saveStateRules(
-  token: string,
-  notified: boolean,
-  signal?: AbortSignal,
-): Promise<PayrollStateRulesView> {
-  return apiFetch<PayrollStateRulesView>("/api/v1/payroll/state-rules", {
-    method: "PUT",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ notified }),
     signal,
   });
 }

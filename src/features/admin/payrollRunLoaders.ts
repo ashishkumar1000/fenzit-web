@@ -3,8 +3,7 @@ import { clearSession } from "../../services/session";
 import { isAuthError } from "./adminLoader";
 import { fetchMembers, type MemberRow } from "./companyApi";
 import { settle, type Slice } from "./slice";
-import { istToday } from "./format";
-import { fetchMonthStatus } from "./payrollApi";
+import { fetchCurrentMonthStatus, fetchMonthStatus } from "./payrollApi";
 import type { PayrollMonthStatusView } from "./payrollViews";
 import {
   fetchMonthLock,
@@ -20,12 +19,13 @@ import type { PayrollTab } from "./payrollLoaders";
 
 /**
  * The runs/audit tabs' data. One GET /payroll/runs serves both the month's
- * run lookup and the history (the BE answers the newest 50); the month
- * defaults to the newest run's month — the lock/summary work — and falls
- * back to the current month on a fresh company. The lock confirmation is
- * fetched for a locked month (the BE 404s an unlocked one; that maps to
- * null). Off-cycle staging WRITES are deferred (they need the membership
- * row id no shipped members surface carries); the lines render read-only.
+ * run lookup and the history (the BE answers the newest 50); the month is the
+ * BE's salary month (`runnableMonth`) — the web never decides it and never
+ * reads its own clock. `?month=` opens a past month read-only from History.
+ * The lock confirmation is fetched for a locked month (the BE 404s an
+ * unlocked one; that maps to null). Off-cycle staging WRITES are deferred
+ * (they need the membership row id no shipped members surface carries); the
+ * lines render read-only.
  */
 
 export type PayrollRunTabData =
@@ -33,6 +33,10 @@ export type PayrollRunTabData =
       state: "ok";
       tab: "runs";
       month: string;
+      /** The salary month the company is on — always the BE's answer. */
+      salaryMonth: string;
+      /** The month was asked for by `?month=` and is not the salary month. */
+      viewingOther: boolean;
       monthStatus: Slice<PayrollMonthStatusView>;
       /** The chosen month's newest run, or null when it never ran. */
       run: PayrollRunView | null;
@@ -68,13 +72,21 @@ export async function loadRunsTab(
   token: string,
   tab: PayrollTab,
 ): Promise<PayrollRunTabData | RunTabFail> {
-  const params = new URL(request.url).searchParams;
-  const requested = params.get("month") ?? "";
+  const requested = new URL(request.url).searchParams.get("month") ?? "";
   try {
-    const history = await fetchRuns(token, request.signal);
-    const month = MONTH_SHAPE.test(requested)
-      ? requested
-      : (history[0]?.month ?? istToday().slice(0, 7));
+    // The salary month comes from the BE (SR8/SNR1); the history is the other
+    // independent read. A failed salary-month read must never guess a month.
+    const [current, history] = await Promise.all([
+      settle(() => fetchCurrentMonthStatus(token, request.signal)),
+      fetchRuns(token, request.signal),
+    ]);
+    if (!current.ok) return { state: "failed", tab };
+    const salaryMonth = current.data.runnableMonth;
+    // The BE owns the month; a malformed answer must never become the page's
+    // month (it would address a garbage run/lock path).
+    if (!MONTH_SHAPE.test(salaryMonth)) return { state: "failed", tab };
+    const month = MONTH_SHAPE.test(requested) ? requested : salaryMonth;
+    const viewingOther = month !== salaryMonth;
     const run = history.find((r) => r.month === month) ?? null;
     const runStale =
       run !== null &&
@@ -82,7 +94,9 @@ export async function loadRunsTab(
       run.startedAt !== null &&
       Date.now() - new Date(run.startedAt).getTime() > STALE_RUNNING_MS;
     const [monthStatus, lock, offCycleLines, members] = await Promise.all([
-      settle(() => fetchMonthStatus(token, month, request.signal)),
+      month === salaryMonth
+        ? Promise.resolve({ ok: true as const, data: current.data })
+        : settle(() => fetchMonthStatus(token, month, request.signal)),
       settle(() => fetchMonthLock(token, month, request.signal)),
       settle(() => fetchOffCycleLines(token, month, request.signal)),
       settle(() => fetchMembers(token, request.signal)),
@@ -91,6 +105,8 @@ export async function loadRunsTab(
       state: "ok",
       tab: "runs",
       month,
+      salaryMonth,
+      viewingOther,
       monthStatus,
       run,
       runStale,

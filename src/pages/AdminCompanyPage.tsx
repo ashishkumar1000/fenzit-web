@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLoaderData, useLocation, useNavigation, useRevalidator } from "react-router";
-import { CalendarDays, ChevronRight, Star } from "lucide-react";
+import { CalendarDays, ChevronRight } from "lucide-react";
 import type { adminCompanyLoader } from "../features/admin/adminCompanyLoader";
 import type { SubscriptionFacts } from "../features/admin/adminCompanyLoader";
 import type {
@@ -13,6 +13,8 @@ import type { AttendanceTrendDay, AttendanceTrendResponse } from "../features/ad
 import { SkeletonRow, SkeletonSlot } from "../components/ui/Skeleton";
 import { TrendChart } from "../features/admin/components/TrendChart";
 import { fmtDayMonth, fmtIstDay, istToday } from "../features/admin/format";
+import { RolePill } from "../features/admin/components/RolePill";
+import { useIsOwner } from "../features/admin/useIsOwner";
 import styles from "./AdminCompanyPage.module.css";
 
 /** The exec dashboard's chart hues — the Stitch mock's literal palette. The
@@ -51,6 +53,7 @@ export function AdminCompanyPage() {
   const revalidator = useRevalidator();
   const navigation = useNavigation();
   const busy = revalidator.state !== "idle" || navigation.state !== "idle";
+  const isOwner = useIsOwner();
   // The charts' preset is read from the address on every render — a preset
   // link is navigation, and the loader refetches both slices for it.
   const location = useLocation();
@@ -103,10 +106,7 @@ export function AdminCompanyPage() {
         <div>
           <h1 className={styles.heading}>
             {data.selfName === null ? "Hello" : `Hello, ${data.selfName}`}
-            <span className={styles.rolePill}>
-              <Star size={13} className={styles.rolePillIcon} fill="currentColor" />
-              Owner
-            </span>
+            <RolePill role="company_admin" isOwner={isOwner} size="heading" />
           </h1>
           <p className={styles.lede}>
             See today's updates, work reports, and all company lists in one place.

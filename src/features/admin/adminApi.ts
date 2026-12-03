@@ -68,6 +68,9 @@ export type CurrentUser = {
    *  truth only — the create endpoint re-checks server-side. */
   canCreateJobs?: boolean;
   jobApprovalRequired?: boolean;
+  /** Story 28-2 — true only for the company owner. Optional so an older
+   *  backend never breaks the shape; absent reads as "not the owner". */
+  isOwner?: boolean;
 };
 
 /** GET /api/v1/users/me on fenzit-be. Needs the signed-in token. */

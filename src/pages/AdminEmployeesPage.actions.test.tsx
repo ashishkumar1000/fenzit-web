@@ -134,7 +134,9 @@ describe("Employees: Download list", () => {
     const [header, first, second] = text.slice(1).split("\n");
     expect(header).toBe("Name,Email,Phone,Employee Code,Role,Status,Joined On");
     expect(first).toContain(`"'=HYPERLINK(""x"")"`);
-    expect(first).toContain(`"Owner"`);
+    // 28-5: the role column words an admin by what they are; the owner pill is
+    // the only place "Owner" appears.
+    expect(first).toContain(`"Admin"`);
     expect(second).toContain(`"Meera ""Mee"" K"`);
     expect(second).toContain(`"Invited"`);
     expect(second).toContain(`"Jan 01, 2026"`);

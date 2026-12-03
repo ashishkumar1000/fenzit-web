@@ -8,7 +8,8 @@ import { RegionTableSkeleton } from "../features/admin/components/RegionSkeleton
 import { SectionCard } from "../features/admin/components/SectionCard";
 import { Tabs } from "../features/admin/components/Tabs";
 import { SkeletonSlot } from "../components/ui/Skeleton";
-import { CrownIcon } from "../components/ui/consoleIcons";
+import { RolePill } from "../features/admin/components/RolePill";
+import { useIsOwner } from "../features/admin/useIsOwner";
 import styles from "./AdminLeavePage.module.css";
 
 const LEAVE_TABS = [
@@ -30,6 +31,7 @@ export function AdminLeavePage() {
   const data = useLoaderData<typeof adminLeaveLoader>();
   const revalidator = useRevalidator();
   const busy = revalidator.state !== "idle";
+  const isOwner = useIsOwner();
   const location = useLocation();
   const navigation = useNavigation();
   // The panel region's load: a same-page address change (tab, month, status,
@@ -77,10 +79,7 @@ export function AdminLeavePage() {
         <div>
           <h1 className={styles.heading}>
             {data.selfName === null ? "Hello" : `Hello, ${data.selfName}`}
-            <span className={styles.rolePill}>
-              <CrownIcon size={13} className={styles.rolePillIcon} />
-              Owner
-            </span>
+            <RolePill role="company_admin" isOwner={isOwner} size="heading" />
           </h1>
           <p className={styles.lede}>
             Decide how many days off employees can take and approve or reject their leave requests.

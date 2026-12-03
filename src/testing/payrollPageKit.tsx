@@ -17,11 +17,10 @@ import { pageOf, row, team, type Row } from "./employeesPageKit";
 import type {
   DeductionHeadView,
   EmploymentView,
-  PayrollCalendarView,
   PayrollMonthStatusView,
   PayrollPfConfigView,
   PayrollPfExclusionView,
-  PayrollStateRulesView,
+  PayrollSettingsView,
   SalaryComponentView,
   SalaryStructureView,
   TdsConfigView,
@@ -109,19 +108,23 @@ const TDS: TdsConfigView = {
 
 const EPOCH = "1970-01-01T00:00:00.000Z";
 
-/** A fresh company's month status: no calendar row yet, nobody with a
- *  joining date — the BE's real shape for an unconfigured month. */
+/** A company on its November salary month, runnable, not locked: the BE's
+ *  shape for the runs tab (28-3/28-4). Tests copy it and override fields. */
 function defaultMonthStatus(): PayrollMonthStatusView {
   return {
     month: "2026-11",
+    runnableMonth: "2026-11",
+    canRun: true,
+    runBlockedReason: null,
+    reminderPhase: "due",
+    pendingLeaveRequests: 0,
+    missingCheckouts: 0,
     divisorConvention: "fixed-26",
-    cutoffDay: 25,
-    payDate: 1,
-    effectiveFrom: null,
+    lastRunDivisor: null,
     locked: false,
-    firstPayrollMonth: null,
-    notRunnableReason:
-      "Nobody has a joining date yet — set join dates in the employee records to start running payroll",
+    canLock: true,
+    lockBlockedReason: null,
+    ownerName: "Ravi Kumar",
   };
 }
 
@@ -133,11 +136,15 @@ export const payroll = {
   pfRows: [] as PayrollPfConfigView[],
   pfExclusions: {} as Record<string, PayrollPfExclusionView>,
   tds: TDS,
-  calendar: [] as PayrollCalendarView[],
-  /** GET /payroll/months/:month — the calendar probe and the runs tab both
-   *  read this one endpoint, so they share this one knob. */
+  /** GET /payroll/settings — one divisor setting for the whole company. */
+  settings: {
+    divisorConvention: "fixed-26",
+    firstSalaryMonth: "2026-10",
+    updatedAt: EPOCH,
+  } as PayrollSettingsView,
+  /** GET /payroll/months/current and GET /payroll/months/:month — the runs
+   *  tab reads this one knob for the salary month and a viewed past month. */
   monthStatus: defaultMonthStatus(),
-  stateRules: { notified: false, updatedAt: EPOCH } as PayrollStateRulesView,
   employment: {} as Record<string, EmploymentView>,
   /** When set, the named endpoint answers with this status + body — refusals
    *  carry the error envelope; a success-shaped entry (e.g. a POST answered
@@ -239,7 +246,8 @@ function answerGet(path: string, pathname: string, method: string): Response | u
     return jsonResponse(payroll.pfExclusions[userId] ?? { excluded: false, updatedAt: EPOCH });
   }
   if (pathname.endsWith("/payroll/tds-config")) return jsonResponse(payroll.tds);
-  if (pathname.endsWith("/payroll/calendar")) return jsonResponse(payroll.calendar);
+  if (pathname.endsWith("/payroll/settings")) return jsonResponse(payroll.settings);
+  if (pathname.endsWith("/payroll/months/current")) return jsonResponse(payroll.monthStatus);
   if (/\/payroll\/months\/[\d-]+\/lock$/.test(pathname)) {
     return payroll.runs.lock === null
       ? jsonResponse({ error_code: "RESOURCE_NOT_FOUND", message: "not locked" }, 404)
@@ -257,7 +265,6 @@ function answerGet(path: string, pathname: string, method: string): Response | u
   if (/\/payroll\/audit$/.test(pathname)) {
     return jsonResponse(payroll.runs.audit);
   }
-  if (pathname.endsWith("/payroll/state-rules")) return jsonResponse(payroll.stateRules);
   if (/\/members\/[^/]+\/employment$/.test(pathname)) {
     const userId = pathname.split("/")[4];
     const row_ = payroll.employment[userId];
@@ -287,6 +294,7 @@ export function payrollStandard(url: string): Response {
       phoneNumber: "9900000001",
       employeeCode: null,
       status: "active",
+      isOwner: true,
     });
   }
   if (pathname.endsWith("/members/page")) {
@@ -354,8 +362,11 @@ export function setUpPayrollPageTests(): void {
     payroll.pfRows = [];
     payroll.pfExclusions = {};
     payroll.tds = TDS;
-    payroll.calendar = [];
-    payroll.stateRules = { notified: false, updatedAt: EPOCH };
+    payroll.settings = {
+      divisorConvention: "fixed-26",
+      firstSalaryMonth: "2026-10",
+      updatedAt: EPOCH,
+    };
     payroll.employment = { "u-a": employment("u-a") };
     payroll.refusals = {};
     payroll.monthStatus = defaultMonthStatus();

@@ -16,7 +16,6 @@ import {
   ApprovalTagIcon,
   BellIcon,
   ClipboardListIcon,
-  CrownIcon,
   PowerIcon,
   UserCheckIcon,
   UsersIcon,
@@ -24,6 +23,8 @@ import {
 } from "../components/ui/consoleIcons";
 import { JOB_WORDS, ROLE_WORDS, SORT_WORDS } from "../features/admin/employeesLabels";
 import { Tabs } from "../features/admin/components/Tabs";
+import { RolePill } from "../features/admin/components/RolePill";
+import { useIsOwner } from "../features/admin/useIsOwner";
 import { EMPLOYEE_TABS, EMPLOYEES_PATH } from "../features/admin/employeeImport/employeeTabs";
 import styles from "./AdminEmployeesPage.module.css";
 import { LoadFailed } from "../features/admin/components/LoadFailed";
@@ -41,6 +42,7 @@ export function AdminEmployeesPage() {
   const navigation = useNavigation();
   const location = useLocation();
   const revalidator = useRevalidator();
+  const isOwner = useIsOwner();
 
   if (data.state === "failed") {
     return (
@@ -110,10 +112,7 @@ export function AdminEmployeesPage() {
         <div>
           <h1 className={styles.heading}>
             {selfName === null ? "Hello" : `Hello, ${selfName}`}
-            <span className={styles.rolePill}>
-              <CrownIcon size={13} className={styles.rolePillIcon} />
-              Owner
-            </span>
+            <RolePill role="company_admin" isOwner={isOwner} size="heading" />
           </h1>
           <p className={styles.lede}>
             Manage your team, send invitations, update employee details and approve their jobs from
@@ -147,7 +146,7 @@ export function AdminEmployeesPage() {
               defaultValue="all"
               options={[
                 { value: "all", text: "All Roles", count: result.stats.byRole.all },
-                { value: "company_admin", text: "Owner", count: result.stats.byRole.company_admin },
+                { value: "company_admin", text: "Admin", count: result.stats.byRole.company_admin },
                 { value: "employee", text: "Employee", count: result.stats.byRole.employee },
                 { value: "viewer", text: "Viewer", count: result.stats.byRole.viewer },
               ]}

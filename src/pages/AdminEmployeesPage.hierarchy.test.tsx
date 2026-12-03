@@ -18,6 +18,8 @@ setUpEmployeesPageTests();
 
 const OWNER = row("u-owner", "Ravi Kumar", "company_admin", "active");
 OWNER.headcount = 2;
+// Story 28-5 — the "(Owner)" mark follows the real owner flag.
+OWNER.isOwner = true;
 
 const PRIYA = {
   ...row("u-priya", "Priya Nair", "employee", "active"),

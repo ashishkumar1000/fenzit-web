@@ -1,4 +1,4 @@
-import type { ActionFunctionArgs } from "react-router";
+import { redirect, type ActionFunctionArgs } from "react-router";
 import { requireConsoleRole } from "./adminLoader";
 import { withPayrollError } from "./payrollAction";
 import { normalizeMoney } from "./payrollFormat";
@@ -48,7 +48,7 @@ function errorResult(intent: string, message: string): PayrollRunActionResult {
 export async function adminPayrollRunAction(
   { request }: ActionFunctionArgs,
   form: FormData,
-): Promise<PayrollRunActionResult> {
+): Promise<PayrollRunActionResult | Response> {
   const intent = text(form, "intent");
   try {
     const { token } = await requireConsoleRole(request, ["owner"]);
@@ -68,7 +68,10 @@ export async function adminPayrollRunAction(
         const month = text(form, "month");
         if (!MONTH_SHAPE.test(month)) return errorResult(intent, BAD_SEND);
         await lockMonth(token, month, request.signal);
-        return { kind: "lock-month", state: "done" };
+        // Land on the locked month itself: once it locks, the salary month
+        // becomes the next one, so without this the owner would see an empty
+        // next month and never the receipt (28-5 D15).
+        return redirect(`/admin/company/payroll?tab=runs&month=${encodeURIComponent(month)}`);
       }
       case "override-set": {
         const userId = text(form, "userId");

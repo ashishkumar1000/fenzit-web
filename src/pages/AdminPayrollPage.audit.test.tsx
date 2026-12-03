@@ -97,6 +97,57 @@ describe("Payroll: the audit tab", () => {
     expect(screen.getByText(/2026-10 – the run executor stopped before finishing/)).toBeTruthy();
   });
 
+  it("shows a divisor change old → new and keeps the legacy rows readable", async () => {
+    payroll.runs.audit = [
+      entry({
+        action: "payroll.divisor_saved",
+        details: { old: "fixed-26", new: "fixed-30" },
+      }),
+      entry({
+        action: "payroll.divisor_saved",
+        details: { old: "weird-value", new: "fixed-30" },
+      }),
+      entry({
+        action: "payroll.divisor_saved",
+        details: { old: null, new: "calendar" },
+      }),
+      entry({
+        action: "payroll.calendar_saved",
+        details: { effective_from: "2026-09-01" },
+      }),
+      entry({
+        action: "payroll.state_rules_updated",
+        details: { notified: true },
+      }),
+      entry({
+        action: "payroll.month_locked",
+        details: { month: "2026-11", issuedOn: "2026-12-01" },
+      }),
+      entry({
+        action: "payroll.month_locked",
+        // A value the BE never sends must not print "Payslips issued Invalid".
+        details: { month: "2026-10", issuedOn: "not-a-date" },
+      }),
+    ];
+    renderPayrollAt("/admin/company/payroll?tab=audit");
+
+    await screen.findAllByText("How a day's pay is worked out changed");
+    expect(screen.getAllByText("How a day's pay is worked out changed").length).toBe(3);
+    expect(screen.getByText(/From 26 days to 30 days/)).toBeTruthy();
+    // An unknown divisor value renders as given, never as "undefined".
+    expect(screen.getByText(/From weird-value to 30 days/)).toBeTruthy();
+    expect(screen.getByText(/From the old setting to Actual days in the month/)).toBeTruthy();
+    // The legacy rows still render their own labels and lines (SR11).
+    expect(screen.getByText("Salary settings updated")).toBeTruthy();
+    expect(screen.getByText(/Starts from 2026-09-01/)).toBeTruthy();
+    expect(screen.getByText("State government rules updated")).toBeTruthy();
+    expect(screen.getByText(/Marked as updated/)).toBeTruthy();
+    // The lock's issue date comes from the backend's company-local day.
+    expect(screen.getByText(/2026-11 – Payslips issued 1 Dec 2026/)).toBeTruthy();
+    expect(screen.getByText(/2026-10$/)).toBeTruthy();
+    expect(screen.queryByText(/Payslips issued not-a-date/)).toBeNull();
+  });
+
   it("shows the honest truncation note at the cap", async () => {
     payroll.runs.audit = Array.from({ length: 100 }, (_, i) =>
       entry({

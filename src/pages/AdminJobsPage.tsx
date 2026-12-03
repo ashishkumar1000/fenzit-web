@@ -29,9 +29,10 @@ import {
   ApprovalTagIcon,
   BellIcon,
   ClipboardListIcon,
-  CrownIcon,
   ZapIcon,
 } from "../components/ui/consoleIcons";
+import { RolePill } from "../features/admin/components/RolePill";
+import { useIsOwner } from "../features/admin/useIsOwner";
 import styles from "./AdminJobsPage.module.css";
 
 const JOBS_PATH = "/admin/company/jobs";
@@ -526,15 +527,13 @@ export function AdminJobsPage() {
 /** The owner's greeting block: name, the Owner pill, and the page's two
  *  actions — create and export. */
 function OwnerHeader({ selfName }: { selfName: string | null }) {
+  const isOwner = useIsOwner();
   return (
     <header className={styles.pageHead}>
       <div>
         <h1 className={styles.heading}>
           {selfName === null ? "Hello" : `Hello, ${selfName}`}
-          <span className={styles.rolePill}>
-            <CrownIcon size={13} className={styles.rolePillIcon} />
-            Owner
-          </span>
+          <RolePill role="company_admin" isOwner={isOwner} size="heading" />
         </h1>
         <p className={styles.lede}>
           Create jobs, assign them to employees and track every job until it is completed.

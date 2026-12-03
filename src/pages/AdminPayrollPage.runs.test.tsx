@@ -1,15 +1,15 @@
 import { describe, expect, it } from "bun:test";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { sentRequests } from "../testing/fetchMock";
+import { jsonResponse, sentRequests, setRespond } from "../testing/fetchMock";
 import {
   lastSent,
   offCycleRow,
   payroll,
+  payrollStandard,
   renderPayrollAt,
   runRow,
   setUpPayrollPageTests,
 } from "../testing/payrollPageKit";
-import { istToday } from "../features/admin/format";
 import type { LockView } from "../features/admin/payrollRunApi";
 
 setUpPayrollPageTests();
@@ -35,41 +35,47 @@ const G_ROW = runRow({
 });
 
 describe("Payroll: the runs tab", () => {
-  it("defaults the month to the newest run's month", async () => {
+  it("renders the month's facts and the BE's blocked reason as display copy", async () => {
+    payroll.monthStatus = {
+      ...payroll.monthStatus,
+      canRun: false,
+      runBlockedReason: "You can run December from 1 January",
+      lastRunDivisor: null,
+    };
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+    await screen.findByText("Daily Salary Calculation");
+    expect(screen.getByText("26 days")).toBeTruthy();
+    // canRun false shows the backend's reason in place of the button.
+    expect(screen.getByText("You can run December from 1 January")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Calculate Salary" })).toBeNull();
+    // D16: the blocked reason explains, so the loose-ends block stays away.
+    expect(screen.queryByText("Before you run")).toBeNull();
+  });
+
+  it("lists the loose ends before a first run, and hides them once the month is run", async () => {
+    payroll.monthStatus = {
+      ...payroll.monthStatus,
+      pendingLeaveRequests: 1,
+      missingCheckouts: 2,
+    };
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+    await screen.findByText("Before you run");
+    expect(screen.getByText("1 pending leave request")).toBeTruthy();
+    expect(screen.getByText("2 days with a missing check-out")).toBeTruthy();
+    expect(screen.queryByText("No pending leave requests")).toBeNull();
+  });
+
+  it("hides the loose ends after the month's run is completed", async () => {
     payroll.runs.history = [G_ROW];
+    payroll.monthStatus = {
+      ...payroll.monthStatus,
+      pendingLeaveRequests: 2,
+      missingCheckouts: 1,
+    };
     renderPayrollAt("/admin/company/payroll?tab=runs");
     await screen.findByText("Salary Calculation Summary");
-    expect(sentRequests().some((r) => r.url.includes("/payroll/months/2026-11"))).toBe(true);
-    expect(
-      sentRequests().some((r) => r.url.includes("/payroll/off-cycle-lines?month=2026-11")),
-    ).toBe(true);
-  });
-
-  it("falls back to the current month on a fresh company", async () => {
-    renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText("No employee joining date has been added yet.");
-    // The fallback IS istToday — compute the expectation from the same
-    // source so the test survives the wall clock leaving 2026-11.
-    expect(
-      sentRequests().some((r) => r.url.includes(`/payroll/months/${istToday().slice(0, 7)}`)),
-    ).toBe(true);
-  });
-
-  it("renders the month's policy and the BE's reason as display copy", async () => {
-    payroll.monthStatus = {
-      month: "2026-11",
-      divisorConvention: "fixed-26",
-      cutoffDay: 25,
-      payDate: 1,
-      effectiveFrom: null,
-      locked: false,
-      firstPayrollMonth: "2026-09",
-      notRunnableReason: null,
-    };
-    renderPayrollAt("/admin/company/payroll?tab=runs&month=2026-11");
-    await screen.findByText("Salary Rule Used");
-    expect(screen.getByText("Default Settings")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Calculate Salary" })).toBeTruthy();
+    expect(screen.queryByText("Before you run")).toBeNull();
+    expect(screen.queryByText(/pending leave request/)).toBeNull();
   });
 
   it("renders the completed summary exactly as the BE built it", async () => {
@@ -222,13 +228,15 @@ describe("Payroll: the runs tab", () => {
 
   it("renders the runs tab's failed reads as one retry line", async () => {
     payroll.refusals = {
-      "GET /payroll/months/2026-11": {
+      "GET /payroll/months/current": {
         status: 500,
         body: { error_code: "INTERNAL_ERROR", message: "boom" },
       },
     };
-    renderPayrollAt("/admin/company/payroll?tab=runs&month=2026-11");
-    await screen.findByText(/We could not load the salary details/);
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+    // A failed salary-month read leaves the month unknown, so the tab takes
+    // its failed state — one retry line, never a guessed month.
+    await screen.findByText(/This page could not load/);
     expect(screen.getByRole("alert")).toBeTruthy();
   });
 
@@ -258,9 +266,11 @@ describe("Payroll: the runs tab", () => {
       },
     };
     payroll.runs.lock = lock;
+    // The real backend moves the salary month on once November locks.
     payroll.monthStatus = {
       ...payroll.monthStatus,
       locked: true,
+      runnableMonth: "2026-12",
     };
     fireEvent.click(screen.getByRole("button", { name: "Lock This Month" }));
     const dialog = screen.getByRole("dialog");
@@ -269,15 +279,185 @@ describe("Payroll: the runs tab", () => {
       const sent = lastSent("/payroll/months/2026-11/lock", "POST");
       expect(sent.body).toEqual({});
     });
-    // After the save the loader refetches; the same dialog shows the BE's
-    // receipt and the card behind renders its sentences read-only.
+    // After the save the action lands on the locked month (D15): the loader
+    // refetches, the receipt renders read-only and the page offers the way
+    // back to the new salary month.
     expect(
       (await screen.findAllByText(/its payslips, deductions and attendance can no longer change/))
         .length,
     ).toBeGreaterThan(0);
-    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" })).toBeTruthy();
+    expect(await screen.findByText("Month Locked")).toBeTruthy();
     expect(screen.getByText(/A lock cannot be undone/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to December 2026" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Calculate Salary" })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("replaces the Lock button with the backend's own reason for the owner", async () => {
+    payroll.runs.history = [G_ROW];
+    payroll.monthStatus = {
+      ...payroll.monthStatus,
+      canLock: false,
+      lockBlockedReason: "This month has not ended yet.",
+    };
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+    await screen.findByText("This month has not ended yet.");
+    expect(screen.queryByRole("button", { name: "Lock This Month" })).toBeNull();
+    // The month is still finished, so its summary stays.
+    expect(screen.getByText("Salary Calculation Summary")).toBeTruthy();
+  });
+
+  it("tells a second admin who can lock, from the backend's owner name", async () => {
+    setRespond((url) => {
+      if (new URL(url, "http://localhost").pathname.endsWith("/users/me")) {
+        return jsonResponse({
+          id: "u-admin",
+          role: "company_admin",
+          name: "Priya Nair",
+          platformAdmin: false,
+          email: null,
+          countryCode: "+91",
+          phoneNumber: "9900000002",
+          employeeCode: null,
+          status: "active",
+          isOwner: false,
+        });
+      }
+      return payrollStandard(url);
+    });
+    payroll.runs.history = [G_ROW];
+    payroll.monthStatus = {
+      ...payroll.monthStatus,
+      canLock: false,
+      lockBlockedReason: "Only the company owner can lock salary.",
+    };
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+
+    expect(await screen.findByText("Only Ravi Kumar can lock this month")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Lock This Month" })).toBeNull();
+    // The heading pill follows the real owner flag (D10), not the role value.
+    expect(screen.getAllByText("Admin").length).toBeGreaterThan(0);
+  });
+
+  it("shows the backend's lock reason when the company has no owner name", async () => {
+    setRespond((url) => {
+      if (new URL(url, "http://localhost").pathname.endsWith("/users/me")) {
+        return jsonResponse({
+          id: "u-admin",
+          role: "company_admin",
+          name: "Priya Nair",
+          platformAdmin: false,
+          email: null,
+          countryCode: "+91",
+          phoneNumber: "9900000002",
+          employeeCode: null,
+          status: "active",
+          isOwner: false,
+        });
+      }
+      return payrollStandard(url);
+    });
+    payroll.runs.history = [G_ROW];
+    payroll.monthStatus = {
+      ...payroll.monthStatus,
+      canLock: false,
+      ownerName: "",
+      lockBlockedReason: "Only the company owner can lock salary.",
+    };
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+
+    expect(await screen.findByText("Only the company owner can lock salary.")).toBeTruthy();
+    // Never "Only  can lock this month".
+    expect(screen.queryByText(/^Only\s+can lock/)).toBeNull();
+  });
+
+  it("opens a past month read-only, with a way back and no run or lock controls", async () => {
+    payroll.runs.history = [runRow({ month: "2026-10" })];
+    renderPayrollAt("/admin/company/payroll?tab=runs&month=2026-10");
+
+    // The page's month is October, the salary month is still November.
+    await screen.findByText("October 2026", { selector: "h2" });
+    const back = screen.getByRole("link", { name: "Back to November 2026" });
+    expect(back.getAttribute("href")).toBe("/admin/company/payroll?tab=runs");
+    expect(screen.queryByRole("button", { name: "Calculate Salary" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Calculate Again" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Lock This Month" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Change Government Deduction Amount" })).toBeNull();
+    // The reminder and loose ends are about the salary month, not this one.
+    expect(screen.queryByText(/Run salary for November 2026/)).toBeNull();
+    expect(screen.queryByText("Before you run")).toBeNull();
+  });
+
+  it("shows the divisor-changed notice when the run and the setting differ", async () => {
+    payroll.runs.history = [G_ROW];
+    payroll.monthStatus = {
+      ...payroll.monthStatus,
+      divisorConvention: "fixed-30",
+      lastRunDivisor: "fixed-26",
+    };
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+    await screen.findByText(/Divisor changed since this month was run/);
+  });
+
+  it("hides the divisor-changed notice when the run used the current setting", async () => {
+    payroll.runs.history = [G_ROW];
+    payroll.monthStatus = {
+      ...payroll.monthStatus,
+      divisorConvention: "fixed-30",
+      lastRunDivisor: "fixed-30",
+    };
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+    await screen.findByText("Salary Calculation Summary");
+    expect(screen.queryByText(/Divisor changed since this month was run/)).toBeNull();
+  });
+
+  it("hides the divisor-changed notice while a run is still going", async () => {
+    // An in-flight run has no last divisor yet; the notice is about a
+    // completed run's slips, never a live one.
+    payroll.runs.history = [runRow({ month: "2026-11", status: "running", finishedAt: null })];
+    payroll.monthStatus = {
+      ...payroll.monthStatus,
+      divisorConvention: "fixed-30",
+      lastRunDivisor: null,
+    };
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+    await screen.findAllByText("In Progress");
+    expect(screen.queryByText(/Divisor changed since this month was run/)).toBeNull();
+  });
+
+  it("posts one lock on a double click", async () => {
+    // The confirm button disables while the action runs; the first lock is
+    // held here so the second click meets a disabled button.
+    const held = new Promise<Response>(() => {});
+    payroll.runs.history = [G_ROW];
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+    await screen.findByRole("button", { name: "Lock This Month" });
+    setRespond((url) => {
+      if (url.includes("/payroll/months/2026-11/lock")) return held;
+      return payrollStandard(url);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Lock This Month" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Lock Permanently" }));
+
+    const locking = await within(dialog).findByRole("button", { name: "Locking…" });
+    await waitFor(() => expect(locking).toBeDisabled());
+    fireEvent.click(locking);
+
+    const posts = sentRequests().filter(
+      (r) => r.url.includes("/payroll/months/2026-11/lock") && r.method === "POST",
+    );
+    expect(posts.length).toBe(1);
+  });
+
+  it("shows the overdue notice on the Salary Runs page for everyone", async () => {
+    payroll.monthStatus = { ...payroll.monthStatus, reminderPhase: "overdue" };
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "November 2026 salary is overdue. Wages must be paid by the 7th of the month after.",
+    );
   });
 
   it("renders the month's off-cycle lines with their status", async () => {
@@ -308,7 +488,8 @@ describe("Payroll: the runs tab", () => {
     renderPayrollAt("/admin/company/payroll?tab=runs");
     await screen.findByText("Salary History");
     expect(screen.getByText("Failed")).toBeTruthy();
-    const octoberLink = screen.getByRole("link", { name: "2026-10" });
+    // Month labels read in words now (28-5), and a past month keeps its link.
+    const octoberLink = screen.getByRole("link", { name: "October 2026" });
     expect(octoberLink.getAttribute("href")).toBe("/admin/company/payroll?tab=runs&month=2026-10");
   });
 

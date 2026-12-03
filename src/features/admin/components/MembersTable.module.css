@@ -146,32 +146,6 @@ a.name:hover {
 }
 
 /* Role pills: owner primary with the crown, employee progress-blue with the person. */
-.rolePill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  border-radius: var(--radius-pill);
-  padding: 3px 10px;
-  font-size: var(--font-size-2xs);
-  font-weight: var(--font-weight-semibold);
-  white-space: nowrap;
-}
-
-.rolePill[data-role="violet"] {
-  color: var(--color-primary);
-  background: var(--color-primary-soft);
-}
-
-.rolePill[data-role="sky"] {
-  color: var(--color-status-progress-fg);
-  background: var(--color-status-progress-bg);
-}
-
-.rolePill[data-role="neutral"] {
-  color: var(--color-text-muted);
-  background: var(--color-surface-sunken);
-}
-
 /* The Reports-to cell (Epic 24): the chain wraps to two lines at most, and a
    long branch name truncates with the full chain in the title. */
 .reportsTo {

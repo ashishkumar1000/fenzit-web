@@ -74,6 +74,7 @@ function respondDefault(url: string): Response {
         phoneNumber: "9900000001",
         employeeCode: null,
         status: "active",
+        isOwner: true,
       });
     }
     return jsonResponse({

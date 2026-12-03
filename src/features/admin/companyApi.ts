@@ -43,6 +43,10 @@ export interface MemberRow extends MemberHierarchy {
   /** Job switches (Epic 22, CAP-1) — meaningful for employees. */
   canCreateJobs: boolean;
   jobApprovalRequired: boolean;
+  /** Story 28-2 — true only for the company owner (the one admin who can
+   *  never be removed, deactivated or demoted). Optional so an older backend
+   *  never breaks the shape; absent reads as "not the owner". */
+  isOwner?: boolean;
 }
 
 /**

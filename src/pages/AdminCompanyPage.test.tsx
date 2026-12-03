@@ -101,6 +101,7 @@ function fullMe(): Response {
     phoneNumber: "9900000001",
     employeeCode: null,
     status: "active",
+    isOwner: true,
     subscription: meHasSubscription ? { validUntil: "2027-01-31T00:00:00Z" } : null,
   });
 }
@@ -272,6 +273,35 @@ describe("AdminCompanyPage: the exec dashboard's shell", () => {
     expect(screen.getByText("Owner")).toBeInTheDocument();
     expect(screen.getByLabelText("Breadcrumb").textContent).toBe("Console›Overview");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("reads Admin for a second company admin, never Owner", async () => {
+    setRespond((url) => {
+      if (url.endsWith("/users/me")) {
+        meCalls += 1;
+        return jsonResponse({
+          id: "u-admin",
+          role: "company_admin",
+          name: "Priya Nair",
+          platformAdmin: false,
+          email: null,
+          countryCode: "+91",
+          phoneNumber: "9900000002",
+          employeeCode: null,
+          status: "active",
+          isOwner: false,
+          subscription: { validUntil: "2027-01-31T00:00:00Z" },
+        });
+      }
+      return respondDefault(url);
+    });
+    renderConsole();
+    await screen.findByText(/Valid until/);
+
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(within(heading).getByText("Admin")).toBeInTheDocument();
+    // Story 28-5 D10: the shell's flag decides, not the console role value.
+    expect(screen.queryByText("Owner")).toBeNull();
   });
 
   it("reads /users/me once per burst — the layout's check and the overview loader's role check share the identity (CAP-8)", async () => {

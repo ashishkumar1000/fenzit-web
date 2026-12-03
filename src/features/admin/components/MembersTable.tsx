@@ -1,13 +1,13 @@
 import { Link, useFetcher } from "react-router";
 // eslint-disable-next-line no-restricted-imports -- the effect announces the resend outcome through the toast layer once; no server reads here
-import { useEffect, useRef, type ComponentType } from "react";
+import { useEffect, useRef } from "react";
 import type { MemberRow } from "../companyApi";
 import type { EmployeesActionResult, EmployeesFilters, MembersSort } from "../adminBrowseLoaders";
 import { employeesUrl } from "../employeesUrl";
 import { headcountLine, reportsToLine, roleMap } from "../memberHierarchy";
-import { CrownIcon, UserIcon, type ConsoleIconProps } from "../../../components/ui/consoleIcons";
 import { pushToast } from "../../../components/ui/toastStore";
 import { humanize } from "../status";
+import { RolePill } from "./RolePill";
 import { JobSettingsCell } from "./JobSettingsDialog";
 
 import { Avatar } from "./Avatar";
@@ -15,17 +15,6 @@ import { fmtPhone } from "../format";
 import { resendOutcomeLine } from "../smsOutcome";
 import { Spinner } from "../../../components/ui/Spinner";
 import styles from "./MembersTable.module.css";
-
-/** Role pills in the console palette: owner violet with the crown, employee
- *  blue with the person, viewer gray. */
-const ROLE_PILL: Record<
-  string,
-  { label: string; tone: string; Icon: ComponentType<ConsoleIconProps> | null }
-> = {
-  company_admin: { label: "Owner", tone: "violet", Icon: CrownIcon },
-  employee: { label: "Employee", tone: "sky", Icon: UserIcon },
-  viewer: { label: "Viewer", tone: "neutral", Icon: null },
-};
 
 /** The person's photo when one is set; otherwise their initials on the
  *  console's gradient tile — the shared Avatar, fed from the member row. */
@@ -224,11 +213,6 @@ export function MembersTable({
       </thead>
       <tbody>
         {rows.map((m) => {
-          const role = ROLE_PILL[m.role] ?? {
-            label: humanize(m.role),
-            tone: "neutral",
-            Icon: null,
-          };
           return (
             <tr key={m.userId}>
               <td>
@@ -252,10 +236,7 @@ export function MembersTable({
                 <span className={styles.codeTag}>{m.employeeCode}</span>
               </td>
               <td>
-                <span className={styles.rolePill} data-role={role.tone}>
-                  {role.Icon ? <role.Icon size={13} strokeWidth={2} /> : null}
-                  {role.label}
-                </span>
+                <RolePill role={m.role} isOwner={m.isOwner === true} />
               </td>
               <td>
                 <ReportsToCell row={m} roles={roles} />

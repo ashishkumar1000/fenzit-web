@@ -18,12 +18,18 @@ export const ADMIN_TOP_LINE = "Admins sit at the top of the team.";
 export type HierarchyMember = Pick<MemberRow, "userId" | "name" | "role" | "status" | "chain"> &
   Partial<Pick<MemberRow, "managerId" | "managerName" | "headcount" | "directReports">>;
 
-/** userId → role, for the `(Owner)` mark. The roster is the only source. */
-export function roleMap(members: Array<Pick<MemberRow, "userId" | "role">>): Map<string, string> {
+/** userId → the person's role as the chain copy needs it: "owner" only for
+ *  the real company owner (28-2's `isOwner`), otherwise the role. The roster
+ *  is the only source. */
+export function roleMap(
+  members: Array<Pick<MemberRow, "userId" | "role" | "isOwner">>,
+): Map<string, string> {
   // A malformed roster (an object where the array belongs) degrades to plain
   // names rather than taking the page down with it.
   if (!Array.isArray(members)) return new Map();
-  return new Map(members.map((member) => [member.userId, member.role]));
+  return new Map(
+    members.map((member) => [member.userId, member.isOwner === true ? "owner" : member.role]),
+  );
 }
 
 /** The first word of a display name, for the re-parent sentence. */
@@ -43,7 +49,7 @@ export function chainLine(chain: MemberChainLink[], roles: Map<string, string>):
       // `users.name` is nullable in the database, so a nameless manager must
       // never print "null (Owner)" inside the chain.
       const name = (link.name ?? "").trim() === "" ? "Team member" : link.name;
-      return roles.get(link.userId) === "company_admin" ? `${name} (Owner)` : name;
+      return roles.get(link.userId) === "owner" ? `${name} (Owner)` : name;
     })
     .join(" → ");
 }
@@ -66,8 +72,9 @@ export function headcountLine(headcount: number): string | null {
   return headcount === 1 ? "1 person reports to them" : `${headcount} people report to them`;
 }
 
-/** "Owner" / "Employee" / "Viewer", never "Technician"; unknown roles fall
- *  back to a neutral noun rather than printing a DB slug. */
+/** "Admin" / "Employee" / "Viewer", never "Technician" or "Owner" (the pill
+ *  takes `isOwner` for that word); unknown roles fall back to a neutral noun
+ *  rather than printing a DB slug. */
 export function roleWord(role: string): string {
   return ROLE_WORDS[role] ?? "Team member";
 }

@@ -80,6 +80,21 @@ const MESSAGES_BY_CODE = new Map<string, string>([
     "IDEMPOTENCY_KEY_REUSED",
     "Some employee details have changed. Please check them and confirm again.",
   ],
+  // Epic 28 — payroll's month and ownership rules. The payroll action shows
+  // the BE's own 4xx sentence verbatim where it has one; these are the
+  // fallbacks for everywhere else. The 403 OWNER_ONLY is not a dead session
+  // (payrollAction's boundary keeps the person signed in).
+  ["PAYROLL_OWNER_ONLY", "Only the company owner can lock salary."],
+  [
+    "PAYROLL_DIVISOR_CHANGED",
+    "The wage divisor changed since this month was run. Run it again before locking.",
+  ],
+  ["PAYROLL_NOT_SALARY_MONTH", "This month cannot be run until the salary month is locked."],
+  ["PAYROLL_MONTH_NOT_ENDED", "This month can only be run after it has ended."],
+  [
+    "OWNER_PROTECTED",
+    "The owner can't be removed or changed. Contact Fenzit support to change the owner.",
+  ],
 ]);
 
 export const NO_COMPANY_MESSAGE =

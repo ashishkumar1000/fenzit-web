@@ -48,22 +48,6 @@
   gap: var(--space-3);
 }
 
-.rolePill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  border-radius: var(--radius-pill);
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  padding: 2px var(--space-3);
-}
-
-.rolePillIcon {
-  flex: 0 0 auto;
-}
-
 .lede {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);

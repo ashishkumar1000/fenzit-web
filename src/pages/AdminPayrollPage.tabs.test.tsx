@@ -68,7 +68,7 @@ describe("Payroll: the tabs fetch only their own section", () => {
     expect(screen.getByRole("alert")).toBeTruthy();
   });
 
-  it("reads the heads, statutory trio and calendar for their tabs", async () => {
+  it("reads the heads and the statutory trio for their tabs", async () => {
     renderPayrollAt("/admin/company/payroll?tab=deductions");
     await screen.findByText("No deductions have been added yet.");
     renderPayrollAt("/admin/company/payroll?tab=statutory");
@@ -77,11 +77,11 @@ describe("Payroll: the tabs fetch only their own section", () => {
     expect(sentRequests().some((r) => r.url.includes("/payroll/pf-config"))).toBe(true);
   });
 
-  it("probes the month the address asks about", async () => {
+  it("falls back to Components for the removed Salary Calendar tab", async () => {
+    // 28-5 deleted the tab; an old link must not render an empty page.
     renderPayrollAt("/admin/company/payroll?tab=calendar&month=2026-10");
-    await screen.findByText("Check Salary Settings for a Month");
-    expect(sentRequests().some((r) => r.url.includes("/payroll/months/2026-10"))).toBe(true);
-    expect(sentRequests().some((r) => r.url.includes("/payroll/state-rules"))).toBe(true);
+    await screen.findByText("Basic salary");
+    expect(sentRequests().some((r) => r.url.includes("/payroll/calendar"))).toBe(false);
   });
 
   it("falls back to Components for an unknown tab", async () => {

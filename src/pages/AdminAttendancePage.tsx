@@ -26,13 +26,9 @@ import {
 } from "../features/admin/components/AttendanceFilterBar";
 import { Pager, RowsPerPage } from "../features/admin/components/AttendancePager";
 import { Avatar } from "../features/admin/components/Avatar";
-import {
-  ApprovalTagIcon,
-  BellIcon,
-  CrownIcon,
-  UserCheckIcon,
-  UsersIcon,
-} from "../components/ui/consoleIcons";
+import { ApprovalTagIcon, BellIcon, UserCheckIcon, UsersIcon } from "../components/ui/consoleIcons";
+import { RolePill } from "../features/admin/components/RolePill";
+import { useIsOwner } from "../features/admin/useIsOwner";
 import styles from "./AdminAttendancePage.module.css";
 
 const ATTENDANCE_TABS = [
@@ -51,6 +47,7 @@ export function AdminAttendancePage() {
   const data = useLoaderData<typeof adminAttendanceLoader>();
   const revalidator = useRevalidator();
   const busy = revalidator.state !== "idle";
+  const isOwner = useIsOwner();
   // The month table's filters are read from the address on every render, not
   // from loader data — a filter navigation revalidates nothing, so this is
   // what keeps the table honest with the URL.
@@ -101,10 +98,7 @@ export function AdminAttendancePage() {
         <div>
           <h1 className={styles.heading}>
             {data.selfName === null ? "Hello" : `Hello, ${data.selfName}`}
-            <span className={styles.rolePill}>
-              <CrownIcon size={13} className={styles.rolePillIcon} />
-              Owner
-            </span>
+            <RolePill role="company_admin" isOwner={isOwner} size="heading" />
           </h1>
           <p className={styles.lede}>
             See who worked, who came late and who was absent at each office, along with monthly

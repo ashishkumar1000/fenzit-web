@@ -17,13 +17,9 @@ import {
 } from "../features/admin/components/CustomersFilterBar";
 import { Pager, RowsPerPage } from "../features/admin/components/CustomersPager";
 import { CUSTOMER_SORT_WORDS } from "../features/admin/customersLabels";
-import {
-  CrownIcon,
-  UserCheckIcon,
-  UserIcon,
-  UsersIcon,
-  ZapIcon,
-} from "../components/ui/consoleIcons";
+import { UserCheckIcon, UserIcon, UsersIcon, ZapIcon } from "../components/ui/consoleIcons";
+import { RolePill } from "../features/admin/components/RolePill";
+import { useIsOwner } from "../features/admin/useIsOwner";
 import styles from "./AdminCustomersPage.module.css";
 import { LoadFailed } from "../features/admin/components/LoadFailed";
 
@@ -222,15 +218,13 @@ function PageHead({
   lede?: string;
   actions?: ReactNode;
 }) {
+  const isOwner = useIsOwner();
   return (
     <header className={styles.pageHead}>
       <div>
         <h1 className={styles.heading}>
           {selfName === null ? "Hello" : `Hello, ${selfName}`}
-          <span className={styles.rolePill}>
-            <CrownIcon size={13} className={styles.rolePillIcon} />
-            Owner
-          </span>
+          <RolePill role="company_admin" isOwner={isOwner} size="heading" />
         </h1>
         <p className={styles.lede}>{lede}</p>
       </div>

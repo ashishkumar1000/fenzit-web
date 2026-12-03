@@ -7,14 +7,12 @@ import { fetchMembers, type MemberRow } from "./companyApi";
 import { EMPLOYMENT_FIELDS } from "./employmentSections";
 import { settle, type Slice } from "./slice";
 import {
-  fetchCalendar,
   fetchComponents,
   fetchEmployment,
   fetchHeads,
-  fetchMonthStatus,
   fetchPfConfig,
   fetchPfExclusion,
-  fetchStateRules,
+  fetchSettings,
   fetchStructures,
   fetchTdsConfig,
   saveEmployment,
@@ -23,11 +21,9 @@ import {
 import type {
   DeductionHeadView,
   EmploymentView,
-  PayrollCalendarView,
-  PayrollMonthStatusView,
   PayrollPfConfigView,
   PayrollPfExclusionView,
-  PayrollStateRulesView,
+  PayrollSettingsView,
   SalaryComponentView,
   SalaryStructureView,
   TdsConfigView,
@@ -44,35 +40,38 @@ import { loadRunsTab, loadAuditTab, type PayrollRunTabData } from "./payrollRunL
  */
 
 export type PayrollTab =
-  "components" | "structures" | "deductions" | "statutory" | "calendar" | "runs" | "audit";
+  "components" | "structures" | "deductions" | "statutory" | "runs" | "audit";
 
 const TABS = new Set<PayrollTab>([
   "components",
   "structures",
   "deductions",
   "statutory",
-  "calendar",
   "runs",
   "audit",
 ]);
 
-/** The address's tab — the first tab when the address is bare. */
+/** The address's tab — the first tab when the address is bare (and when a
+ *  removed tab, such as the old Salary Calendar, is still in an open link). */
 export function readPayrollTab(url: URL): PayrollTab {
   const requested = url.searchParams.get("tab") ?? "";
   return TABS.has(requested as PayrollTab) ? (requested as PayrollTab) : "components";
 }
 
-const MONTH_SHAPE = /^\d{4}-(?:0[1-9]|1[0-2])$/;
+/** Every `ok` answer carries the caller's real ownership (28-5): the heading
+ *  pill and the lock card choose on it, never on a name or a console role. */
+type Owned<T> = T & { isOwner: boolean };
+type RunsTabOk = Extract<PayrollRunTabData, { state: "ok" }>;
 
 export type PayrollData =
   | { state: "failed"; tab: PayrollTab }
-  | PayrollRunTabData
-  | {
+  | Owned<RunsTabOk>
+  | Owned<{
       state: "ok";
       tab: "components";
       components: Slice<SalaryComponentView[]>;
-    }
-  | {
+    }>
+  | Owned<{
       state: "ok";
       tab: "structures";
       /** The team (active + invited) for the picker. */
@@ -82,13 +81,15 @@ export type PayrollData =
       /** The chosen employee's revisions; ok-false reads as "no structure yet". */
       structures: Slice<SalaryStructureView[]>;
       components: Slice<SalaryComponentView[]>;
-    }
-  | {
+      /** The company's one divisor setting, shown above the structures. */
+      settings: Slice<PayrollSettingsView>;
+    }>
+  | Owned<{
       state: "ok";
       tab: "deductions";
       heads: Slice<DeductionHeadView[]>;
-    }
-  | {
+    }>
+  | Owned<{
       state: "ok";
       tab: "statutory";
       members: Slice<MemberRow[]>;
@@ -98,38 +99,37 @@ export type PayrollData =
       pfEmployee: MemberRow | null;
       /** That employee's exclusion state; null when nobody is picked. */
       pfExclusion: Slice<PayrollPfExclusionView | null>;
-    }
-  | {
-      state: "ok";
-      tab: "calendar";
-      calendar: Slice<PayrollCalendarView[]>;
-      /** The `?month=` probe (null when the address carries none). */
-      month: string | null;
-      monthStatus: Slice<PayrollMonthStatusView | null>;
-      stateRules: Slice<PayrollStateRulesView>;
-    };
+    }>;
 
 export async function adminPayrollLoader({ request }: LoaderFunctionArgs): Promise<PayrollData> {
   const url = new URL(request.url);
   const tab = readPayrollTab(url);
   try {
-    const { token } = await requireConsoleRole(request, ["owner"]);
+    const { token, me } = await requireConsoleRole(request, ["owner"]);
+    const isOwner = me.isOwner === true;
     // The run tabs' data lives in its own module — same loader, one dispatch.
-    if (tab === "runs") return await loadRunsTab(request, token, tab);
-    if (tab === "audit") return await loadAuditTab(request, token, tab);
+    if (tab === "runs" || tab === "audit") {
+      const data =
+        tab === "runs"
+          ? await loadRunsTab(request, token, tab)
+          : await loadAuditTab(request, token, tab);
+      return data.state === "ok" ? { ...data, isOwner } : data;
+    }
     switch (tab) {
       case "components": {
         return {
           state: "ok",
           tab,
+          isOwner,
           components: await settle(() => fetchComponents(token, request.signal)),
         };
       }
       case "structures": {
         const employeeId = url.searchParams.get("employee") ?? "";
-        const [members, components] = await Promise.all([
+        const [members, components, settings] = await Promise.all([
           settle(() => fetchMembers(token, request.signal)),
           settle(() => fetchComponents(token, request.signal)),
+          settle(() => fetchSettings(token, request.signal)),
         ]);
         const employee =
           employeeId !== "" && members.ok
@@ -139,12 +139,22 @@ export async function adminPayrollLoader({ request }: LoaderFunctionArgs): Promi
         // reads as "nobody chosen" (the picker re-renders), not as a failed
         // page; a genuinely dead fetch still shows the retry line.
         const structures = await structuresFor(token, employee, request.signal);
-        return { state: "ok", tab, members, employee, structures, components };
+        return {
+          state: "ok",
+          tab,
+          isOwner,
+          members,
+          employee,
+          structures,
+          components,
+          settings,
+        };
       }
       case "deductions": {
         return {
           state: "ok",
           tab,
+          isOwner,
           heads: await settle(() => fetchHeads(token, request.signal)),
         };
       }
@@ -162,20 +172,21 @@ export async function adminPayrollLoader({ request }: LoaderFunctionArgs): Promi
         // Same 404-as-unpicked rule the structures tab uses: a stale id
         // reads as nobody chosen, not as a failed page.
         const pfExclusion = await pfExclusionFor(token, pfEmployee, request.signal);
-        return { state: "ok", tab, members, pfRows, tds, pfEmployee, pfExclusion };
+        return {
+          state: "ok",
+          tab: "statutory",
+          isOwner,
+          members,
+          pfRows,
+          tds,
+          pfEmployee,
+          pfExclusion,
+        };
       }
-      default: {
-        const month = url.searchParams.get("month");
-        const probedMonth = month !== null && MONTH_SHAPE.test(month) ? month : null;
-        const [calendar, monthStatus, stateRules] = await Promise.all([
-          settle(() => fetchCalendar(token, request.signal)),
-          settle(async () =>
-            probedMonth === null ? null : fetchMonthStatus(token, probedMonth, request.signal),
-          ),
-          settle(() => fetchStateRules(token, request.signal)),
-        ]);
-        return { state: "ok", tab, calendar, month: probedMonth, monthStatus, stateRules };
-      }
+      default:
+        // The tab union is closed and readPayrollTab already filtered; an
+        // unknown value must never silently render another section's data.
+        return { state: "failed", tab };
     }
   } catch (error) {
     if (error instanceof Response) throw error;

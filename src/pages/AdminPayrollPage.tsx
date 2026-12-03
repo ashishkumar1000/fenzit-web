@@ -3,21 +3,22 @@ import type { adminPayrollLoader } from "../features/admin/payrollLoaders";
 import { RegionTableSkeleton } from "../features/admin/components/RegionSkeleton";
 import { Tabs } from "../features/admin/components/Tabs";
 import { SkeletonSlot } from "../components/ui/Skeleton";
-import { CrownIcon } from "../components/ui/consoleIcons";
+import { RolePill } from "../features/admin/components/RolePill";
 import { ComponentsPanel } from "../features/admin/components/payroll/ComponentsPanel";
 import { StructuresPanel } from "../features/admin/components/payroll/StructuresPanel";
 import { DeductionsPanel } from "../features/admin/components/payroll/DeductionsPanel";
 import { StatutoryPanel } from "../features/admin/components/payroll/StatutoryPanel";
-import { CalendarPanel } from "../features/admin/components/payroll/CalendarPanel";
 import { RunsPanel } from "../features/admin/components/payroll/RunsPanel";
 import { AuditPanel } from "../features/admin/components/payroll/AuditPanel";
 import styles from "./AdminPayrollPage.module.css";
 
 /**
- * The payroll page: seven tabs, one per concern — the jobs page's idiom,
- * where the URL's `?tab=` picks the section and the loader fetches only
- * what the section shows. Components/Structures/Deductions/Statutory/
- * Calendar configure payroll; Runs and Audit are its day-two record.
+ * The payroll page: six tabs, one per concern — the jobs page's idiom, where
+ * the URL's `?tab=` picks the section and the loader fetches only what the
+ * section shows. Components/Structures/Deductions/Statutory configure
+ * payroll; Runs and Audit are its day-two record. The old Salary Calendar tab
+ * is gone (28-5): the divisor lives at the top of Salary Structure and the
+ * month comes from the backend.
  */
 
 const TAB_LIST = [
@@ -25,7 +26,6 @@ const TAB_LIST = [
   { value: "structures", label: "Salary Structure" },
   { value: "deductions", label: "Deductions" },
   { value: "statutory", label: "Government Rules" },
-  { value: "calendar", label: "Salary Calendar" },
   { value: "runs", label: "Salary Runs" },
   { value: "audit", label: "History" },
 ];
@@ -64,14 +64,11 @@ export function AdminPayrollPage() {
         <div>
           <h1 className={styles.heading}>
             Salary
-            <span className={styles.rolePill}>
-              <CrownIcon size={13} className={styles.rolePillIcon} />
-              Owner
-            </span>
+            <RolePill role="company_admin" isOwner={data.isOwner} size="heading" />
           </h1>
           <p className={styles.lede}>
             Set up how employee salaries are calculated and paid. You can manage salary details,
-            deductions, attendance and payment dates from here.
+            deductions and extra payments from here.
           </p>
         </div>
       </header>
@@ -92,6 +89,7 @@ export function AdminPayrollPage() {
             employee={data.employee}
             structures={data.structures}
             components={data.components}
+            settings={data.settings}
           />
         ) : null}
         {data.tab === "deductions" ? <DeductionsPanel heads={data.heads} /> : null}
@@ -104,17 +102,12 @@ export function AdminPayrollPage() {
             pfExclusion={data.pfExclusion}
           />
         ) : null}
-        {data.tab === "calendar" ? (
-          <CalendarPanel
-            calendar={data.calendar}
-            month={data.month}
-            monthStatus={data.monthStatus}
-            stateRules={data.stateRules}
-          />
-        ) : null}
         {data.tab === "runs" ? (
           <RunsPanel
             month={data.month}
+            salaryMonth={data.salaryMonth}
+            viewingOther={data.viewingOther}
+            isOwner={data.isOwner}
             monthStatus={data.monthStatus}
             run={data.run}
             runStale={data.runStale}

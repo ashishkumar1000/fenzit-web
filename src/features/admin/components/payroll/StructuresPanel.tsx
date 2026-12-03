@@ -3,6 +3,7 @@ import { useState } from "react";
 import { fmtMoney } from "../../payrollFormat";
 import type {
   FormulaNode,
+  PayrollSettingsView,
   SalaryComponentView,
   SalaryStructureLineView,
   SalaryStructureView,
@@ -10,15 +11,16 @@ import type {
 import { istToday } from "../../format";
 import type { MemberRow } from "../../companyApi";
 import { Dropdown } from "../Dropdown";
+import { DivisorCard } from "./DivisorCard";
 import { editorFrom, StructureEditorCard, type EditorState } from "./StructureEditor";
 import styles from "./StructuresPanel.module.css";
 import { LoadFailed } from "../LoadFailed";
 
 /**
- * The Structures tab: one employee's effective-dated salary revisions and
- * the editor that saves a new one. The newest revision at or before a
- * month's first day governs that month's run. The editor card itself lives
- * in StructureEditor.tsx.
+ * The Structures tab: the company's one divisor setting, then one employee's
+ * effective-dated salary revisions and the editor that saves a new one. The
+ * newest revision at or before a month's first day governs that month's run.
+ * The editor card itself lives in StructureEditor.tsx.
  */
 
 type SliceOf<T> = { ok: true; data: T } | { ok: false };
@@ -28,11 +30,13 @@ export function StructuresPanel({
   employee,
   structures,
   components,
+  settings,
 }: {
   members: SliceOf<MemberRow[]>;
   employee: MemberRow | null;
   structures: SliceOf<SalaryStructureView[]>;
   components: SliceOf<SalaryComponentView[]>;
+  settings: SliceOf<PayrollSettingsView>;
 }) {
   const navigate = useNavigate();
   const [editor, setEditor] = useState<EditorState | null>(null);
@@ -53,6 +57,7 @@ export function StructuresPanel({
 
   return (
     <div className={styles.stack}>
+      <DivisorCard settings={settings} />
       <div className={styles.card}>
         <p className={styles.panelLede}>
           {

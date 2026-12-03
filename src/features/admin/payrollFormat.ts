@@ -5,6 +5,8 @@
  * figure.
  */
 
+import type { DivisorConvention } from "./payrollViews";
+
 const RUPEES = new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",
@@ -40,13 +42,41 @@ export function normalizePercent(raw: string): number | null {
   return rounded <= 0 ? null : rounded;
 }
 
+/** "2026-11" → [2026, 11]; null for anything that is not a real month. The
+ *  wire carries YYYY-MM, so a malformed value must pass through, never be
+ *  rolled into a distant date by the Date constructor. */
+function parseMonth(month: string): [number, number] | null {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(month);
+  return match === null ? null : [Number(match[1]), Number(match[2])];
+}
+
 /** A YYYY-MM month as the owner reads it — "October 2026". Shared by the
  *  Runs panel and the run watcher's toasts, so a month never reads two ways. */
 export function fmtMonthHead(month: string): string {
-  const [year, mon] = month.split("-").map(Number);
-  if (!year || !mon) return month;
+  const parsed = parseMonth(month);
+  if (parsed === null) return month;
+  const [year, mon] = parsed;
   return new Date(year, mon - 1, 1).toLocaleDateString("en-IN", {
     month: "long",
     year: "numeric",
   });
 }
+
+/** The month after a YYYY-MM one — "December 2026" for "2026-11", used by the
+ *  reminder's pay-by line. A malformed month passes through. */
+export function fmtNextMonth(month: string): string {
+  const parsed = parseMonth(month);
+  if (parsed === null) return month;
+  const [year, mon] = parsed;
+  return fmtMonthHead(
+    mon === 12 ? `${year + 1}-01` : `${year}-${String(mon + 1).padStart(2, "0")}`,
+  );
+}
+
+/** How a day's pay is worked out, in the words the console shows. One map:
+ *  `short` is the fact value, `radio` is the divisor card's option label. */
+export const DIVISOR_WORDS: Record<DivisorConvention, { short: string; radio: string }> = {
+  "fixed-26": { short: "26 days", radio: "26 days (default)" },
+  "fixed-30": { short: "30 days", radio: "30 days" },
+  calendar: { short: "Actual days in the month", radio: "Actual days in the month" },
+};
