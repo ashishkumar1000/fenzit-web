@@ -1,35 +1,11 @@
-import { BOOK_DEMO_PAGE, DATA_SAFETY_PAGE, PARTNERS_PAGE } from "../app/pageMeta";
+import { DATA_SAFETY_PAGE, PARTNERS_PAGE } from "../app/pageMeta";
 import { LinkButton } from "../components/ui/LinkButton";
 import { CONTACT_EMAIL, SALES_PHONE_DISPLAY, SALES_PHONE_HREF } from "../config/contact";
-import { DemoRequestForm } from "../features/landing/components/ContactForms";
 import { SimplePage, SimpleSection } from "./SimplePage";
 import styles from "./InfoPages.module.css";
 
 // The plain public pages. Each statement is something the app or the team does today.
 // No prices are shown until the owner confirms them.
-
-export function BookDemoPage() {
-  return (
-    <SimplePage
-      meta={BOOK_DEMO_PAGE}
-      id="demo-title"
-      title="Book a demo"
-      lead="Tell us about your team. We will reach out to set up a time to show you Fenzit."
-    >
-      <SimpleSection id="demo-form-title" title="Your details">
-        <DemoRequestForm />
-      </SimpleSection>
-      <div className={styles.aside}>
-        <p className={styles.asideTitle}>Prefer to talk now?</p>
-        <div className={styles.actions}>
-          <LinkButton href={SALES_PHONE_HREF} variant="secondary">
-            Call {SALES_PHONE_DISPLAY}
-          </LinkButton>
-        </div>
-      </div>
-    </SimplePage>
-  );
-}
 
 export function DataSafetyPage() {
   return (

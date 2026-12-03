@@ -1,0 +1,246 @@
+.page {
+  display: block;
+  background: var(--color-surface-page);
+}
+
+/* A faint dot grid behind the page, the same idea as the design's canvas. */
+.main {
+  display: block;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--color-primary) 8%, transparent) 1.5px,
+    transparent 1.5px
+  );
+  background-size: var(--space-6) var(--space-6);
+}
+
+.section {
+  padding: var(--space-8) 0 var(--space-10);
+}
+
+.shell {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.layout {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-extra);
+  line-height: var(--leading-tight);
+  color: var(--color-text-strong);
+}
+
+.lead {
+  max-width: 46ch;
+  margin: 0;
+  font-size: var(--font-size-lg);
+  color: var(--color-text-body);
+}
+
+.agenda {
+  min-width: 0;
+}
+
+.agendaTitle {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.agendaList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agendaItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--font-size-lg);
+  color: var(--color-text-strong);
+}
+
+/* A done-green tick, the same pairing the status badges use. */
+.tick {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  background: var(--color-status-done-bg);
+  border-radius: 50%;
+}
+
+.tickIcon {
+  width: var(--font-size-base);
+  height: var(--font-size-base);
+  color: var(--color-status-done-solid);
+}
+
+/* The "prefer to talk" panel: a soft blue block under the agenda. */
+.callPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-status-progress-border);
+  border-radius: var(--radius-lg);
+}
+
+.callTitle {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.callRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.callIcon {
+  width: var(--font-size-lg);
+  height: var(--font-size-lg);
+  color: var(--color-primary);
+}
+
+.callHours {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.illustration {
+  display: block;
+}
+
+.recognition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.recognitionPill {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-status-done-fg);
+  background: var(--color-status-done-bg);
+  border-radius: var(--radius-xl);
+}
+
+.recognitionDetail {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.formBlock {
+  min-width: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-6);
+  background: var(--color-surface-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.cardHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.cardNote {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* The trial terms, quiet under the divider. */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3) var(--space-10);
+  margin: var(--space-12) 0 0;
+  padding: var(--space-6) 0 0;
+  border-top: 1px solid var(--color-border-subtle);
+  list-style: none;
+}
+
+.fact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.factIcon {
+  width: var(--font-size-base);
+  height: var(--font-size-base);
+  color: var(--color-status-done-solid);
+}
+
+@media (min-width: 960px) {
+  .section {
+    padding: var(--space-16) 0;
+  }
+
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+    align-items: center;
+    column-gap: var(--space-16);
+  }
+
+  .title {
+    font-size: var(--font-size-4xl);
+  }
+
+  .card {
+    padding: var(--space-8);
+  }
+}

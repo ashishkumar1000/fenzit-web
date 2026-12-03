@@ -40,6 +40,19 @@ function renderHome() {
 }
 
 describe("the home route's call-back action", () => {
+  it("says what the details are for and links the policy beside the form", async () => {
+    renderHome();
+
+    await screen.findByRole("button", { name: "Request a call back" });
+    expect(
+      screen.getByText(/We use these details only to contact you about Fenzit\./),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "privacy policy" })).toHaveAttribute(
+      "href",
+      "/privacy-policy",
+    );
+  });
+
   it("sends a submitted call-back form to /api/v1/contact-requests as a call_back", async () => {
     renderHome();
 

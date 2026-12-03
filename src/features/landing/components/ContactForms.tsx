@@ -6,7 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Await, useLoaderData } from "react-router";
+import { Await, Link, useLoaderData } from "react-router";
 import { DialCodeSelect } from "../../../components/ui/DialCodeSelect";
 import {
   type CountryCode,
@@ -76,6 +76,7 @@ function ContactFields({
   errorText,
   errorId,
   submit,
+  tone = "plain",
 }: {
   errorField: ErrorField;
   errorText: string | undefined;
@@ -83,7 +84,10 @@ function ContactFields({
   errorId: string;
   /** When given, the submit button sits on the same row as the two fields on wide screens. */
   submit?: ReactNode;
+  /** "card" is the demo form: filled fields, no visible group heading, hint under the email. */
+  tone?: "plain" | "card";
 }) {
+  const inCard = tone === "card";
   const { countryCodes } = useLoaderData() as CountryCodesData;
   const [dialCode, setDialCode] = useState<string>(DEFAULT_DIAL_CODE);
   const hydrated = useHydrated();
@@ -105,8 +109,9 @@ function ContactFields({
 
   return (
     <fieldset className={styles.contact}>
-      <legend className={styles.legend}>How can we reach you?</legend>
-      <p className={styles.hint}>Give a phone number, an email address, or both.</p>
+      {/* In the card the fields explain themselves; the legend stays for screen readers. */}
+      <legend className={inCard ? styles.srOnly : styles.legend}>How can we reach you?</legend>
+      {!inCard && <p className={styles.hint}>Give a phone number, an email address, or both.</p>}
       <div className={submit ? styles.fieldsRow : undefined}>
         <div className={styles.field}>
           <label htmlFor="contact-phone" className={styles.label}>
@@ -127,6 +132,7 @@ function ContactFields({
               className={styles.numberInput}
               inputMode="tel"
               autoComplete="tel-national"
+              placeholder={inCard ? "98765 43210" : undefined}
               aria-invalid={phoneError}
               aria-describedby={phoneError ? errorId : undefined}
               ref={phoneError ? focusError : undefined}
@@ -144,10 +150,14 @@ function ContactFields({
             className={emailError ? `${styles.input} ${styles.invalid}` : styles.input}
             autoComplete="email"
             maxLength={EMAIL_MAX_LENGTH}
+            placeholder={inCard ? "rohan@company.com" : undefined}
             aria-invalid={emailError}
             aria-describedby={emailError ? errorId : undefined}
             ref={emailError && !phoneError ? focusError : undefined}
           />
+          {inCard && (
+            <p className={styles.fieldHint}>Give a phone number, an email address, or both.</p>
+          )}
         </div>
         {submit}
       </div>
@@ -190,6 +200,7 @@ export function CallBackForm() {
       <p id="call-back-error" className={styles.status}>
         {errorText}
       </p>
+      <PrivacyNotice />
       {/* One live region for the errors that name no field (a network failure, a long note):
           an error on a field is read when focus moves to that field instead. */}
       <p className={styles.srOnly} role="alert">
@@ -199,8 +210,23 @@ export function CallBackForm() {
   );
 }
 
-/** Asks for a demo. Posts to /book-demo, which saves it as a demo request. */
-export function DemoRequestForm() {
+/**
+ * The notice at the point of collection: what the details are for, and where the
+ * policy is. It sits with the form, not only in the footer.
+ */
+function PrivacyNotice() {
+  return (
+    <p className={styles.notice}>
+      We use these details only to contact you about Fenzit. Read our{" "}
+      <Link to="/privacy-policy" className={styles.noticeLink}>
+        privacy policy
+      </Link>
+      .
+    </p>
+  );
+}
+
+/** Asks for a demo. Posts to /book-demo, which saves it as a demo request. */ export function DemoRequestForm() {
   const { fetcher, submitting, successMessage, errorText, errorField, onEdit, onSubmit } =
     useContactSubmission();
   const demoFocus = useFocusFirstError(errorText);
@@ -212,14 +238,18 @@ export function DemoRequestForm() {
   return (
     <fetcher.Form
       method="post"
-      className={styles.form}
+      className={`${styles.form} ${styles.cardForm}`}
       noValidate
       onChange={onEdit}
       onSubmit={onSubmit}
     >
       <div className={styles.field}>
         <label htmlFor="demo-name" className={styles.label}>
-          Your name
+          Your name{" "}
+          <span className={styles.required} aria-hidden="true">
+            *
+          </span>{" "}
+          <span className={styles.srOnly}>(required)</span>
         </label>
         <input
           id="demo-name"
@@ -228,6 +258,7 @@ export function DemoRequestForm() {
           className={errorField === "name" ? `${styles.input} ${styles.invalid}` : styles.input}
           autoComplete="name"
           maxLength={120}
+          placeholder="Rohan Sharma"
           aria-invalid={errorField === "name"}
           aria-required="true"
           aria-describedby={errorField === "name" ? "demo-error" : undefined}
@@ -248,21 +279,40 @@ export function DemoRequestForm() {
           ref={errorField === "company" ? demoFocus : undefined}
           autoComplete="organization"
           maxLength={120}
+          placeholder="Apex Field Services"
         />
       </div>
-      <ContactFields errorField={errorField} errorText={errorText} errorId="demo-error" />
+      <ContactFields
+        errorField={errorField}
+        errorText={errorText}
+        errorId="demo-error"
+        tone="card"
+      />
       <div className={styles.field}>
         <label htmlFor="demo-note" className={styles.label}>
           Anything we should know? <span className={styles.optional}>(optional)</span>
         </label>
-        <textarea id="demo-note" name="note" className={styles.textarea} rows={4} maxLength={500} />
+        <textarea
+          id="demo-note"
+          name="note"
+          className={styles.textarea}
+          rows={4}
+          maxLength={500}
+          placeholder="Team size, field locations, or what you want to see first..."
+        />
       </div>
-      <button type="submit" className={styles.submit} disabled={submitting} aria-busy={submitting}>
-        {submitting ? "Sending…" : "Book a demo"}
-      </button>
       <p id="demo-error" className={styles.status}>
         {errorText}
       </p>
+      <button
+        type="submit"
+        className={`${styles.submit} ${styles.submitWide}`}
+        disabled={submitting}
+        aria-busy={submitting}
+      >
+        {submitting ? "Sending…" : "Book a demo"}
+      </button>
+      <PrivacyNotice />
       {/* One live region for the errors that name no field; a field's own error is read
           when focus moves to that field. */}
       <p className={styles.srOnly} role="alert">

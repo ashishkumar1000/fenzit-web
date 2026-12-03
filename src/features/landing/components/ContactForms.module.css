@@ -64,6 +64,11 @@
   color: var(--color-text-muted);
 }
 
+/* The name field is the one the server insists on, so it carries the only mark. */
+.required {
+  color: var(--color-danger);
+}
+
 .input,
 .textarea {
   width: 100%;
@@ -151,11 +156,83 @@
   opacity: 0.7;
 }
 
+/* The demo card's button spans the card, as in the design. */
+.submitWide {
+  width: 100%;
+  justify-self: stretch;
+}
+
 .status {
   min-height: 1lh;
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--color-danger);
+}
+
+/* With no error there is nothing to hold space for, so the button and what follows stay close. */
+.cardForm .status:empty {
+  min-height: 0;
+}
+
+/* The point-of-collection notice under the submit button. */
+.notice {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* The demo card's fields are filled, not outlined, so the card reads as one surface. */
+.cardForm .input,
+.cardForm .textarea,
+.cardForm .phoneBox {
+  background: var(--color-surface-sunken);
+  border-color: transparent;
+}
+
+.cardForm .input::placeholder,
+.cardForm .textarea::placeholder,
+.cardForm .numberInput::placeholder {
+  color: var(--color-text-disabled);
+}
+
+/* A marked field keeps its red border on the filled surface. */
+.cardForm .invalid,
+.cardForm .phoneBox.invalid {
+  border-color: var(--color-danger);
+}
+
+/* The hint belongs under the email in this form, where the design puts it. */
+.fieldHint {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* An error reads as a box above the button. */
+.cardForm .status:not(:empty) {
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-status-cancelled-fg);
+  background: var(--color-status-cancelled-bg);
+  border-radius: var(--radius-md);
+}
+
+/* The notice sits under the button, centred, as in the design. */
+.cardForm .notice {
+  text-align: center;
+}
+
+.noticeLink {
+  color: var(--color-text-link);
+  text-underline-offset: 2px;
+}
+
+.noticeLink:hover {
+  text-decoration: none;
+}
+
+.noticeLink:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 /* The live region that carries errors with no field of their own. Kept in the
