@@ -2,6 +2,10 @@
 # Runs the same checks as the CI gate, so a commit that would fail CI fails here first.
 set -e
 
+# Format the files in this commit and stage the result. Bun re-stages what it
+# formats, so no lint-staged is needed; the whole-tree check below still runs.
+bun fmt --staged
+
 bun run lint
 bun run format:check
 bun run check:styles
