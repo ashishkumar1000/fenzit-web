@@ -1,4 +1,8 @@
 .dialog {
+  /* The global `* { margin: 0 }` reset removes the native dialog's auto
+     centring, so put it back — without it the sheet sits at the top-left
+     corner instead of mid-screen on mobile web. */
+  margin: auto;
   width: min(32rem, calc(100% - var(--space-8)));
   max-height: calc(100dvh - var(--space-12));
   padding: var(--space-6);
@@ -7,11 +11,17 @@
   background: var(--color-surface-card);
   color: var(--color-text-body);
   box-shadow: var(--shadow-lg);
+  /* Scroll gestures inside the sheet must not chain to the page behind it. */
+  overscroll-behavior: contain;
 }
 
 .dialog::backdrop {
   background: color-mix(in srgb, var(--color-scrim) 55%, transparent);
   backdrop-filter: blur(3px);
+  /* ::backdrop is not a scroll container by default, so overscroll-behavior
+     would be ignored without this. */
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .title {
