@@ -68,37 +68,31 @@ describe("apiFetch: request shape", () => {
 });
 
 describe("apiFetch: development client channel", () => {
-  // Vite replaces `import.meta.env.DEV` at build time; under bun test the object
-  // is writable, so the two builds can be exercised without a real build.
-  const env = import.meta.env as Record<string, unknown>;
-  const originalDev = env.DEV;
-
-  function restoreDev(): void {
-    env.DEV = originalDev;
-  }
-
-  async function sentHeaders(): Promise<Headers> {
+  // The dev flag is injected rather than written into `import.meta.env`: that
+  // object is not shared mutably across modules on every Bun version, so
+  // assigning to it silently does nothing on some stable releases.
+  async function sentHeaders(isDev: boolean): Promise<Headers> {
     let sent: Headers | undefined;
-    const apiFetch = clientWith(async (_url, init) => {
-      sent = new Headers(init.headers);
-      return jsonResponse({});
+    const apiFetch = createApiFetch({
+      resolveBaseUrl: () => BASE,
+      isDev: () => isDev,
+      fetchImpl: async (_url, init) => {
+        sent = new Headers(init.headers);
+        return jsonResponse({});
+      },
     });
     await apiFetch("/api/v1/auth/otp/send", { method: "POST" });
     return sent as Headers;
   }
 
   it("the dev server marks its calls so the API can skip the SMS provider", async () => {
-    env.DEV = true;
-    const sent = await sentHeaders();
-    restoreDev();
+    const sent = await sentHeaders(true);
 
     expect(sent.get("x-client-channel")).toBe("dev");
   });
 
   it("a built bundle sends no channel, which the API reads as production", async () => {
-    env.DEV = false;
-    const sent = await sentHeaders();
-    restoreDev();
+    const sent = await sentHeaders(false);
 
     expect(sent.get("x-client-channel")).toBeNull();
   });

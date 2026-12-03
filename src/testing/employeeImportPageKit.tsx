@@ -167,6 +167,10 @@ export async function uploadSheet(out: unknown): Promise<void> {
   if (input === null) throw new Error("the upload step has no file input");
   fireEvent.change(input, { target: { files: [new File(["sheet"], "team.xlsx")] } });
   await screen.findByRole("heading", { name: "Review employee details" });
+  // findByRole only guarantees the DOM. The effects that react to the new rows
+  // (the navigation blocker, the unload warning) commit on a later tick, so
+  // flush them here instead of letting every caller race the commit.
+  await act(async () => {});
 }
 
 export function confirmDialog(): HTMLElement {

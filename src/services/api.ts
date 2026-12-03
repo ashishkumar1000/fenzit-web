@@ -75,6 +75,12 @@ export interface ApiFetchOptions {
   fetchImpl?: (url: string, init: RequestInit) => Promise<Response>;
   /** Overrides the ID generator. Tests use a fixed value. */
   newId?: () => string;
+  /**
+   * Whether this is a dev-server build. Defaults to `import.meta.env.DEV`, which
+   * Vite replaces at build time. Tests inject it: `import.meta.env` is not a
+   * shared mutable object on every Bun version, so mutating it is not portable.
+   */
+  isDev?: () => boolean;
 }
 
 /**
@@ -88,6 +94,7 @@ export function createApiFetch(options: ApiFetchOptions = {}) {
   const timeoutMs = options.timeoutMs ?? API_TIMEOUT_MS;
   const fetchImpl = options.fetchImpl ?? ((url, init) => fetch(url, init));
   const newId = options.newId ?? (() => crypto.randomUUID());
+  const isDev = options.isDev ?? (() => import.meta.env.DEV);
   const sessionId = newId();
 
   /**
@@ -115,7 +122,7 @@ export function createApiFetch(options: ApiFetchOptions = {}) {
     // Set inside createApiFetch so every client built from it (including the
     // import screen's slowFetch) carries it; fetchXlsx is a plain fetch and
     // deliberately sends nothing (it has no SMS path).
-    if (import.meta.env.DEV) {
+    if (isDev()) {
       headers.set(CLIENT_CHANNEL_HEADER, DEV_CLIENT_CHANNEL);
     }
     // Honour the caller's own cancel signal as well as the timeout.
