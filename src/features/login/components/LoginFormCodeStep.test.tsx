@@ -200,7 +200,11 @@ describe("LoginForm: the code step", () => {
     change("4-digit code", "1234");
     fireEvent.click(loginButton());
 
-    expect(await screen.findByRole("heading", { name: "Hello, Ravi Kumar" })).toBeInTheDocument();
+    // Query inside waitFor: findBy can resolve on an element the next render
+    // replaces, and the detached node then fails toBeInTheDocument.
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Hello, Ravi Kumar" })).toBeInTheDocument();
+    });
     expect(screen.getByText("Company Owner")).toBeInTheDocument();
   });
 });

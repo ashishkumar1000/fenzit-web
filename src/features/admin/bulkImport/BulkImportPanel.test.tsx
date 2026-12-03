@@ -283,6 +283,9 @@ describe("leaving with a sheet that is not imported", () => {
     const router = mountWithPage();
     chooseFile(csvFile(TWO_ROWS));
     await screen.findByText("2 ready, 0 need fixing.");
+    // The unsaved-changes blocker registers in an effect; flush it, or the
+    // navigation below is not blocked at all on a busy run.
+    await act(async () => {});
     act(() => {
       void router.navigate("/elsewhere");
     });
@@ -298,6 +301,9 @@ describe("leaving with a sheet that is not imported", () => {
     const router = mountWithPage();
     chooseFile(csvFile(TWO_ROWS));
     await screen.findByText("2 ready, 0 need fixing.");
+    // The unsaved-changes blocker registers in an effect; flush it, or the
+    // navigation below is not blocked at all on a busy run.
+    await act(async () => {});
     act(() => {
       void router.navigate("/elsewhere");
     });
