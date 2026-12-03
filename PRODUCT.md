@@ -28,7 +28,7 @@ Fenzit is attendance + job management for small field-workforce businesses. This
 ## Capabilities and Constraints
 
 - Confirmed: employee management + SMS-OTP invites, offices with geofence radius, job creation/tracking, attendance records and PDF reports, leave management, role-keyed routing, server-driven app config.
-- Design-system tokens and atomic components are mandatory (workspace FE rules; a design-system lock runs in the pre-commit gauntlet alongside eslint/prettier/css-modules pairing/tsc/tests).
+- Design-system tokens and atomic components are mandatory (workspace FE rules; a design-system lock runs in the pre-commit gauntlet alongside bun lint/bun fmt/css-modules pairing/tsc/tests).
 - bun only — never npm, yarn, or pnpm.
 - Open decision: DPIIT (Startup India) recognition badge for the footer — designs previewed, none picked (2026-11-07).
 

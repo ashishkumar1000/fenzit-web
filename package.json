@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "packageManager": "bun@1.3.14",
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "bun": ">=1.4.5"
+  },
   "scripts": {
     "prepare": "husky",
     "preinstall": "node -e \"if (!/bun\\//.test(process.env.npm_config_user_agent||'')) { console.error('\\nThis repo uses bun only. Run: bun install\\n'); process.exit(1); }\"",
@@ -11,9 +14,9 @@
     "build": "bun run check:employment-contract && tsc --noEmit && vite build && vite build --ssr src/entry-server.tsx --outDir dist-server && bun scripts/prerender.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "lint": "bun lint --no-script",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check",
     "check:styles": "bun scripts/check-css-modules.ts",
     "sync:employment-contract": "bun scripts/sync-employment-contract.ts",
     "check:employment-contract": "bun scripts/sync-employment-contract.ts --check",
@@ -25,21 +28,20 @@
     "deploy": "bun run build && wrangler deploy"
   },
   "dependencies": {
-    "chart.js": "^4.6.2",
+    "chart.js": "4.6.2",
     "country-flag-icons": "1.6.20",
     "lucide-react": "1.48.0",
     "papaparse": "5.7.0",
     "react": "19.3.0",
-    "react-chartjs-2": "^5.3.1",
+    "react-chartjs-2": "5.3.1",
     "react-dom": "19.3.0",
     "react-router": "8.4.0",
     "read-excel-file": "9.3.12",
     "write-excel-file": "4.1.1"
   },
   "devDependencies": {
-    "@eslint/js": "10.0.1",
     "@happy-dom/global-registrator": "20.14.5",
-    "exceljs": "^4.4.0",
+    "exceljs": "4.4.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/react": "16.3.3",
@@ -48,15 +50,8 @@
     "@types/react-dom": "19.3.0",
     "@typescript/native": "npm:typescript@7.0.2",
     "@vitejs/plugin-react": "6.1.1",
-    "eslint": "10.12.0",
-    "eslint-plugin-react-hooks": "7.1.1",
-    "eslint-plugin-react-refresh": "0.5.7",
-    "globals": "17.13.0",
     "happy-dom": "20.14.5",
     "husky": "9.1.7",
-    "prettier": "3.9.9",
-    "typescript": "6.0.3",
-    "typescript-eslint": "8.71.0",
     "vite": "8.3.2",
     "wrangler": "4.147.0"
   }

@@ -1,4 +1,73 @@
+# Bun lint + formatter configuration. No ESLint, no Prettier.
+
+[lint]
+ignorePatterns = ["dist/", "dist-server/", ".wrangler/", "coverage/", ".claude/", ".zcode/"]
+# Bun reports most recommended rules as warnings, and warnings do not fail a
+# run. The deleted ESLint config made them errors, so without this the gate
+# would pass code it used to reject (verified: `const x: any = 1` exited 0).
+maxWarnings = 0
+
+[lint.settings.react]
+version = "19.3"
+
+[lint.rules]
+# Styles come from CSS Modules only: className={styles.name}. A string class
+# name could leak into global styles, so it is an error.
+"no-restricted-syntax" = [
+  "error",
+  { selector = "JSXAttribute[name.name='className'] > Literal", message = "Use a CSS Module class instead of a string: className={styles.name}. See the web standard, section 5." },
+  { selector = "JSXAttribute[name.name='className'] > JSXExpressionContainer > Literal, JSXAttribute[name.name='className'] > JSXExpressionContainer > TemplateLiteral[expressions.length=0]", message = "Use a CSS Module class instead of a string: className={styles.name}. See the web standard, section 5." },
+]
+
+# Import direction: shared code never reaches up into features, pages, or the
+# app shell. Features and pages may import shared code.
+[[lint.overrides]]
+files = [
+  "src/components/**/*.{ts,tsx}",
+  "src/hooks/**/*.{ts,tsx}",
+  "src/services/**/*.{ts,tsx}",
+  "src/utils/**/*.{ts,tsx}",
+  "src/config/**/*.{ts,tsx}",
+  "src/types/**/*.{ts,tsx}",
+]
+rules = { "no-restricted-imports" = [
+  "error",
+  { patterns = [
+    { group = ["**/features/**", "**/pages/**", "**/app/**"], message = "Shared code must not import features, pages, or the app shell. Move the code down into shared, or pass it in as props." },
+  ] },
+] }
+
+# Server data comes from router loaders (src/app/router.tsx), not from an
+# effect in a component. Local UI state is still fine.
+[[lint.overrides]]
+files = ["src/features/**/*.{ts,tsx}", "src/pages/**/*.{ts,tsx}"]
+rules = { "no-restricted-imports" = ["error", { paths = [{ name = "react", importNames = ["useEffect"], message = "Do not fetch or sync server data in useEffect. Load it in a router loader, or add a justified eslint-disable with a reason." }] }], "no-restricted-properties" = ["error", { object = "React", property = "useEffect", message = "Do not fetch or sync server data in useEffect. Load it in a router loader, or add a justified eslint-disable with a reason." }] }
+
+[fmt]
+printWidth = 100
+semi = true
+singleQuote = false
+trailingComma = "all"
+ignorePatterns = [
+  "dist/",
+  "dist-server/",
+  ".wrangler/",
+  "coverage/",
+  "index.html",
+  "wrangler.jsonc",
+  "src/theme/",
+  "src/styles/tokens.css",
+  ".claude/",
+  ".zcode/",
+  ".impeccable/critique/",
+]
+
 [test]
 # Order matters. happydom.ts registers the DOM first; testing-library.ts then
 # loads React Testing Library, which needs `document` at import time.
 preload = ["./src/testing/happydom.ts", "./src/testing/testing-library.ts"]
+
+[install]
+# The repo rule is exact pins and nothing newer than two weeks old.
+exact = true
+minimumReleaseAge = 1209600

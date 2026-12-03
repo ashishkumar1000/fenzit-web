@@ -41,17 +41,17 @@ This repo uses **Bun only**. Do not run `npm`, `yarn` or `pnpm`.
 
 ## Scripts
 
-| Command                           | What it does                                                     |
-| --------------------------------- | ---------------------------------------------------------------- |
-| `bun run dev`                     | Starts the Vite dev server                                       |
-| `bun run build`                   | Type-checks, builds, and pre-renders every public page           |
-| `bun run test`                    | Runs the test suite (`bun test`)                                 |
-| `bun run lint`                    | ESLint, including import-direction and no-string-className rules |
-| `bun run typecheck`               | TypeScript check, no output                                      |
-| `bun run format` / `format:check` | Prettier                                                         |
-| `bun run check:styles`            | Every component has its paired `.module.css`                     |
-| `bun run check:design-system`     | Design tokens match the locked design system                     |
-| `bun run deploy`                  | Build, then `wrangler deploy` (CI runs this on `main`)           |
+| Command                           | What it does                                                           |
+| --------------------------------- | ---------------------------------------------------------------------- |
+| `bun run dev`                     | Starts the Vite dev server                                             |
+| `bun run build`                   | Type-checks, builds, and pre-renders every public page                 |
+| `bun run test`                    | Runs the test suite (`bun test`)                                       |
+| `bun run lint`                    | `bun lint`: import direction, no string `className`, recommended rules |
+| `bun run typecheck`               | TypeScript check, no output                                            |
+| `bun run format` / `format:check` | `bun fmt` / `bun fmt --check`                                          |
+| `bun run check:styles`            | Every component has its paired `.module.css`                           |
+| `bun run check:design-system`     | Design tokens match the locked design system                           |
+| `bun run deploy`                  | Build, then `wrangler deploy` (CI runs this on `main`)                 |
 
 ## Pages and contact requests
 

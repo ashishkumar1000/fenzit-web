@@ -26,7 +26,7 @@ Full standard: `../../../../docs/repos/fenzit-web/standards.md`. Read it before 
 - **Feature-first layout.** Feature code lives in `src/features/<name>/`. Shared code (`components/`, `hooks/`, `services/`, `config/`, `utils/`, `types/`) never imports from `features/`, `pages/`, or `app/`. Lint enforces this. Move code down into shared only when a second feature needs it.
 - **No barrel `index.ts` re-exports.** Import the file directly.
 - **Tests run with Bun.** `bun run test` runs `bun test`. Preloads in `bunfig.toml` set up happy-dom and React Testing Library. Add the matcher types in `src/testing/bun-test.d.ts` when a new jest-dom matcher is first used. Do not add Vitest or Jest.
-- **Toolchain:** `typecheck` and `build` use `tsc` 7. Lint runs on the `typescript` 6.0.3 package, because typescript-eslint does not support TS 7 yet. Do not change either without reading standard §2a.
+- **Toolchain:** `typecheck` and `build` use `tsc` 7 (`@typescript/native`). Lint and format are Bun's built-ins (`bun lint`, `bun fmt`), configured in `bunfig.toml`; there is no ESLint or Prettier. `bun lint` needs a canary Bun until the next stable release ships it. See standard §2a.
 - **Keep files under about 300 lines.**
 - **Test as a QA engineer.** Cover boundaries, failure paths, and permissions. Never weaken an assertion to match the code.
 - **Indian English in replies.** Plain English, no Hindi words mixed in.
