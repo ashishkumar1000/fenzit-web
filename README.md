@@ -103,6 +103,7 @@ The build and tests fail if steps 1 and 3 don't match.
 ## Deploy
 
 - Every push to `main` deploys to fenzit.com. Check the build before you push.
+- The same Worker also serves `console.fenzit.com`: the console's own host, where `/` redirects to `/admin` by a Cloudflare redirect rule. Both hosts share one deploy.
 - The workflow runs in the `Fenzit-web` GitHub environment and needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 - It runs on `ubuntu-latest`, which GitHub is moving to Ubuntu 26.04 through November 2026, and uses `actions/checkout@v5`.
 - `www.fenzit.com` redirects to the apex with path and query kept.

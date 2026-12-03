@@ -3,6 +3,7 @@ import { Container } from "../../../components/ui/Container";
 import logo from "../../../assets/brand/logo.png";
 import logo2x from "../../../assets/brand/logo-2x.png";
 import logo3x from "../../../assets/brand/logo-3x.png";
+import { CONSOLE_URL } from "../../../config/console";
 import { SALES_PHONE_DISPLAY, SALES_PHONE_HREF } from "../../../config/contact";
 import { useIsSignedIn } from "../../../hooks/useIsSignedIn";
 // TEMPORARY, LOCAL TEST ONLY. See the note where the wordmark is rendered.
@@ -70,17 +71,18 @@ export function Header() {
                 ))}
               </ul>
             </nav>
-            {/* Signed in, the public pages lead into the console — the same landing the login
-              flow uses (/admin, where the console's own gates send members to their pages).
-              Logging out lives in the console's sidebar, not on the public pages. */}
+            {/* Signed in, the public pages lead into the console on its own host. A plain anchor,
+              not a router Link: the console lives at console.fenzit.com, so the browser must make
+              a real navigation instead of routing within this site. Logging out lives in the
+              console's sidebar, not on the public pages. */}
             {!isSignedIn ? (
               <a className={styles.login} href="/login">
                 Log in
               </a>
             ) : (
-              <Link to="/admin" className={styles.login}>
-                Dashboard
-              </Link>
+              <a className={styles.login} href={CONSOLE_URL}>
+                Console
+              </a>
             )}
           </div>
         </Container>

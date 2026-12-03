@@ -6,7 +6,10 @@
   "name": "fenzit-web",
   "compatibility_date": "2026-10-01",
   "routes": [
-    { "pattern": "fenzit.com", "custom_domain": true }
+    { "pattern": "fenzit.com", "custom_domain": true },
+    // The console is this same app on its own host. The zone's redirect rule sends
+    // console.fenzit.com's root to /admin, and the /admin shell is already noindex.
+    { "pattern": "console.fenzit.com", "custom_domain": true }
   ],
   "assets": {
     "directory": "./dist",
