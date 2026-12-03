@@ -1,4 +1,11 @@
-import { type ReactNode, Suspense, useCallback, useRef, useState } from "react";
+import {
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Await, useLoaderData } from "react-router";
 import { DialCodeSelect } from "../../../components/ui/DialCodeSelect";
 import {
@@ -13,6 +20,18 @@ import { useContactSubmission } from "../useContactSubmission";
 import styles from "./ContactForms.module.css";
 
 type ErrorField = Extract<ContactRequestResult, { ok: false }>["field"];
+
+// True only after hydration. The prerender and the first client render both
+// read false, so the server's India-only select matches the client's; the swap
+// to the loader's full list happens on the next client render, never during
+// hydration (React #418). No effect, and no server data in local state.
+const subscribeToNothing = () => () => {};
+const getHydrated = () => true;
+const getPrerendered = () => false;
+
+function useHydrated(): boolean {
+  return useSyncExternalStore(subscribeToNothing, getHydrated, getPrerendered);
+}
 
 // A stable function, so React calls it once when the note appears and not on every render.
 const focusOnMount = (node: HTMLParagraphElement | null) => node?.focus();
@@ -67,6 +86,7 @@ function ContactFields({
 }) {
   const { countryCodes } = useLoaderData() as CountryCodesData;
   const [dialCode, setDialCode] = useState<string>(DEFAULT_DIAL_CODE);
+  const hydrated = useHydrated();
   const contactError = errorField === "contact";
   const phoneError = errorField === "phone" || contactError;
   const emailError = errorField === "email" || contactError;
@@ -93,9 +113,13 @@ function ContactFields({
             Phone number
           </label>
           <div className={phoneError ? `${styles.phoneBox} ${styles.invalid}` : styles.phoneBox}>
-            <Suspense fallback={renderDialField(FALLBACK_COUNTRY_CODES)}>
-              <Await resolve={countryCodes}>{renderDialField}</Await>
-            </Suspense>
+            {hydrated ? (
+              <Suspense fallback={renderDialField(FALLBACK_COUNTRY_CODES)}>
+                <Await resolve={countryCodes}>{renderDialField}</Await>
+              </Suspense>
+            ) : (
+              renderDialField(FALLBACK_COUNTRY_CODES)
+            )}
             <input
               id="contact-phone"
               type="tel"

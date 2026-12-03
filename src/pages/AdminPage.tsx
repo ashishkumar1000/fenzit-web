@@ -369,7 +369,8 @@ export function AdminLayout() {
   // owner is told why instead of landing on the overview unexplained.
   const [searchParams] = useSearchParams();
   const denied = searchParams.get("denied");
-  // A trailing slash is the same page, so it gets the same header rule.
+  // /admin/me is the employee/member view, not an internal staff page (audit F-015).
+  const deniedIsMember = denied?.startsWith("/admin/me") ?? false;
   // A trailing slash is the same page, so it gets the same header rule. The
   // employee profile's param'd address draws its own header too.
   const ownHeader = pageHasOwnHeader(location.pathname);
@@ -543,7 +544,10 @@ export function AdminLayout() {
         <main id="console-content" tabIndex={-1} className={styles.main}>
           {denied !== null ? (
             <p className={styles.denied} role="status">
-              That page is for Fenzit staff only. <Link to="/admin">Dismiss</Link>
+              {deniedIsMember
+                ? "That page is for employees. "
+                : "That page is for Fenzit staff only. "}
+              <Link to="/admin">Dismiss</Link>
             </p>
           ) : null}
           {ownHeader ? null : (

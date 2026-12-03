@@ -6,6 +6,7 @@ import { humanize } from "../features/admin/status";
 import { GlyphMe } from "../features/admin/components/glyphs";
 import { DataTable, type TableCell } from "../features/admin/components/Table";
 import { fmtDay, fmtDistance, fmtPhone, fmtWhen } from "../features/admin/format";
+import { leaveDays } from "../features/admin/leaveDateMath";
 import styles from "./AdminMePage.module.css";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -166,7 +167,7 @@ export function AdminMePage() {
               { text: fmtDay(l.startDate) },
               { text: fmtDay(l.endDate) },
               { text: humanize(l.part) },
-              { text: `${l.workingDays} of ${l.totalDays}` },
+              { text: `${leaveDays(l)} of ${l.totalDays}` },
               { text: l.status, status: true },
             ])}
           />

@@ -41,7 +41,7 @@ export const AC_SERVICE_PAGE: PageMeta = {
   path: "/ac-service-software",
   title: "AC service business software for job tracking — Fenzit",
   description:
-    "Run AC and appliance service on the phone: create service jobs, assign technicians by skill, get photos, signatures and live status, and file PDF reports.",
+    "Run AC and appliance service on the phone: create service jobs, assign employees by skill, get photos, signatures and live status, and file PDF reports.",
 };
 
 export const PLUMBER_PAGE: PageMeta = {
@@ -88,9 +88,9 @@ export const LEAVE_MANAGEMENT_PAGE: PageMeta = {
 
 export const TECHNICIAN_TRACKING_PAGE: PageMeta = {
   path: "/technician-tracking-software",
-  title: "Technician tracking software for field jobs — Fenzit",
+  title: "Employee tracking software for field jobs — Fenzit",
   description:
-    "Assign service jobs to technicians and follow live status, location and photo proof from the site. A phone-first app for field teams.",
+    "Assign service jobs to employees and follow live status, location and photo proof from the site. A phone-first app for field teams.",
 };
 
 export const SERVICE_BUSINESS_PAGE: PageMeta = {
@@ -288,10 +288,19 @@ export const CLIENT_ONLY_TITLES: Record<string, string> = {
   "/admin/company/payroll": "Console · Fenzit",
   "/admin/company/jobs": "Console · Fenzit",
   "/admin/company/holidays": "Console · Fenzit",
+  "/admin/company/holidays/schedule": "Console · Fenzit",
+  "/admin/company/holidays/upload": "Console · Fenzit",
   "/admin/company/leave": "Console · Fenzit",
   "/admin/company/attendance": "Console · Fenzit",
+  "/admin/company/jobs/new": "Console · Fenzit",
+  "/admin/company/approvals": "Console · Fenzit",
+  "/admin/company/employees/import": "Console · Fenzit",
+  "/admin/settings": "Console · Fenzit",
   "/admin/help": "Console · Fenzit",
-  "/admin/me": "Console · Fenzit",
+  "/admin/reports": "Console · Fenzit",
+  "/admin/config": "Console · Fenzit",
   "/admin/deletion-requests": "Console · Fenzit",
+  "/admin/me": "Console · Fenzit",
+  "/admin/me/new-job": "Console · Fenzit",
   "404": "Page not found · Fenzit",
 };

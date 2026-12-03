@@ -125,6 +125,25 @@ export function standard(url: string): Response {
   if (parsed.pathname.endsWith("/members/page"))
     return jsonResponse(pageOf(parsed.searchParams, team.rows));
   if (parsed.pathname.endsWith("/members")) return jsonResponse(team.rows);
+  // The employees page reads the live pending-jobs count for its fourth tile.
+  if (parsed.pathname.endsWith("/jobs/page"))
+    return jsonResponse({
+      data: [],
+      total: 0,
+      page: 1,
+      pageSize: 1,
+      pages: 0,
+      stats: {
+        total: 0,
+        scheduled: 0,
+        inProgress: 0,
+        pendingApproval: 0,
+        completed: 0,
+        cancelled: 0,
+        rejected: 0,
+        completed30d: 0,
+      },
+    });
   return jsonResponse([]);
 }
 

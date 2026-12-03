@@ -219,6 +219,14 @@ export function nextWorkingDay(date: string): string {
   return cursor;
 }
 
+/** Leave days a request consumes. A half-day touches one working date
+ *  (`workingDays` 1) but spends half a day, which is what the balance debits,
+ *  so every screen must show 0.5 rather than 1 (audit F-014). */
+export function leaveDays(request: Pick<LeaveRow, "part" | "workingDays">): number {
+  const half = request.part === "first_half" || request.part === "second_half";
+  return half ? request.workingDays * 0.5 : request.workingDays;
+}
+
 /** One request's position within its own span: 1-based; 0 when the date is
  *  not one of the request's working dates. */
 export function dayNumberOf(request: LeaveRow, date: string): number {

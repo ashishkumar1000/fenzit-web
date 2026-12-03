@@ -5,6 +5,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "fenzit-web",
   "compatibility_date": "2026-10-01",
+  // The Worker adds security headers and gives console deep links a 200 shell
+  // (audit F-003/F-004). It runs first so headers apply to every response.
+  "main": "src/worker.ts",
   "routes": [
     { "pattern": "fenzit.com", "custom_domain": true },
     // The console is this same app on its own host. The zone's redirect rule sends
@@ -13,6 +16,10 @@
   ],
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    // Run the Worker for every request so the security headers reach static
+    // assets and prerendered pages too, not just unmatched paths.
+    "run_worker_first": true,
     // Links point at /features and /login without a trailing slash, so that form is canonical
     // and /features/ 307-redirects to /features (one URL per page for search engines).
     "html_handling": "drop-trailing-slash",

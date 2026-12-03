@@ -7,8 +7,8 @@ import { routes } from "./app/routes";
 
 // The build has no network to the API, so the server cannot fetch the full list. It passes India
 // alone as a plain list, not a promise. A promise would be serialised into the page as `{}`, and
-// the browser would then read that as the country list and crash. After hydration the browser
-// shows the same India-only list.
+// the browser would then read that as the country list and crash. The client starts from the same
+// India-only list so hydration matches, then swaps in the full list after mount.
 const STATIC_LOADER_DATA: CountryCodesData = {
   countryCodes: FALLBACK_COUNTRY_CODES,
 };

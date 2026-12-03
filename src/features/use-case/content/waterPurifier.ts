@@ -8,11 +8,11 @@ export const WATER_PURIFIER_CONTENT: UseCaseContent = {
   art: WaterPurifierArt,
   shortLabel: "RO service",
   heading: "Run every RO service visit with proof, from booking to signature",
-  lead: "Fenzit is a phone-first app for RO and water purifier service teams. Create AMC visits, send them to technicians with steps and directions, and get photos and the customer's signature back as proof.",
+  lead: "Fenzit is a phone-first app for RO and water purifier service teams. Create AMC visits, send them to employees with steps and directions, and get photos and the customer's signature back as proof.",
   problemHeading: "The AMC diary forgets visits, and complaints reach you last",
   problem: [
-    "AMC visits are remembered by hand, and a filter change slips by until the customer calls to ask where the technician is.",
-    "The technician says the filter was changed, but there is no photo or signature to prove it when the client asks.",
+    "AMC visits are remembered by hand, and a filter change slips by until the customer calls to ask where the employee is.",
+    "The employee says the filter was changed, but there is no photo or signature to prove it when the client asks.",
     "A complaint about water taste or a leak reaches you after the customer has already called twice.",
   ],
   stepsHeading: "How an RO service visit runs in Fenzit",
@@ -27,7 +27,7 @@ export const WATER_PURIFIER_CONTENT: UseCaseContent = {
       key: "assign",
       icon: Send,
       title: "Assign by skill or area",
-      text: "The visit reaches the right technician's phone with the steps to follow and one-tap directions to the client's door.",
+      text: "The visit reaches the right employee's phone with the steps to follow and one-tap directions to the client's door.",
     },
     {
       key: "proof",
@@ -47,29 +47,29 @@ export const WATER_PURIFIER_CONTENT: UseCaseContent = {
       key: "reminders",
       question: "Does Fenzit remind me when an AMC visit is due?",
       answer:
-        "Not yet. You create the AMC visits yourself, and each technician sees the day's list on their phone. There is no automatic reminder from a due date.",
+        "Not yet. You create the AMC visits yourself, and each employee sees the day's list on their phone. There is no automatic reminder from a due date.",
     },
     {
       key: "proof",
       question: "How do I know the filter was actually changed?",
       answer:
-        "The technician adds photos of the work at the visit, and the customer's signature goes on the job as proof. You see the finished job with its photos on your phone, not just a message saying it is done.",
+        "The employee adds photos of the work at the visit, and the customer's signature goes on the job as proof. You see the finished job with its photos on your phone, not just a message saying it is done.",
     },
     {
       key: "signature",
       question: "Does the customer sign on the phone?",
       answer:
-        "Yes. At the end of the visit, the customer signs on the technician's own phone screen, and the signature is saved with the job along with the photos.",
+        "Yes. At the end of the visit, the customer signs on the employee's own phone screen, and the signature is saved with the job along with the photos.",
     },
     {
       key: "attendance",
-      question: "Can I watch my technicians' attendance in the same app?",
+      question: "Can I watch my employees' attendance in the same app?",
       answer:
-        "Yes. Technicians check in from their own phones, and Fenzit verifies the check-in against your office location. You see who is in today and can pull a monthly attendance report.",
+        "Yes. Employees check in from their own phones, and Fenzit verifies the check-in against your office location. You see who is in today and can pull a monthly attendance report.",
     },
     {
       key: "spares",
-      question: "Can technicians record the filters and spares they use?",
+      question: "Can employees record the filters and spares they use?",
       answer:
         "Not yet. Fenzit records the visit, the photos and the signature, but it does not track inventory or spare parts. You would note the parts used outside the app.",
     },

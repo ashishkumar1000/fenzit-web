@@ -41,7 +41,7 @@ export function DeleteAccountPage() {
       />
       <SimpleSection
         id="technician-rule"
-        title="If you are a technician"
+        title="If you are an employee"
         paragraphs={[
           "Your personal details will be deleted: your name, mobile number and sign-in details. The owner of your company will be told that you have been removed.",
         ]}
@@ -50,7 +50,7 @@ export function DeleteAccountPage() {
         id="owner-rule"
         title="If you own a company"
         paragraphs={[
-          "All of your company's data will be deleted, including its jobs, photos, attendance and team records. Technicians who work only for your company will be deleted with it.",
+          "All of your company's data will be deleted, including its jobs, photos, attendance and team records. Employees who work only for your company will be deleted with it.",
         ]}
       />
       <SimpleSection

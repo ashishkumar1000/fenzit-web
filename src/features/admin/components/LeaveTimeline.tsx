@@ -2,6 +2,7 @@ import { AlignLeft, CalendarDays, Check } from "lucide-react";
 import type { LeaveRow } from "../companyApi";
 import {
   daysUntil,
+  leaveDays,
   monthDay,
   nextWorkingDay,
   shiftDay,
@@ -110,7 +111,7 @@ function TimelineCard({ row, today }: { row: LeaveRow; today: string }) {
         <div className={styles.spanRow}>
           <CalendarDays size={12} className={styles.spanGlyph} aria-hidden="true" />
           <span className={styles.spanRange}>
-            {`${shortRange(row.startDate, row.endDate)} · ${row.workingDays} ${row.workingDays === 1 ? "day" : "days"}`}
+            {`${shortRange(row.startDate, row.endDate)} · ${leaveDays(row)} ${leaveDays(row) === 1 ? "day" : "days"}`}
           </span>
           <span className={styles.approvedChip}>
             <Check size={10} aria-hidden="true" />

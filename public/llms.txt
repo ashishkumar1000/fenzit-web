@@ -12,13 +12,13 @@ Contact: phone +91 92792 30451, email hello@fenzit.com. To book a demo, visit ht
 - [Leave management](https://fenzit.com/leave-management-software): leave requests and approvals for small teams.
 - [Geofencing attendance](https://fenzit.com/geofencing-attendance): attendance check-ins limited to office locations.
 - [Employee attendance app](https://fenzit.com/employee-attendance-app): attendance for small teams from each employee's phone.
-- [Technician tracking](https://fenzit.com/technician-tracking-software): see where technicians are and what job each one is on.
+- [Employee tracking](https://fenzit.com/technician-tracking-software): see what job each employee is on and the proof they filed.
 - [Collection agent tracking](https://fenzit.com/collection-agent-tracking): track field visits by collection agents.
 - [Delivery tracking](https://fenzit.com/delivery-tracking): create deliveries as jobs, track them live, and get photo and signature proof of delivery.
 
 ## Industries
 
-- [AC service software](https://fenzit.com/ac-service-software): service jobs, technicians assigned by skill, photos, signatures and PDF reports.
+- [AC service software](https://fenzit.com/ac-service-software): service jobs, employees assigned by skill, photos, signatures and PDF reports.
 - [Plumber software](https://fenzit.com/plumber-software): plumber dispatch and job tracking from the phone.
 - [Electrician software](https://fenzit.com/electrician-software): electrician job tracking.
 - [Appliance repair software](https://fenzit.com/appliance-repair-software): home appliance repair jobs.

@@ -49,7 +49,9 @@ function ResendCell({ row }: { row: MemberRow }) {
     if (mine === null || announced.current === fetcher.data) return;
     announced.current = fetcher.data;
     if (mine.state === "done") {
-      pushToast(resendOutcomeLine(mine.smsStatus), "success");
+      // The copy already names a failed/skipped SMS; the tone must agree
+      // (audit F-008). Only a real "sent" is a success.
+      pushToast(resendOutcomeLine(mine.smsStatus), mine.smsStatus === "sent" ? "success" : "error");
     } else {
       pushToast(mine.message, "error");
     }

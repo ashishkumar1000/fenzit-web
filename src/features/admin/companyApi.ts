@@ -221,6 +221,9 @@ export interface MembersStats {
   /** Members parked by the owner (status `deactivated`). */
   deactivated: number;
   /** Active employees whose jobs wait for the owner's approval first. */
+  /** Active employees whose job setting requires the owner's approval before
+   *  they can create jobs. The Employees tile no longer reads this — it shows
+   *  the pending-jobs count from the jobs API (audit F-007). */
   needsApproval: number;
   byRole: { all: number; company_admin: number; employee: number; viewer: number };
   byJobSetting: { all: number; off: number; createOnly: number; approval: number };

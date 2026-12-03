@@ -33,7 +33,7 @@ const SOLUTION_CARDS = [
   { to: "/field-job-tracking", label: "Field job tracking", note: "Status & dispatch" },
   {
     to: "/technician-tracking-software",
-    label: "Technician tracking",
+    label: "Employee tracking",
     note: "Route & milestone sync",
   },
   {
@@ -116,7 +116,7 @@ export function Footer() {
             <div className={styles.note}>
               <h3 className={styles.noteTitle}>Built for high-trust field teams</h3>
               <p className={styles.noteBody}>
-                Empowering field technicians, contractors, and distributed fleets with accurate
+                Empowering field employees, contractors, and distributed fleets with accurate
                 real-time geofenced intelligence.
               </p>
             </div>

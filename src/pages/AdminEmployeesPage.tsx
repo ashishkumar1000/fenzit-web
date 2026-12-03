@@ -92,11 +92,13 @@ export function AdminEmployeesPage() {
     },
     {
       label: "Jobs Waiting for Approval",
-      value: result.stats.needsApproval,
+      value: data.pendingJobs ?? "—",
       icon: ClipboardListIcon,
       tone: "violet",
-      pill: { label: "Approval Pending", tone: "violet" },
-      sub: "New jobs created by these employees need your approval.",
+      // An unread count is not "pending approvals": drop the affirmative pill
+      // rather than pair it with "—".
+      pill: data.pendingJobs === null ? undefined : { label: "Approval Pending", tone: "violet" },
+      sub: "New jobs from the whole team need your approval.",
     },
   ];
 

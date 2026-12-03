@@ -7,7 +7,14 @@ import type { LeaveBalanceRow } from "../leaveApi";
 import type { LeaveSelection, LeaveStatusFilter } from "../leaveLoaders";
 import { LEAVE_STATUSES } from "../leaveLoaders";
 import { leaveRequestsUrl } from "../leaveUrl";
-import { localIsoDate, localIsoToday, monthLabel, shiftMonth, shortDay } from "../leaveDateMath";
+import {
+  leaveDays,
+  localIsoDate,
+  localIsoToday,
+  monthLabel,
+  shiftMonth,
+  shortDay,
+} from "../leaveDateMath";
 import { fmtDay } from "../format";
 import { humanize } from "../status";
 import { Avatar } from "./Avatar";
@@ -221,8 +228,8 @@ export function LeaveRequestsTab({
                     <span className={styles.rowDates}>
                       {spanLabel(request)}
                       <span className={styles.rowDays}>
-                        {request.workingDays}{" "}
-                        {request.workingDays === 1 ? "working day" : "working days"}
+                        {leaveDays(request)}{" "}
+                        {leaveDays(request) === 1 ? "working day" : "working days"}
                       </span>
                     </span>
                   </span>
@@ -331,7 +338,7 @@ function DetailsCard({ selection, onClose }: { selection: LeaveSelection; onClos
         <div className={styles.fact}>
           <dt>Time off</dt>
           <dd>
-            {request.workingDays} {request.workingDays === 1 ? "Working Day" : "Working Days"}
+            {leaveDays(request)} {leaveDays(request) === 1 ? "Working Day" : "Working Days"}
             {request.workingDays !== request.totalDays ? ` of ${request.totalDays} calendar` : ""}
           </dd>
         </div>
@@ -551,7 +558,7 @@ function BalanceBlock({
   }
   const pct = (days: number) => `${Math.min(Math.max(days / gross, 0), 1) * 100}%`;
   const pending = request !== null && request.status === "pending";
-  const requested = pending ? request.workingDays : 0;
+  const requested = pending ? leaveDays(request) : 0;
   const used = pending
     ? Math.max(gross - remaining - requested, 0)
     : Math.max(gross - remaining, 0);

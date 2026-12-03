@@ -11,7 +11,10 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     build: {
       outDir: "dist",
-      sourcemap: true,
+      // Production maps expose the full frontend source (audit F-012). If maps
+      // are ever needed for debugging, upload them privately instead of serving
+      // them from /assets, and strip sourcesContent.
+      sourcemap: false,
       // Keep every image as its own hashed file. Small images inlined as data URIs would be
       // repeated in the page HTML, once for src and once for srcset.
       assetsInlineLimit: 0,

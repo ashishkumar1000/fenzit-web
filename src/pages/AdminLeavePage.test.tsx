@@ -1110,6 +1110,53 @@ describe("AdminLeavePage: the calendar tab", () => {
   });
 });
 
+describe("AdminLeavePage: a half-day request", () => {
+  it("shows 0.5 day in the row, the card and the balance, matching the debit", async () => {
+    const half = leaveRow({
+      id: "r-half",
+      employeeId: "u-emp-1",
+      status: "pending",
+      startDate: "2026-11-18",
+      endDate: "2026-11-18",
+      part: "first_half",
+      workingDays: 1,
+      totalDays: 1,
+      dates: [{ date: "2026-11-18", state: "pending" }],
+    });
+    setRespond((url) => {
+      const { pathname, search } = new URL(url);
+      if (pathname.endsWith("/attendance/leave") && !search.includes("from=")) {
+        return jsonResponse({ data: [half], nextCursor: null, hasMore: false });
+      }
+      if (/\/attendance\/leave\/[^/]+\/balances$/.test(pathname)) {
+        return jsonResponse([
+          {
+            typeId: "t-earned",
+            code: "earned",
+            name: "Earned Leave",
+            accrualMode: "monthly",
+            accrualDays: 1,
+            enabled: true,
+            credits: 0,
+            accrued: 8,
+            carryForward: 0,
+            consumed: 0.5,
+            remaining: 7.5,
+          },
+        ]);
+      }
+      return respondDefault(url);
+    });
+
+    renderLeave("/admin/company/leave?tab=requests&selected=r-half");
+
+    expect(await screen.findByText("0.5 working days")).toBeInTheDocument();
+    const card = await screen.findByRole("complementary", { name: "Request details" });
+    expect(within(card).getByText("0.5 Working Days")).toBeInTheDocument();
+    expect(within(card).getByText("0.5 requested")).toBeInTheDocument();
+  });
+});
+
 describe("AdminLeavePage: access", () => {
   it("a dead session lands on /login", async () => {
     setRespond((url) => {

@@ -27,7 +27,9 @@
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
-  color: var(--color-success);
+  /* Done-foreground, not success: the eyebrow sits on the soft green panel,
+     where --color-success is only 3.47:1 (audit F-009). This pair clears 4.5:1. */
+  color: var(--color-status-done-fg);
   background: var(--color-status-done-bg);
 }
 

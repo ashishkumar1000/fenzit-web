@@ -53,20 +53,15 @@ for (const meta of PUBLIC_PAGES) {
 
 // Pages that depend on the saved sign-in. They are not pre-rendered (see src/app/routes.tsx).
 // The console's child sections are separate URLs, so a refresh or deep link
-// gets their own shell with a 200 instead of the 404 page.
-const CLIENT_ONLY_PATHS = [
-  "login",
-  "admin",
-  "admin/inspect",
-  "admin/account",
-  "admin/company",
-  "admin/company/customers",
-  "admin/company/employees",
-  "admin/company/jobs",
-  "admin/company/holidays",
-  "admin/company/attendance",
-  "admin/me",
-];
+// gets their own shell with a 200 instead of the 404 page. Derived from the
+// one declared list of console titles, so a new route cannot be added without
+// its shell (audit F-003). The "404" key is handled separately.
+const CLIENT_ONLY_PATHS = Object.keys(CLIENT_ONLY_TITLES)
+  // A parameterised or wildcard key cannot be a static shell; the Worker
+  // answers those. Filtering here keeps a future key from writing a literal
+  // `:param` directory.
+  .filter((path) => path !== "404" && !/[:*]/.test(path))
+  .map((path) => path.replace(/^\//, ""));
 
 const EMPTY_ROOT = '<div id="root"></div>';
 const DIST = "dist";

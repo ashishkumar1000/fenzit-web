@@ -575,6 +575,24 @@ describe("Console: the sidebar's captions and the Leave badge", () => {
   });
 });
 
+describe("Console: the refused-page banner", () => {
+  it("tells an owner that the employee view is not staff-only", async () => {
+    writeSession({ token: "tok-1", name: "Ravi" });
+    meAnswers.push(me({ role: "company_admin" }));
+    renderAdmin("/admin/help?denied=%2Fadmin%2Fme");
+
+    expect(await screen.findByText(/That page is for employees\./)).toBeInTheDocument();
+  });
+
+  it("keeps the staff wording for a staff-only page", async () => {
+    writeSession({ token: "tok-1", name: "Ravi" });
+    meAnswers.push(me({ role: "company_admin" }));
+    renderAdmin("/admin/help?denied=%2Fadmin%2Fcompany%2Fattendance");
+
+    expect(await screen.findByText(/That page is for Fenzit staff only\./)).toBeInTheDocument();
+  });
+});
+
 describe("Console: section gating", () => {
   it("bounces an employee who hand-types /admin/inspect back to their own console", async () => {
     writeSession({ token: "tok-1", name: "Ravi" });

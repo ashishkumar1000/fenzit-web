@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { jsonResponse, sentRequests, setRespond } from "../testing/fetchMock";
+import { getToastsSnapshot } from "../components/ui/toastStore";
 import {
   lastPageRequest,
   renderAt,
@@ -72,6 +73,72 @@ describe("Employees: the Resend link", () => {
     expect(
       within(meera).getByRole("button", { name: "Send Invitation Again" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("Employees: the approval tile", () => {
+  it("shows the jobs pending-approval count, not the member setting count", async () => {
+    setRespond((url) => {
+      if (url.includes("/jobs/page")) {
+        return jsonResponse({
+          data: [],
+          total: 0,
+          page: 1,
+          pageSize: 1,
+          pages: 0,
+          stats: {
+            total: 0,
+            scheduled: 0,
+            inProgress: 0,
+            pendingApproval: 5,
+            completed: 0,
+            cancelled: 0,
+            rejected: 0,
+            completed30d: 0,
+          },
+        });
+      }
+      return standard(url);
+    });
+
+    renderAt("/admin/company/employees");
+    const label = await screen.findByText("Jobs Waiting for Approval");
+    const tile = label.parentElement?.parentElement as HTMLElement;
+
+    expect(within(tile).getByText("5")).toBeInTheDocument();
+    expect(within(tile).getByText("Approval Pending")).toBeInTheDocument();
+  });
+
+  it("shows an unknown count without the pending pill when the jobs read fails", async () => {
+    setRespond((url) => {
+      if (url.includes("/jobs/page")) return new Response("nope", { status: 500 });
+      return standard(url);
+    });
+
+    renderAt("/admin/company/employees");
+    const label = await screen.findByText("Jobs Waiting for Approval");
+    const tile = label.parentElement?.parentElement as HTMLElement;
+
+    expect(within(tile).getByText("—")).toBeInTheDocument();
+    expect(within(tile).queryByText("Approval Pending")).toBeNull();
+  });
+});
+
+describe("Employees: a failed resend", () => {
+  it("announces the failure with the error tone", async () => {
+    setRespond((url) => {
+      if (url.includes("/resend-sms")) return jsonResponse({ sms_status: "failed" });
+      return standard(url);
+    });
+
+    renderAt("/admin/company/employees");
+    const meera = (await screen.findByText("Meera Joshi")).closest("tr") as HTMLElement;
+    fireEvent.click(within(meera).getByRole("button", { name: "Send Invitation Again" }));
+
+    await waitFor(() => {
+      const toast = getToastsSnapshot().find((t) => t.message.includes("could not be sent again"));
+      expect(toast?.tone).toBe("error");
+    });
   });
 });
 

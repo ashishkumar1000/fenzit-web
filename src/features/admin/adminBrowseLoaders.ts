@@ -673,6 +673,10 @@ export type EmployeesData =
        *  and the invite's reporting-manager picker both need people outside
        *  the current page. */
       directory: Slice<MemberRow[]>;
+      /** Jobs actually waiting for approval, from the jobs counts the Jobs
+       *  page and Overview use — not the employee setting count the members
+       *  endpoint returns (audit F-007). Null when that read failed. */
+      pendingJobs: number | null;
     }
   | BrowseFail;
 
@@ -734,7 +738,7 @@ export async function adminEmployeesLoader({
   try {
     const { token, me } = await requireConsoleRole(request, ["owner"]);
     const filters = readEmployeesFilters(new URL(request.url));
-    const [result, countries, directory] = await Promise.all([
+    const [result, countries, directory, jobsPage] = await Promise.all([
       fetchMembersPage(
         token,
         {
@@ -752,6 +756,9 @@ export async function adminEmployeesLoader({
       // Settled: the table's chain mark and the invite picker degrade without
       // it, but the page must never blank because the roster read failed.
       settle(() => fetchMembers(token, request.signal)),
+      // The "Jobs Waiting for Approval" tile is a jobs fact, so it comes from
+      // the jobs counts (audit F-007). Settled: a failed read shows "—".
+      settle(() => fetchJobsPage(token, { page: 1, pageSize: 1 }, request.signal)),
     ]);
     return {
       state: "ok",
@@ -761,6 +768,8 @@ export async function adminEmployeesLoader({
       selfName: me.name,
       countries,
       directory,
+      // Defensive: an unexpected jobs payload must not blank the roster.
+      pendingJobs: jobsPage.ok ? (jobsPage.data?.stats?.pendingApproval ?? null) : null,
     };
   } catch (error) {
     if (error instanceof Response) throw error;

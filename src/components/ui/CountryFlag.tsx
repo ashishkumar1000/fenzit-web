@@ -1,4 +1,11 @@
-import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  type ComponentType,
+  type LazyExoticComponent,
+} from "react";
 import styles from "./CountryFlag.module.css";
 import { FLAG_LOADERS } from "./flagLoaders";
 
@@ -32,8 +39,14 @@ type CountryFlagProps = {
 
 /** The flag for the chosen country code. Decorative: the select next to it names the country. */
 export function CountryFlag({ iso2 }: CountryFlagProps) {
+  // The flag is a lazy chunk, so the server cannot finish its Suspense
+  // boundary and React logs #419 on every load (audit F-005). Render nothing
+  // until after mount: the first client render matches the server's empty
+  // slot, then the decorative flag appears.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const Flag = iso2 && /^[A-Z]{2}$/.test(iso2) ? FLAGS[iso2] : undefined;
-  if (Flag === undefined) return null;
+  if (!mounted || Flag === undefined) return null;
   return (
     <span className={styles.flag} aria-hidden="true">
       <Suspense fallback={null}>

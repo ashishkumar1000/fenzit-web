@@ -5,6 +5,7 @@ import { DataTable, type TableCell } from "../Table";
 import { SectionCard } from "../SectionCard";
 import { accrualCaption } from "../../employeeProfileLabels";
 import { fmtDay } from "../../format";
+import { leaveDays } from "../../leaveDateMath";
 import styles from "./ProfileLeavePanel.module.css";
 import { LoadFailed } from "../LoadFailed";
 
@@ -82,7 +83,7 @@ function requestRows(rows: LeaveRow[]): TableCell[][] {
   return rows.map((row) => [
     { text: `${fmtDay(row.startDate)} to ${fmtDay(row.endDate)}` },
     { text: row.part === "" ? "Full Day" : humanizePart(row.part) },
-    { text: String(row.workingDays) },
+    { text: String(leaveDays(row)) },
     { text: row.reason === "" ? "—" : row.reason },
     { text: row.status, status: true },
   ]);

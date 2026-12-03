@@ -65,7 +65,7 @@ export const CCTV_CONTENT: UseCaseContent = {
       key: "service",
       question: "What about a service call when a camera dies?",
       answer:
-        "Create a service job the same way. The customer is already saved, the job photos show where the camera was mounted, and your technician gets the visit with steps and directions.",
+        "Create a service job the same way. The customer is already saved, the job photos show where the camera was mounted, and your employee gets the visit with steps and directions.",
     },
     {
       key: "stock",

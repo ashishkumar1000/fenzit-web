@@ -20,7 +20,7 @@
 ```mermaid
 flowchart LR
     V[Visitor's browser] --> W[Cloudflare Worker<br/>fenzit.com]
-    W --> P[Pre-rendered pages<br/>27 public pages]
+    W --> P[Pre-rendered pages<br/>31 public pages]
     V -- call-back or demo form --> API[fenzit-be API<br/>api.fenzit.com]
     API --> DB[(Supabase<br/>contact_requests)]
 ```
@@ -104,6 +104,7 @@ The build and tests fail if steps 1 and 3 don't match.
 
 - Every push to `main` deploys to fenzit.com. Check the build before you push.
 - The same Worker also serves `console.fenzit.com`: the console's own host, where `/` redirects to `/admin` by a Cloudflare redirect rule. Both hosts share one deploy.
+- The Worker entry is `src/worker.ts`. It adds the security headers and answers a console deep link with the 200 noindex shell when no static file exists. `wrangler.jsonc` wires it with `main`, the `ASSETS` binding and `run_worker_first`.
 - The workflow runs in the `Fenzit-web` GitHub environment and needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 - It runs on `ubuntu-latest`, which GitHub is moving to Ubuntu 26.04 through November 2026, and uses `actions/checkout@v5`.
 - `www.fenzit.com` redirects to the apex with path and query kept.
