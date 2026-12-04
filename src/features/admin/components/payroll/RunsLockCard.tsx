@@ -111,6 +111,11 @@ export function RunsLockCard({
           onCancel={(event) => {
             if (busy) event.preventDefault();
           }}
+          onKeyDown={(event) => {
+            // Chrome only honours a cancelled `cancel` event once per user gesture, so a
+            // second Esc mid-send would still close the dialog; stop the key itself.
+            if (busy && event.key === "Escape") event.preventDefault();
+          }}
           onClick={(event) => {
             if (event.target === dialogRef.current && !busy) dialogRef.current?.close();
           }}

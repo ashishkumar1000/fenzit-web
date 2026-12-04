@@ -51,6 +51,10 @@ export interface PayrollRunView {
   errorMessage: string | null;
   startedAt: string | null;
   finishedAt: string | null;
+  /** The owner's approval of this run (28-19); null while unapproved. */
+  approvedBy?: string | null;
+  approvedByName?: string | null;
+  approvedAt?: string | null;
 }
 
 /** Trigger one month's run. The BE answers 202 with the queued (or
@@ -72,6 +76,20 @@ export function triggerRun(
 export function fetchRuns(token: string, signal?: AbortSignal): Promise<PayrollRunView[]> {
   return apiFetch<PayrollRunView[]>("/api/v1/payroll/runs", {
     headers: { Authorization: `Bearer ${token}` },
+    signal,
+  });
+}
+
+/** The owner approves the month's latest completed run (28-19). Idempotent. */
+export function approveRun(
+  token: string,
+  runId: string,
+  signal?: AbortSignal,
+): Promise<PayrollRunView> {
+  return apiFetch<PayrollRunView>(`/api/v1/payroll/runs/${encodeURIComponent(runId)}/approve`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({}),
     signal,
   });
 }

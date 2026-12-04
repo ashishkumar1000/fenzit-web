@@ -2,7 +2,7 @@ import { redirect, type ActionFunctionArgs } from "react-router";
 import { requireConsoleRole } from "./adminLoader";
 import { withPayrollError } from "./payrollAction";
 import { normalizeMoney } from "./payrollFormat";
-import { lockMonth, saveRunOverride, triggerRun } from "./payrollRunApi";
+import { approveRun, lockMonth, saveRunOverride, triggerRun } from "./payrollRunApi";
 import { watchPayrollRun } from "./payrollRunWatcher";
 
 /**
@@ -16,12 +16,14 @@ import { watchPayrollRun } from "./payrollRunWatcher";
 export type PayrollRunActionResult =
   | { kind: "run-trigger"; state: "done" }
   | { kind: "run-trigger"; state: "error"; message: string }
+  | { kind: "approve-run"; state: "done" }
+  | { kind: "approve-run"; state: "error"; message: string }
   | { kind: "lock-month"; state: "done" }
   | { kind: "lock-month"; state: "error"; message: string }
   | { kind: "override-set"; state: "done" }
   | { kind: "override-set"; state: "error"; message: string };
 
-const RUN_INTENTS = new Set(["run-trigger", "lock-month", "override-set"]);
+const RUN_INTENTS = new Set(["run-trigger", "approve-run", "lock-month", "override-set"]);
 
 /** True when the form's intent belongs to this module — the page action
  *  asks before falling through to the config intents. */
@@ -38,6 +40,7 @@ const MONTH_SHAPE = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 const BAD_SEND = "That save could not be sent. Try again.";
 
 function errorResult(intent: string, message: string): PayrollRunActionResult {
+  if (intent === "approve-run") return { kind: "approve-run", state: "error", message };
   if (intent === "lock-month") return { kind: "lock-month", state: "error", message };
   if (intent === "override-set") return { kind: "override-set", state: "error", message };
   return { kind: "run-trigger", state: "error", message };
@@ -63,6 +66,14 @@ export async function adminPayrollRunAction(
         // person is, revalidating the page when it is mounted (CAP-9).
         watchPayrollRun(run);
         return { kind: "run-trigger", state: "done" };
+      }
+      case "approve-run": {
+        const runId = text(form, "runId");
+        if (runId === "") return errorResult(intent, BAD_SEND);
+        await approveRun(token, runId, request.signal);
+        // The loader revalidates after the action: the strip then reads the
+        // BE's own approval state.
+        return { kind: "approve-run", state: "done" };
       }
       case "lock-month": {
         const month = text(form, "month");

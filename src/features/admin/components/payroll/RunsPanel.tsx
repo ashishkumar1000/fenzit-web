@@ -6,6 +6,7 @@ import type { LockView, PayrollRunView } from "../../payrollRunApi";
 import { resumePayrollRunWatch, setPayrollRunRevalidator } from "../../payrollRunWatcher";
 import type { MemberRow } from "../../companyApi";
 import { RunsReminder } from "./RunsReminder";
+import { RunsApprovalCard } from "./RunsApprovalCard";
 import { RunsLockCard } from "./RunsLockCard";
 import { LooseEnds, MonthCard, RunCard } from "./RunsMonthCard";
 import { RunsSummaryCard } from "./RunsSummaryCard";
@@ -153,6 +154,13 @@ export function RunsPanel({
           </p>
         </div>
       ) : null}
+      <RunsApprovalCard
+        month={month}
+        status={status}
+        run={run}
+        isOwner={isOwner}
+        viewingOther={viewingOther}
+      />
       <RunsLockCard
         month={month}
         status={status}

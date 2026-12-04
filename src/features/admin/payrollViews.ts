@@ -88,6 +88,14 @@ export interface PayrollMonthStatusView {
    *  completed run on the current divisor. */
   canLock: boolean;
   lockBlockedReason: string | null;
+  /** The owner's sign-off on the month's latest run (28-19); lock needs it.
+   *  Optional: an older BE sends none, which shows no approval strip. */
+  approval?: {
+    state: "none" | "pending" | "approved";
+    approvedAt: string | null;
+    approvedByName: string | null;
+    canApprove: boolean;
+  };
   /** The company owner's name, the only person who can lock; null when the
    *  company has no owner. */
   ownerName: string | null;

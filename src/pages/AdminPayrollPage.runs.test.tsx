@@ -329,7 +329,7 @@ describe("Payroll: the runs tab", () => {
     payroll.monthStatus = {
       ...payroll.monthStatus,
       canLock: false,
-      lockBlockedReason: "Only the company owner can lock salary.",
+      lockBlockedReason: "Only the company owner can approve or lock salary.",
     };
     renderPayrollAt("/admin/company/payroll?tab=runs");
 
@@ -362,11 +362,13 @@ describe("Payroll: the runs tab", () => {
       ...payroll.monthStatus,
       canLock: false,
       ownerName: "",
-      lockBlockedReason: "Only the company owner can lock salary.",
+      lockBlockedReason: "Only the company owner can approve or lock salary.",
     };
     renderPayrollAt("/admin/company/payroll?tab=runs");
 
-    expect(await screen.findByText("Only the company owner can lock salary.")).toBeTruthy();
+    expect(
+      await screen.findByText("Only the company owner can approve or lock salary."),
+    ).toBeTruthy();
     // Never "Only  can lock this month".
     expect(screen.queryByText(/^Only\s+can lock/)).toBeNull();
   });

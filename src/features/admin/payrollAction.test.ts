@@ -133,7 +133,7 @@ describe("adminPayrollAction: a 403 at the boundary", () => {
     expect(result).toEqual({
       kind: "divisor-save",
       state: "error",
-      message: "Only the company owner can lock salary.",
+      message: "Only the company owner can approve or lock salary.",
     });
     expect(readSession()?.token).toBe("tok-1");
   });

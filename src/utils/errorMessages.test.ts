@@ -18,10 +18,12 @@ describe("messageForError: known codes", () => {
     ["SUBSCRIPTION_EXPIRED", /plan has ended/i],
     ["APP_MODULE_DISABLED", /feature is turned off for your company/i],
     // Epic 28 — payroll's month and ownership rules.
-    ["PAYROLL_OWNER_ONLY", /Only the company owner can lock salary/i],
+    ["PAYROLL_OWNER_ONLY", /Only the company owner can approve or lock salary/i],
     ["PAYROLL_DIVISOR_CHANGED", /wage divisor changed/i],
     ["PAYROLL_NOT_SALARY_MONTH", /cannot be run until the salary month is locked/i],
     ["PAYROLL_MONTH_NOT_ENDED", /only be run after it has ended/i],
+    ["PAYROLL_RUN_NOT_APPROVED", /owner needs to approve this month's run/i],
+    ["PAYROLL_RUN_STALE", /calculated again.*approve the newest run/i],
     ["OWNER_PROTECTED", /owner can't be removed or changed/i],
   ])("maps %s to its own copy", (code, expected) => {
     expect(messageForError(new ApiError(400, "technical", code))).toMatch(expected);

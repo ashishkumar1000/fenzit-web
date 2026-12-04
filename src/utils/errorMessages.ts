@@ -84,7 +84,16 @@ const MESSAGES_BY_CODE = new Map<string, string>([
   // the BE's own 4xx sentence verbatim where it has one; these are the
   // fallbacks for everywhere else. The 403 OWNER_ONLY is not a dead session
   // (payrollAction's boundary keeps the person signed in).
-  ["PAYROLL_OWNER_ONLY", "Only the company owner can lock salary."],
+  ["PAYROLL_OWNER_ONLY", "Only the company owner can approve or lock salary."],
+  // 28-19: the owner approves a run before the month can be locked.
+  [
+    "PAYROLL_RUN_NOT_APPROVED",
+    "The company owner needs to approve this month's run before it can be locked.",
+  ],
+  [
+    "PAYROLL_RUN_STALE",
+    "This month was calculated again. Reload the page and approve the newest run.",
+  ],
   [
     "PAYROLL_DIVISOR_CHANGED",
     "The wage divisor changed since this month was run. Run it again before locking.",
