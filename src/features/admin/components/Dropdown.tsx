@@ -128,6 +128,9 @@ export function Dropdown({
       if (active >= 0) pick(active);
       else if (filtered.length === 1) pick(0);
     } else if (event.key === "Escape" || event.key === "Tab") {
+      // Escape closes only the list: inside a modal <dialog> it must not
+      // also close the dialog (ledger 1304).
+      if (event.key === "Escape") event.preventDefault();
       close(event.key === "Escape");
     }
   };

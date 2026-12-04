@@ -1,0 +1,146 @@
+.trigger {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  margin-inline-start: var(--space-1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: help;
+  vertical-align: middle;
+}
+
+.trigger:hover,
+.trigger:focus-visible {
+  color: var(--color-primary);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.tip {
+  display: none;
+  max-inline-size: min(340px, calc(100vw - 32px));
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-top: 3px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-strong);
+  box-shadow: var(--shadow-lg);
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+}
+
+.tip:popover-open {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.title {
+  font-size: var(--font-size-sm);
+  color: var(--color-primary);
+}
+
+.tip small {
+  font-size: inherit;
+  color: var(--color-text-muted);
+}
+
+.tip b {
+  font-weight: var(--font-weight-semibold);
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  font-size: inherit;
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-semibold);
+}
+
+.table tbody tr + tr > * {
+  border-top: 1px solid var(--color-border-default);
+}
+
+.table tbody th {
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Small coloured words inside the table. */
+.yes,
+.no,
+.wait {
+  display: inline-block;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.yes {
+  background: var(--color-status-done-bg);
+  color: var(--color-status-done-fg);
+}
+
+.no {
+  background: var(--color-status-cancelled-bg);
+  color: var(--color-status-cancelled-fg);
+}
+
+.wait {
+  background: var(--color-status-scheduled-bg);
+  color: var(--color-status-scheduled-fg);
+}
+
+/* Sit above the "i", flip below when there is no room. Without anchor
+   positioning the browser keeps its default centred popover. */
+@supports (position-area: block-start) {
+  .tip {
+    inset: auto;
+    margin: 0;
+    margin-block: var(--space-2);
+    position-area: block-start;
+    position-try-fallbacks: flip-block;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tip {
+    transition:
+      opacity 120ms ease,
+      display 120ms allow-discrete,
+      overlay 120ms allow-discrete;
+    opacity: 0;
+  }
+  .tip:popover-open {
+    opacity: 1;
+  }
+  @starting-style {
+    .tip:popover-open {
+      opacity: 0;
+    }
+  }
+}

@@ -19,6 +19,7 @@ import {
 
 function member(overrides: Partial<MemberRow> & Pick<MemberRow, "userId" | "name">): MemberRow {
   return {
+    membershipId: `m-${overrides.userId}`,
     email: null,
     countryCode: "+91",
     phoneNumber: "9800000000",

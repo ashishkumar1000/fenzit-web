@@ -91,6 +91,10 @@ export interface PayrollMonthStatusView {
   /** The company owner's name, the only person who can lock; null when the
    *  company has no owner. */
   ownerName: string | null;
+  /** Extra payments still Staged in this month (28-11). `notInLastRun`
+   *  counts those added after the month's last completed run. Optional: an
+   *  older BE sends none, which shows no notice. */
+  stagedExtras?: { count: number; notInLastRun: number };
 }
 
 /** One effective-dated deduction head (23-5). `basis` exists on percent

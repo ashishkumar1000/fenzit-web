@@ -1,10 +1,12 @@
 import { Form, useActionData, useNavigation } from "react-router";
 import type { adminPayrollAction } from "../../payrollAction";
-import { DIVISOR_WORDS } from "../../payrollFormat";
+import { DIVISOR_WORDS, fmtMonthHead } from "../../payrollFormat";
 import type { DivisorConvention, PayrollSettingsView } from "../../payrollViews";
 import type { Slice } from "../../slice";
 import { Spinner } from "../../../../components/ui/Spinner";
 import { LoadFailed } from "../LoadFailed";
+import { InfoTip } from "./InfoTip";
+import tipStyles from "./InfoTip.module.css";
 import styles from "./DivisorCard.module.css";
 
 /**
@@ -45,11 +47,62 @@ export function DivisorCard({ settings }: { settings: Slice<PayrollSettingsView>
   const current = settings.data.divisorConvention;
   return (
     <Form method="post" className={styles.card}>
-      <h2 className={styles.panelTitle}>How a day&rsquo;s pay is worked out</h2>
+      <div className={styles.titleRow}>
+        <h2 className={styles.panelTitle}>How a day&rsquo;s pay is worked out</h2>
+        <InfoTip label="What does this setting mean?" title="What is this setting?">
+          <span>
+            Sometimes an employee takes <b>leave without pay</b>, or joins or leaves in the middle
+            of the month. Then we cut some salary. This setting tells us{" "}
+            <b>how much one day of salary is</b>: monthly salary divided by the number you pick.
+          </span>
+          <table className={tipStyles.table}>
+            <thead>
+              <tr>
+                <th scope="col">You pick</th>
+                <th scope="col">One day is worth</th>
+                <th scope="col">1 day leave cuts</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">26 days</th>
+                <td>Salary &divide; 26</td>
+                <td>
+                  <span className={tipStyles.no}>₹1,000</span>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">30 days</th>
+                <td>Salary &divide; 30</td>
+                <td>
+                  <span className={tipStyles.wait}>₹867</span>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Actual days</th>
+                <td>Salary &divide; days in that month</td>
+                <td>
+                  <span className={tipStyles.yes}>₹839</span> in a 31-day month
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <small>
+            Example: salary ₹26,000 a month. Smaller number means bigger cut for each leave day. The
+            same rule is used for all employees.
+          </small>
+        </InfoTip>
+      </div>
       <p className={styles.panelLede}>
         This decides how much one day of salary is worth when pay is cut for leave without pay or a
         part month.
       </p>
+      {/* O4 (ledger 1810): the first salary month, once the BE knows it. */}
+      {settings.data.firstSalaryMonth ? (
+        <p className={styles.panelLede}>
+          Salary in Fenzit starts from {fmtMonthHead(settings.data.firstSalaryMonth)}.
+        </p>
+      ) : null}
       <input type="hidden" name="intent" value="divisor-save" />
       {/* Keyed on the saved value so a save moves the checked radio — the
           server value is the default, never copied into local state (D6). */}

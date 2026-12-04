@@ -91,6 +91,14 @@ const MESSAGES_BY_CODE = new Map<string, string>([
   ],
   ["PAYROLL_NOT_SALARY_MONTH", "This month cannot be run until the salary month is locked."],
   ["PAYROLL_MONTH_NOT_ENDED", "This month can only be run after it has ended."],
+  // 28-15: the lock is refused while extra payments added after the last run
+  // are still staged. The Extra Payments tab lists them.
+  [
+    "PAYROLL_EXTRAS_NOT_IN_RUN",
+    "Some extra payments were added after this month was calculated. Run the month again, or cancel them on the Extra Payments tab, then lock.",
+  ],
+  ["PAYROLL_RUN_IN_PROGRESS", "Salary is being calculated. Try again once it finishes."],
+  ["PAYROLL_MONTH_LOCKED", "This month is locked and cannot change."],
   [
     "OWNER_PROTECTED",
     "The owner can't be removed or changed. Contact Fenzit support to change the owner.",

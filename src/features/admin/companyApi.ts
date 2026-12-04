@@ -29,6 +29,8 @@ export interface MemberHierarchy {
 
 export interface MemberRow extends MemberHierarchy {
   userId: string;
+  /** The membership row's id — extra payments key on it (28-13). */
+  membershipId: string;
   name: string | null;
   /** The linked login email, or null — shown under the name in the table. */
   email?: string | null;

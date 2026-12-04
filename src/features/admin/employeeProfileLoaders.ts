@@ -10,16 +10,15 @@ import { settle, type Slice } from "./slice";
 import { fetchAppModuleMember, isAppModuleKey } from "./settings/settingsApi";
 import type { AppModuleMemberDetail } from "./settings/settingsApi";
 import { saveMemberFromForm, type MemberSaveResult } from "./settings/settingsLoaders";
-import { fetchEmployment, fetchStructures } from "./payrollApi";
+import { fetchEmployment } from "./payrollApi";
 import type { EmploymentView } from "./payrollViews";
-import type { SalaryStructureView } from "./payrollViews";
+import { loadProfilePayroll, type ProfilePayrollData } from "./employeeProfilePayrollLoader";
 import {
   fetchEmployeeLeave,
   fetchEnrolments,
   fetchLeaveBalances,
   fetchMember,
   fetchOffice,
-  fetchPayslips,
   fetchPunches,
   setMemberActive,
   type EmployeeProfile,
@@ -27,7 +26,6 @@ import {
   type LeaveBalance,
   type OfficeDetail,
   type PunchRow,
-  type PayslipRow,
 } from "./employeeProfileApi";
 import { istToday } from "./format";
 
@@ -68,18 +66,6 @@ function monthBounds(month: string): { from: string; to: string } {
   return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, "0")}` };
 }
 
-/** The `count` month names ending with the current one (oldest first). */
-function recentMonths(count: number): string[] {
-  const today = istToday(); // YYYY-MM-DD
-  const [y, m] = today.split("-").map(Number);
-  const months: string[] = [];
-  for (let i = 0; i < count; i++) {
-    const d = new Date(Date.UTC(y, m - 1 - i, 1));
-    months.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`);
-  }
-  return months;
-}
-
 /** The header facts every ok tab carries: who is signed in, the member, and
  *  the roster (settled) that resolves the chain's `(Owner)` mark and feeds
  *  the reporting-manager picker. */
@@ -115,9 +101,7 @@ export type EmployeeProfileData =
     })
   | (EmployeeProfileOk & {
       tab: "payroll";
-      structures: Slice<SalaryStructureView[]>;
-      payslips: Slice<PayslipRow[]>;
-    })
+    } & ProfilePayrollData)
   | (EmployeeProfileOk & {
       tab: "app-access";
       access: Slice<AppModuleMemberDetail>;
@@ -236,29 +220,13 @@ export async function employeeProfileLoader({
         };
       }
       default: {
-        // The payslips endpoint answers a whole month at once; the profile
-        // reads the recent months in parallel and keeps this employee's rows.
-        const months = recentMonths(3);
-        const perMonth = await Promise.all(
-          months.map((month) => settle(() => fetchPayslips(token, month, request.signal))),
-        );
-        const payslips: Slice<PayslipRow[]> = perMonth.every((slice) => slice.ok)
-          ? {
-              ok: true,
-              data: perMonth
-                .flatMap((slice) => (slice as { ok: true; data: PayslipRow[] }).data)
-                .filter((row) => row.user_id === userId)
-                .sort((a, b) => b.salary_period.localeCompare(a.salary_period)),
-            }
-          : { ok: false };
         return {
           state: "ok",
           selfUserId: me.id,
           tab,
           member,
           directory: roster,
-          structures: await settleStructures(token, userId, request.signal),
-          payslips,
+          ...(await loadProfilePayroll(request, token, member)),
         };
       }
     }
@@ -270,24 +238,6 @@ export async function employeeProfileLoader({
     }
     if (request.signal.aborted) throw error;
     return { state: "failed", tab };
-  }
-}
-
-/** The structures read: a 404 (no structure yet) reads as an honest empty,
- *  the same rule the payroll page's structures tab uses. */
-async function settleStructures(
-  token: string,
-  userId: string,
-  signal: AbortSignal,
-): Promise<Slice<SalaryStructureView[]>> {
-  try {
-    return { ok: true, data: await fetchStructures(token, userId, signal) };
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return { ok: true, data: [] };
-    if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
-      throw error;
-    }
-    return { ok: false };
   }
 }
 

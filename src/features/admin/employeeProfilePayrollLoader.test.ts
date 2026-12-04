@@ -1,0 +1,149 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
+import { loadProfilePayroll } from "./employeeProfilePayrollLoader";
+import type { EmployeeProfile } from "./employeeProfileApi";
+import {
+  clearApiBase,
+  installFetchMock,
+  jsonResponse,
+  restoreFetchMock,
+  sentRequests,
+  setRespond,
+  useApiBase,
+} from "../../testing/fetchMock";
+
+// The profile's Payroll tab: the Extras card reads this one employee's lines
+// by membershipId (never userId), follows the same month rule as the Extra
+// Payments tab, and a failed extras read never blanks the other cards.
+
+const SALARY_MONTH = "2026-11";
+const member = { userId: "u-a", membershipId: "m-a" } as EmployeeProfile;
+
+function line(id: string, membershipId: string) {
+  return { id, membershipId, month: SALARY_MONTH, label: "Bonus", amount: 100 };
+}
+
+type Answers = {
+  extras?: () => Response;
+  current?: { locked: boolean };
+  other?: { locked: boolean };
+};
+
+function serve(a: Answers = {}) {
+  setRespond((url) => {
+    const { pathname } = new URL(url);
+    if (pathname.endsWith("/payroll/months/current")) {
+      return jsonResponse({ runnableMonth: SALARY_MONTH, locked: a.current?.locked ?? false });
+    }
+    if (/\/payroll\/months\/\d{4}-\d{2}$/.test(pathname)) {
+      return jsonResponse({ runnableMonth: SALARY_MONTH, locked: a.other?.locked ?? false });
+    }
+    if (pathname.endsWith("/payroll/off-cycle-lines")) {
+      return a.extras?.() ?? jsonResponse([line("l-1", "m-a")]);
+    }
+    if (pathname.endsWith("/salary-structures")) return jsonResponse([]);
+    if (pathname.endsWith("/payroll/payslips")) {
+      return jsonResponse([
+        { id: "p-1", user_id: "u-a", salary_period: SALARY_MONTH },
+        { id: "p-2", user_id: "u-other", salary_period: SALARY_MONTH },
+      ]);
+    }
+    return jsonResponse({});
+  });
+}
+
+const load = (query = "", who: EmployeeProfile = member) =>
+  loadProfilePayroll(
+    new Request(`http://localhost/admin/company/employees/u-a${query}`),
+    "tok-1",
+    who,
+  );
+
+const extrasRequests = () =>
+  sentRequests().filter((r) => new URL(r.url).pathname.endsWith("/payroll/off-cycle-lines"));
+
+beforeAll(() => useApiBase());
+afterAll(() => clearApiBase());
+beforeEach(() => installFetchMock());
+afterEach(() => restoreFetchMock());
+
+describe("loadProfilePayroll: the extras read", () => {
+  it("filters by membershipId, never by userId", async () => {
+    serve();
+    await load();
+    const params = new URL(extrasRequests()[0].url).searchParams;
+    expect(params.get("membershipId")).toBe("m-a");
+    expect(params.get("month")).toBe(SALARY_MONTH);
+    expect(extrasRequests()[0].url).not.toContain("u-a");
+  });
+
+  it("shows the month named in ?month= when it is valid", async () => {
+    serve();
+    const { extras } = await load("?month=2026-10");
+    expect(new URL(extrasRequests()[0].url).searchParams.get("month")).toBe("2026-10");
+    expect(extras).toMatchObject({
+      ok: true,
+      data: { month: "2026-10", salaryMonth: SALARY_MONTH },
+    });
+  });
+
+  it.each(["garbage", "2026-13", "2026-00", "2026-1", "", "2026-10-01", "202610"])(
+    "falls back to the BE's salary month for ?month=%p",
+    async (bad) => {
+      serve();
+      const { extras } = await load(`?month=${encodeURIComponent(bad)}`);
+      expect(extras).toMatchObject({ ok: true, data: { month: SALARY_MONTH } });
+      expect(new URL(extrasRequests()[0].url).searchParams.get("month")).toBe(SALARY_MONTH);
+    },
+  );
+
+  it("takes monthLocked from the current status when showing the salary month", async () => {
+    serve({ current: { locked: true }, other: { locked: false } });
+    const { extras } = await load();
+    expect(extras).toMatchObject({ ok: true, data: { monthLocked: true } });
+    const statusReads = sentRequests().filter((r) => /\/payroll\/months\//.test(r.url));
+    expect(statusReads).toHaveLength(1);
+  });
+
+  it("takes monthLocked from the month's own status for any other month", async () => {
+    serve({ current: { locked: false }, other: { locked: true } });
+    const { extras } = await load("?month=2026-10");
+    expect(extras).toMatchObject({ ok: true, data: { monthLocked: true } });
+    serve({ current: { locked: true }, other: { locked: false } });
+    const open = await load("?month=2026-10");
+    expect(open.extras).toMatchObject({ ok: true, data: { monthLocked: false } });
+  });
+
+  it("drops lines the BE returned for a different membership", async () => {
+    serve({
+      extras: () => jsonResponse([line("l-1", "m-a"), line("l-2", "m-b"), line("l-3", "m-a")]),
+    });
+    const { extras } = await load();
+    expect(extras.ok && extras.data.lines.map((l) => l.id)).toEqual(["l-1", "l-3"]);
+  });
+
+  it("an employee with no lines has an honest empty list", async () => {
+    serve({ extras: () => jsonResponse([]) });
+    const { extras } = await load();
+    expect(extras).toMatchObject({ ok: true, data: { lines: [] } });
+  });
+});
+
+describe("loadProfilePayroll: isolation of the extras slice", () => {
+  it("a failed extras read leaves structures and payslips intact", async () => {
+    serve({ extras: () => jsonResponse({ message: "boom" }, 500) });
+    const result = await load();
+    expect(result.extras).toEqual({ ok: false });
+    expect(result.structures).toEqual({ ok: true, data: [] });
+    expect(result.payslips.ok).toBe(true);
+    expect(result.payslips.ok && result.payslips.data.every((p) => p.user_id === "u-a")).toBe(true);
+    expect(result.payslips.ok && result.payslips.data.length).toBeGreaterThan(0);
+  });
+
+  it("an empty membershipId fails extras and sends no off-cycle request", async () => {
+    serve();
+    const result = await load("", { ...member, membershipId: "" });
+    expect(result.extras).toEqual({ ok: false });
+    expect(extrasRequests()).toHaveLength(0);
+    expect(result.payslips.ok).toBe(true);
+  });
+});

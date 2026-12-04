@@ -29,6 +29,7 @@ import type {
   TdsConfigView,
 } from "./payrollViews";
 import { loadRunsTab, loadAuditTab, type PayrollRunTabData } from "./payrollRunLoaders";
+import { loadExtrasTab, type ExtrasTabData } from "./extrasLoaders";
 
 /**
  * Loaders for the payroll page and the employment resource route. The page
@@ -40,7 +41,7 @@ import { loadRunsTab, loadAuditTab, type PayrollRunTabData } from "./payrollRunL
  */
 
 export type PayrollTab =
-  "components" | "structures" | "deductions" | "statutory" | "runs" | "audit";
+  "components" | "structures" | "deductions" | "statutory" | "runs" | "extras" | "audit";
 
 const TABS = new Set<PayrollTab>([
   "components",
@@ -48,6 +49,7 @@ const TABS = new Set<PayrollTab>([
   "deductions",
   "statutory",
   "runs",
+  "extras",
   "audit",
 ]);
 
@@ -66,6 +68,7 @@ type RunsTabOk = Extract<PayrollRunTabData, { state: "ok" }>;
 export type PayrollData =
   | { state: "failed"; tab: PayrollTab }
   | Owned<RunsTabOk>
+  | Owned<ExtrasTabData>
   | Owned<{
       state: "ok";
       tab: "components";
@@ -113,6 +116,10 @@ export async function adminPayrollLoader({ request }: LoaderFunctionArgs): Promi
         tab === "runs"
           ? await loadRunsTab(request, token, tab)
           : await loadAuditTab(request, token, tab);
+      return data.state === "ok" ? { ...data, isOwner } : data;
+    }
+    if (tab === "extras") {
+      const data = await loadExtrasTab(request, token);
       return data.state === "ok" ? { ...data, isOwner } : data;
     }
     switch (tab) {

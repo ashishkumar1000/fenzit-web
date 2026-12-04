@@ -1,0 +1,113 @@
+import { ApiError } from "../../services/api";
+import { fetchPayslips, type EmployeeProfile, type PayslipRow } from "./employeeProfileApi";
+import { fetchExtras, type OffCycleLineView } from "./extrasApi";
+import { fetchCurrentMonthStatus, fetchMonthStatus, fetchStructures } from "./payrollApi";
+import type { SalaryStructureView } from "./payrollViews";
+import { istToday } from "./format";
+import { settle, type Slice } from "./slice";
+
+/**
+ * The profile's Payroll tab data, moved out of employeeProfileLoaders.ts
+ * (it was past ~300 lines): the salary structure, the recent payslips and,
+ * since 28-16, the Extras card — one month of this employee's extra
+ * payments. Each slice settles on its own, so a failed read blanks one card.
+ */
+
+export interface ProfileExtras {
+  /** The month shown: `?month=` when valid, else the BE's salary month. */
+  month: string;
+  salaryMonth: string;
+  monthLocked: boolean;
+  lines: OffCycleLineView[];
+}
+
+export interface ProfilePayrollData {
+  structures: Slice<SalaryStructureView[]>;
+  payslips: Slice<PayslipRow[]>;
+  extras: Slice<ProfileExtras>;
+}
+
+const MONTH_SHAPE = /^\d{4}-(?:0[1-9]|1[0-2])$/;
+
+/** The `count` month names ending with the current one (newest first). */
+function recentMonths(count: number): string[] {
+  const [y, m] = istToday().split("-").map(Number);
+  const months: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const d = new Date(Date.UTC(y, m - 1 - i, 1));
+    months.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`);
+  }
+  return months;
+}
+
+export async function loadProfilePayroll(
+  request: Request,
+  token: string,
+  member: EmployeeProfile,
+): Promise<ProfilePayrollData> {
+  const signal = request.signal;
+  const userId = member.userId;
+  // The payslips endpoint answers a whole month at once; the profile reads
+  // the recent months in parallel and keeps this employee's rows.
+  const [perMonth, structures, extras] = await Promise.all([
+    Promise.all(recentMonths(3).map((month) => settle(() => fetchPayslips(token, month, signal)))),
+    settleStructures(token, userId, signal),
+    settle(() => loadExtras(request, token, member.membershipId)),
+  ]);
+  const payslips: Slice<PayslipRow[]> = perMonth.every((slice) => slice.ok)
+    ? {
+        ok: true,
+        data: perMonth
+          .flatMap((slice) => (slice as { ok: true; data: PayslipRow[] }).data)
+          .filter((row) => row.user_id === userId)
+          .sort((a, b) => b.salary_period.localeCompare(a.salary_period)),
+      }
+    : { ok: false };
+  return { structures, payslips, extras };
+}
+
+/** XP-7: the same month rule as the Extra Payments tab — the BE's salary
+ *  month unless the address names a valid one. */
+async function loadExtras(
+  request: Request,
+  token: string,
+  membershipId: string,
+): Promise<ProfileExtras> {
+  const signal = request.signal;
+  const current = await fetchCurrentMonthStatus(token, signal);
+  const salaryMonth = current.runnableMonth;
+  if (!MONTH_SHAPE.test(salaryMonth)) throw new Error("Malformed salary month");
+  const requested = new URL(request.url).searchParams.get("month") ?? "";
+  const month = MONTH_SHAPE.test(requested) ? requested : salaryMonth;
+  // Never read without the filter: a missing id would list every employee's
+  // lines (with cancel buttons) on this one profile.
+  if (!membershipId) throw new Error("Missing membershipId");
+  const [lines, status] = await Promise.all([
+    fetchExtras(token, month, membershipId, signal),
+    month === salaryMonth ? Promise.resolve(current) : fetchMonthStatus(token, month, signal),
+  ]);
+  return {
+    month,
+    salaryMonth,
+    monthLocked: status.locked,
+    lines: lines.filter((line) => line.membershipId === membershipId),
+  };
+}
+
+/** The structures read: a 404 (no structure yet) reads as an honest empty,
+ *  the same rule the payroll page's structures tab uses. */
+async function settleStructures(
+  token: string,
+  userId: string,
+  signal: AbortSignal,
+): Promise<Slice<SalaryStructureView[]>> {
+  try {
+    return { ok: true, data: await fetchStructures(token, userId, signal) };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return { ok: true, data: [] };
+    if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+      throw error;
+    }
+    return { ok: false };
+  }
+}

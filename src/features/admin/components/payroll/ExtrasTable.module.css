@@ -1,0 +1,197 @@
+/* The extra payments table (tab and profile card). Wide: a dense table that
+   scrolls inside its own region. Narrow (container under 600px): one card
+   per row, each cell labelled from its data-label (responsive-table). */
+
+.block {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.scroller {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.scroller:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.caption {
+  text-align: left;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+  padding-block-end: var(--space-2);
+}
+
+.table th,
+.table td {
+  text-align: left;
+  vertical-align: top;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border-subtle);
+  color: var(--color-text-body);
+}
+
+.table thead th {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+}
+
+.nameCell {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.reason {
+  display: block;
+  color: var(--color-text-strong);
+}
+
+.badge,
+.warn,
+.note,
+.kind,
+.hint {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.badge {
+  color: var(--color-primary);
+}
+
+.warn {
+  color: var(--color-danger);
+}
+
+.amountCell {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-strong);
+  white-space: nowrap;
+}
+
+.pill {
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-3);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.pill[data-status="staged"] {
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+}
+
+.pill[data-status="applied"] {
+  background: var(--color-status-done-bg);
+  color: var(--color-status-done-fg);
+}
+
+/* A real table cell wide; the narrow card layout below makes it a flex row. */
+.actions {
+  display: table-cell;
+}
+
+.actions > .action + .action {
+  margin-inline-start: var(--space-2);
+}
+
+.action {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-page);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  padding: var(--space-1) var(--space-3);
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.totals dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.totals dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
+@container (width < 600px) {
+  .table,
+  .table thead,
+  .table tbody,
+  .table tr,
+  .table th,
+  .table td {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tr {
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    margin-block-end: var(--space-3);
+  }
+
+  .table td {
+    border-bottom: none;
+  }
+
+  .table td:not(.actions)::before {
+    content: attr(data-label) ": ";
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .actions > .action + .action {
+    margin-inline-start: 0;
+  }
+}

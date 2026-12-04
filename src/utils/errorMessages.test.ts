@@ -71,3 +71,40 @@ describe("messageForError: anything that is not an ApiError", () => {
     expect(messageForError("boom")).toBe(GENERIC_MESSAGE);
   });
 });
+
+describe("messageForError: payroll extras refusals", () => {
+  it.each(["PAYROLL_EXTRAS_NOT_IN_RUN", "PAYROLL_RUN_IN_PROGRESS", "PAYROLL_MONTH_LOCKED"])(
+    "%s gives a specific sentence, not the generic or server line, whatever the status",
+    (code) => {
+      for (const status of [400, 409, 422]) {
+        const message = messageForError(new ApiError(status, "developer text", code));
+        expect(message).not.toBe(GENERIC_MESSAGE);
+        expect(message).not.toBe(SERVER_MESSAGE);
+        expect(message).not.toContain("developer text");
+        expect(message.endsWith(".")).toBe(true);
+      }
+    },
+  );
+
+  it("PAYROLL_EXTRAS_NOT_IN_RUN says what to do about the added payments", () => {
+    const message = messageForError(new ApiError(409, "x", "PAYROLL_EXTRAS_NOT_IN_RUN"));
+    expect(message).toMatch(/extra payments/i);
+    expect(message).toMatch(/run the month again|cancel them/i);
+  });
+
+  it("PAYROLL_EXTRAS_NOT_IN_RUN points the owner to the Extra Payments tab", () => {
+    expect(messageForError(new ApiError(409, "x", "PAYROLL_EXTRAS_NOT_IN_RUN"))).toMatch(
+      /Extra Payments tab/,
+    );
+  });
+
+  it("PAYROLL_RUN_IN_PROGRESS tells the owner to wait", () => {
+    expect(messageForError(new ApiError(409, "x", "PAYROLL_RUN_IN_PROGRESS"))).toMatch(
+      /being calculated.*try again/i,
+    );
+  });
+
+  it("PAYROLL_MONTH_LOCKED says the month is locked", () => {
+    expect(messageForError(new ApiError(409, "x", "PAYROLL_MONTH_LOCKED"))).toMatch(/locked/i);
+  });
+});

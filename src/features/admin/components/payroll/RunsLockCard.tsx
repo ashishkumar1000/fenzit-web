@@ -1,10 +1,10 @@
 import { useFetcher } from "react-router";
 import { useId, useRef } from "react";
-import { fmtMoney, fmtMonthHead } from "../../payrollFormat";
+import { fmtMonthHead } from "../../payrollFormat";
 import { fmtWhen } from "../../format";
 import type { adminPayrollAction } from "../../payrollAction";
 import type { PayrollMonthStatusView } from "../../payrollViews";
-import type { LockView, OffCycleLineView, PayrollRunView } from "../../payrollRunApi";
+import type { LockView, PayrollRunView } from "../../payrollRunApi";
 import { Spinner } from "../../../../components/ui/Spinner";
 import dialogStyles from "../JobSettingsDialog.module.css";
 import styles from "./RunsLockCard.module.css";
@@ -14,7 +14,9 @@ import styles from "./RunsLockCard.module.css";
  * `canLock` (the BE answers true only for the owner, on a month that has
  * ended with a completed run on the current divisor); every other admin sees
  * who can lock instead, from the backend's owner name. The receipt renders
- * read-only on a locked month. The dialog's Cancel takes focus when it opens
+ * read-only on a locked month. Staged extra payments are no longer listed
+ * here (28-15): the lock is refused while any is staged, and the notice
+ * above the month card names them. The dialog's Cancel takes focus when it opens
  * (the safe action in a destructive confirmation — React's `autoFocus` does
  * nothing on a dialog mounted closed), and the title reads the month in words.
  */
@@ -23,7 +25,6 @@ export function RunsLockCard({
   status,
   run,
   lock,
-  offCycleLines,
   isOwner,
   viewingOther,
 }: {
@@ -31,7 +32,6 @@ export function RunsLockCard({
   status: PayrollMonthStatusView;
   run: PayrollRunView | null;
   lock: LockView | null;
-  offCycleLines: OffCycleLineView[];
   isOwner: boolean;
   viewingOther: boolean;
 }) {
@@ -43,7 +43,6 @@ export function RunsLockCard({
   const result =
     fetcher.data !== undefined && isRunResult(fetcher.data, "lock-month") ? fetcher.data : null;
   const completed = run?.status === "completed";
-  const staged = offCycleLines.filter((line) => line.status === "staged");
   const saved = result !== null && result.state === "done" && lock !== null;
   // A viewed past month is read-only: its Lock belongs to the salary-month
   // page, even when it has a completed, unlocked run (28-5 D2).
@@ -67,21 +66,6 @@ export function RunsLockCard({
           </p>
           <p className={styles.hint}>{lock.confirmation.permanence}</p>
           <p className={styles.hint}>{lock.confirmation.remedy}</p>
-          {lock.confirmation.stagedOffCycleLines.length > 0 ? (
-            <div className={styles.listBlock}>
-              <h3 className={styles.listTitle}>Extra Payments Not Included</h3>
-              <ul className={styles.lineItems}>
-                {lock.confirmation.stagedOffCycleLines.map((line) => (
-                  <li key={`${line.employee}-${line.label}`} className={styles.lineItem}>
-                    <strong className={styles.itemName}>{line.employee}</strong>
-                    <span className={styles.itemDetail}>
-                      {line.label} ({fmtMoney(line.amount)})
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
           <p className={styles.itemDetail}>Locked At: {fmtWhen(lock.lockedAt)}</p>
         </>
       ) : (
@@ -163,29 +147,6 @@ export function RunsLockCard({
               <p className={dialogStyles.dialogHint}>
                 This action cannot be undone. You cannot unlock this month later.
               </p>
-              {staged.length > 0 ? (
-                <div>
-                  <p className={dialogStyles.dialogHint}>
-                    {staged.length === 1
-                      ? "One extra payment is still waiting to be included in a salary calculation."
-                      : `${staged.length} extra payments are still waiting to be included in a salary calculation.`}
-                    <br />
-                    {staged.length === 1
-                      ? "It will not be included if you lock this month."
-                      : "They will not be included if you lock this month."}
-                  </p>
-                  <ul className={styles.lineItems}>
-                    {staged.map((line) => (
-                      <li key={line.id} className={styles.lineItem}>
-                        <strong className={styles.itemName}>{line.employeeName ?? "—"}</strong>
-                        <span className={styles.itemDetail}>
-                          {line.label} ({fmtMoney(String(line.amount))})
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
               {result?.state === "error" ? (
                 <p className={dialogStyles.dialogError} role="alert">
                   {result.message}

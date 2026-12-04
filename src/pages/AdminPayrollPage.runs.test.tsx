@@ -460,20 +460,79 @@ describe("Payroll: the runs tab", () => {
     );
   });
 
-  it("renders the month's off-cycle lines with their status", async () => {
-    payroll.runs.offCycleLines = [
-      offCycleRow({}),
-      offCycleRow({ id: "oc-2", label: "Advance recovery", amount: -1200.5, status: "applied" }),
+  // 28-15 changed this requirement: extra payments moved to their own tab,
+  // so the Runs tab no longer lists them — it says when staged ones wait.
+  it("says staged extra payments wait for the run, and lists none of them", async () => {
+    payroll.runs.offCycleLines = [offCycleRow({})];
+    payroll.monthStatus = { ...payroll.monthStatus, stagedExtras: { count: 2, notInLastRun: 0 } };
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+    await screen.findByText(/2 extra payments staged for/);
+    expect(screen.queryByText("Festival bonus")).toBeNull();
+    const link = screen.getByRole("link", { name: "See extra payments" });
+    expect(link.getAttribute("href")).toContain("tab=extras");
+  });
+
+  it("counts only the lines added after the run, and points at the tab", async () => {
+    payroll.runs.history = [G_ROW];
+    payroll.monthStatus = { ...payroll.monthStatus, stagedExtras: { count: 2, notInLastRun: 2 } };
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+    await screen.findByText(/2 extra payments added after November 2026 was calculated/);
+    expect(screen.getByText(/Run November 2026 again to include them/)).toBeTruthy();
+  });
+
+  it("names the lines the last run skipped instead of calling them added after", async () => {
+    payroll.runs.history = [G_ROW];
+    payroll.monthStatus = { ...payroll.monthStatus, stagedExtras: { count: 4, notInLastRun: 0 } };
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+    await screen.findByText(
+      /4 extra payments for November 2026 were skipped by the last salary run/,
+    );
+    expect(screen.queryByText(/added after/)).toBeNull();
+  });
+
+  it("says both when some were added after the run and others were skipped", async () => {
+    payroll.runs.history = [G_ROW];
+    payroll.monthStatus = { ...payroll.monthStatus, stagedExtras: { count: 5, notInLastRun: 1 } };
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+    await screen.findByText(
+      /5 extra payments for November 2026 are not in the last salary run: 1 added after it was calculated and 4 skipped/,
+    );
+  });
+
+  it("says '1 extra payment… was skipped' for a single skipped line", async () => {
+    payroll.runs.history = [G_ROW];
+    payroll.monthStatus = { ...payroll.monthStatus, stagedExtras: { count: 1, notInLastRun: 0 } };
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+    await screen.findByText(/1 extra payment for November 2026 was skipped by the last salary run/);
+  });
+
+  it("counts the summary's not-included lines from the orphaned list, not every staged line", async () => {
+    payroll.runs.history = [
+      runRow({
+        month: "2026-11",
+        summary: {
+          month: "2026-11",
+          employees: 5,
+          payslips: 3,
+          skips: [],
+          warnings: [],
+          offCycle: {
+            staged: 7,
+            applied: 3,
+            orphaned: [
+              { employee: "Asha V", label: "Bonus", amount: "100.00" },
+              { employee: "Ravi K", label: "Arrears", amount: "200.00" },
+              { employee: "Meera J", label: "Advance", amount: "-500.00" },
+              { employee: "Kiran R", label: "Skip test", amount: "100.00" },
+            ],
+          },
+          recovery: { outstandingBefore: "0.00", outstandingAfter: "0.00", raisedThisRun: "0.00" },
+        },
+      }),
     ];
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText("Festival bonus");
-    expect(screen.getByText("₹5,000.00")).toBeTruthy();
-    expect(screen.getByText("-₹1,200.50")).toBeTruthy();
-    expect(screen.getByText("Waiting for Salary Calculation")).toBeTruthy();
-    expect(screen.getByText("Included in Salary Slip")).toBeTruthy();
-    expect(
-      screen.getByText(/Adding new extra payments from this page will be available soon/),
-    ).toBeTruthy();
+    await screen.findByText(/3 included in salary slips, 4 not included \(see below\)/);
+    expect(screen.queryByText(/7 not included/)).toBeNull();
   });
 
   it("lists the run history with statuses and month links", async () => {

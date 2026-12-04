@@ -4,6 +4,9 @@ import { fmtMoney } from "../../payrollFormat";
 import type { PayslipRow } from "../../employeeProfileApi";
 import type { Slice } from "../../slice";
 import type { SalaryStructureLineView, SalaryStructureView } from "../../payrollViews";
+import { totalMonthly } from "../../extrasMath";
+import type { ProfileExtras } from "../../employeeProfilePayrollLoader";
+import { ProfileExtrasCard } from "./ProfileExtrasCard";
 import { DataTable, type TableCell } from "../Table";
 import { SectionCard } from "../SectionCard";
 import { fmtDay } from "../../format";
@@ -14,7 +17,7 @@ import { LoadFailed } from "../LoadFailed";
 /**
  * The profile's Payroll tab: the person's salary structure (read-only — the
  * editing lives on the payroll page's Structures tab, one editor per rule)
- * and their recent payslips. The layout follows the Stitch salary screen:
+ * their extra payments for one month (28-16) and their recent payslips. The layout follows the Stitch salary screen:
  * effective-dated card, one row per component, a computed monthly total, and
  * an honest payslip empty state. Editing, compensation letters and revision
  * history stay out — the profile has no API for the latter two.
@@ -22,12 +25,18 @@ import { LoadFailed } from "../LoadFailed";
 
 export function ProfilePayrollPanel({
   memberUserId,
+  memberName,
+  basePath,
   structures,
   payslips,
+  extras,
 }: {
   memberUserId: string;
+  memberName: string;
+  basePath: string;
   structures: Slice<SalaryStructureView[]>;
   payslips: Slice<PayslipRow[]>;
+  extras: Slice<ProfileExtras>;
 }) {
   const latest =
     structures.ok && structures.data.length > 0
@@ -111,6 +120,12 @@ export function ProfilePayrollPanel({
           </>
         )}
       </SectionCard>
+      <ProfileExtrasCard
+        extras={extras}
+        memberName={memberName}
+        memberUserId={memberUserId}
+        basePath={basePath}
+      />
       <SectionCard title="Payslips" subtitle="Monthly payslips for this employee.">
         {!payslips.ok ? (
           <LoadFailed>The payslips could not load.</LoadFailed>
@@ -140,20 +155,6 @@ function lineAmount(line: SalaryStructureLineView): string {
   if (line.amount !== null && line.amount !== undefined) return fmtMoney(line.amount);
   if (line.computedAmount !== undefined) return fmtMoney(line.computedAmount);
   return "—";
-}
-
-/** The structure's monthly gross, but only when every line has a usable
- *  amount — a partial sum would be a number the record never claimed. */
-function totalMonthly(lines: SalaryStructureLineView[]): number | null {
-  let total = 0;
-  for (const line of lines) {
-    const text = line.amount ?? line.computedAmount;
-    if (text === null || text === undefined) return null;
-    const value = Number(text);
-    if (!Number.isFinite(value)) return null;
-    total += value;
-  }
-  return Math.round((total + Number.EPSILON) * 100) / 100;
 }
 
 /** "2026-11" reads "November 2026"; anything else is shown as the server sent it. */

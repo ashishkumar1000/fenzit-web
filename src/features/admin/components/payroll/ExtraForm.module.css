@@ -1,0 +1,25 @@
+/* The extra payment form's own pieces; the dialog chrome is shared with
+   JobSettingsDialog.module.css. */
+
+.fact {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.preview {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-strong);
+}
+
+/* A checkbox row with its "i" beside it (the "i" stays outside the label). */
+.switchWithTip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.switchWithTip > label {
+  flex: 1;
+}

@@ -9,11 +9,12 @@ import { StructuresPanel } from "../features/admin/components/payroll/Structures
 import { DeductionsPanel } from "../features/admin/components/payroll/DeductionsPanel";
 import { StatutoryPanel } from "../features/admin/components/payroll/StatutoryPanel";
 import { RunsPanel } from "../features/admin/components/payroll/RunsPanel";
+import { ExtrasPanel } from "../features/admin/components/payroll/ExtrasPanel";
 import { AuditPanel } from "../features/admin/components/payroll/AuditPanel";
 import styles from "./AdminPayrollPage.module.css";
 
 /**
- * The payroll page: six tabs, one per concern — the jobs page's idiom, where
+ * The payroll page: seven tabs, one per concern — the jobs page's idiom, where
  * the URL's `?tab=` picks the section and the loader fetches only what the
  * section shows. Components/Structures/Deductions/Statutory configure
  * payroll; Runs and Audit are its day-two record. The old Salary Calendar tab
@@ -27,6 +28,7 @@ const TAB_LIST = [
   { value: "deductions", label: "Deductions" },
   { value: "statutory", label: "Government Rules" },
   { value: "runs", label: "Salary Runs" },
+  { value: "extras", label: "Extra Payments" },
   { value: "audit", label: "History" },
 ];
 
@@ -113,10 +115,10 @@ export function AdminPayrollPage() {
             runStale={data.runStale}
             history={data.history}
             lock={data.lock}
-            offCycleLines={data.offCycleLines}
             members={data.members}
           />
         ) : null}
+        {data.tab === "extras" ? <ExtrasPanel data={data} /> : null}
         {data.tab === "audit" ? <AuditPanel entries={data.entries} members={data.members} /> : null}
       </SkeletonSlot>
     </>

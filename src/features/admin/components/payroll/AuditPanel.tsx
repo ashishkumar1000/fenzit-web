@@ -1,5 +1,6 @@
 import { fmtDay, fmtWhen } from "../../format";
-import { DIVISOR_WORDS, fmtMoney } from "../../payrollFormat";
+import { DIVISOR_WORDS, fmtMoney, fmtMonthHead } from "../../payrollFormat";
+import { SKIP_LABELS } from "./RunsSummaryCard";
 import type { DivisorConvention } from "../../payrollViews";
 import type { AuditEntryView } from "../../payrollRunApi";
 import type { MemberRow } from "../../companyApi";
@@ -23,7 +24,11 @@ const ACTION_LABELS: Record<string, string> = {
   run_failed: "Salary calculation failed",
   month_locked: "Month locked",
   run_override_set: "Government deduction amount changed",
-  offcycle_staged: "Extra payment waiting",
+  offcycle_staged: "Extra payment added",
+  offcycle_repeat_staged: "Repeating extra payment added",
+  offcycle_repeat_cancelled: "Repeating extra payment cancelled",
+  offcycle_skipped: "Extra payment skipped by the salary run",
+  recovery_carried: "Recovery carried to the next salary",
   offcycle_updated: "Extra payment updated",
   offcycle_cancelled: "Extra payment cancelled",
   component_created: "Salary component added",
@@ -42,7 +47,11 @@ const ACTION_LABELS: Record<string, string> = {
  *  the BE writes them (verified against each service's audit call; the
  *  read path passes `details` through untranslated). Money may arrive as
  *  2dp text or a raw number depending on the writer. */
-function detailsLine(action: string, details: Record<string, unknown>): string {
+function detailsLine(
+  action: string,
+  details: Record<string, unknown>,
+  employeeOf: (membershipId: unknown) => string,
+): string {
   const money = (value: unknown): string =>
     typeof value === "string"
       ? fmtMoney(value)
@@ -87,6 +96,43 @@ function detailsLine(action: string, details: Record<string, unknown>): string {
       const label = String(details.label ?? "");
       return signed !== "" ? `${label} – ${signed}` : label;
     }
+    case "offcycle_repeat_staged": {
+      const span =
+        typeof details.firstMonth === "string" && typeof details.lastMonth === "string"
+          ? `${fmtMonthHead(details.firstMonth)} to ${fmtMonthHead(details.lastMonth)}`
+          : "";
+      const perMonth = money(details.amount);
+      return [String(details.label ?? ""), perMonth !== "" ? `${perMonth} a month` : "", span]
+        .filter((part) => part !== "")
+        .join(" – ");
+    }
+    case "offcycle_repeat_cancelled": {
+      const months = Array.isArray(details.months) ? details.months.length : 0;
+      const count = months === 1 ? "1 month" : `${months} months`;
+      return [String(details.label ?? ""), months > 0 ? count : "", money(details.total)]
+        .filter((part) => part !== "")
+        .join(" – ");
+    }
+    case "offcycle_skipped": {
+      // Written by the run with no target: the employee is named here.
+      const why =
+        typeof details.reason === "string"
+          ? (SKIP_LABELS[details.reason] ??
+            (details.reason === "not_active_employee" ? "No longer an active employee" : ""))
+          : "";
+      return [
+        employeeOf(details.membershipId),
+        String(details.label ?? ""),
+        money(details.amount),
+        why,
+      ]
+        .filter((part) => part !== "")
+        .join(" – ");
+    }
+    case "recovery_carried":
+      return [employeeOf(details.membershipId), month(details.month), money(details.amount)]
+        .filter((part) => part !== "")
+        .join(" – ");
     case "component_created":
     case "component_updated":
       // The BE records the changed fields only, no name — the label above
@@ -145,6 +191,8 @@ export function AuditPanel({
   }
   const nameFor = (userId: string): string =>
     members.data.find((m) => m.userId === userId)?.name ?? "Someone";
+  const employeeOf = (membershipId: unknown): string =>
+    members.data.find((m) => m.membershipId === membershipId)?.name ?? "An employee";
   return (
     <div className={styles.card}>
       <p className={styles.panelLede}>
@@ -161,7 +209,7 @@ export function AuditPanel({
           {entries.data.map((entry) => {
             const key = entry.action.replace(/^payroll\./, "");
             const label = ACTION_LABELS[key] ?? entry.action;
-            const line = detailsLine(key, entry.details);
+            const line = detailsLine(key, entry.details, employeeOf);
             return (
               <li key={entry.id} className={styles.entry}>
                 <div className={styles.entryHead}>

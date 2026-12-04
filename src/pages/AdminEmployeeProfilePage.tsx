@@ -319,8 +319,11 @@ export function AdminEmployeeProfilePage() {
         {data.tab === "payroll" ? (
           <ProfilePayrollPanel
             memberUserId={member.userId}
+            memberName={member.name ?? "this employee"}
+            basePath={basePath}
             structures={data.structures}
             payslips={data.payslips}
+            extras={data.extras}
           />
         ) : null}
         {data.tab === "app-access" ? (

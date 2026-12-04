@@ -1,0 +1,12 @@
+/* The extra payment dialog: wider than the shared 420px box (the picker and
+   the repeat preview need room). Chrome is shared with JobSettingsDialog. */
+
+.dialog {
+  max-width: 520px;
+}
+
+/* The page under an open modal does not scroll (the
+   prevent-page-scroll-under-modal-dialog guide). */
+:global(html):has(.dialog[open]) {
+  overflow: hidden;
+}

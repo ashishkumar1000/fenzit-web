@@ -25,12 +25,8 @@ import type {
   SalaryStructureView,
   TdsConfigView,
 } from "../features/admin/payrollViews";
-import type {
-  AuditEntryView,
-  LockView,
-  OffCycleLineView,
-  PayrollRunView,
-} from "../features/admin/payrollRunApi";
+import type { AuditEntryView, LockView, PayrollRunView } from "../features/admin/payrollRunApi";
+import type { OffCycleLineView } from "../features/admin/extrasApi";
 import { resetPayrollRunWatcherForTests } from "../features/admin/payrollRunWatcher";
 import { resetToastsForTests } from "../components/ui/toastStore";
 
@@ -186,12 +182,20 @@ export function offCycleRow(overrides: Partial<OffCycleLineView>): OffCycleLineV
     id: "oc-1",
     membershipId: "m-1",
     employeeName: "Asha V",
+    employeeUserId: "u-1",
     month: "2026-11",
     label: "Festival bonus",
     amount: 5000,
     tag: "bonus",
     status: "staged",
+    acknowledged: false,
+    repeatGroupId: null,
+    repeatSummary: null,
+    employeeLeftOn: null,
+    runSkipReason: null,
+    recoveredAmount: null,
     createdAt: "2026-11-20T00:00:00Z",
+    updatedAt: "2026-11-20T00:00:00Z",
     ...overrides,
   };
 }

@@ -1,0 +1,12 @@
+/* The table and its Yes / No marks are the shared tooltip look. */
+.table {
+  composes: table from "./InfoTip.module.css";
+}
+
+.yes {
+  composes: yes from "./InfoTip.module.css";
+}
+
+.no {
+  composes: no from "./InfoTip.module.css";
+}

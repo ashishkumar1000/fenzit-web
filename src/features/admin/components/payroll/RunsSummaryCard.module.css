@@ -1,0 +1,95 @@
+/* The run summary card (moved out of RunsPanel.module.css). */
+
+.card {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.policyFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.policyFacts div {
+  display: grid;
+  gap: 2px;
+}
+
+.policyFacts dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.policyFacts dd {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-sm);
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.listBlock {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.listTitle {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.lineItems {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.lineItem {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  font-size: var(--font-size-sm);
+}
+
+.itemName {
+  color: var(--color-text-strong);
+}
+
+.itemDetail {
+  color: var(--color-text-body);
+}
+
+.skipPill {
+  border-radius: var(--radius-pill);
+  padding: 1px var(--space-2);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-medium);
+  background: var(--palette-gray-100, var(--color-surface-sunken));
+  color: var(--color-text-muted);
+}
+
+.link {
+  color: var(--color-text-link);
+  white-space: nowrap;
+}

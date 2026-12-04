@@ -105,3 +105,10 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* The heading with its "i" beside it. */
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}

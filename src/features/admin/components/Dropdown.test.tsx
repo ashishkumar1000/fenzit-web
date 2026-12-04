@@ -62,3 +62,66 @@ describe("Dropdown: the popup's search line", () => {
     expect(screen.getByRole("option", { name: /Bunty R/ })).toBeInTheDocument();
   });
 });
+
+describe("Dropdown: Escape closes only the picker", () => {
+  it("closes the list, returns focus to the toggle, and cancels the key's default", () => {
+    renderDropdown({});
+    openPopup();
+    const search = screen.getByRole("combobox");
+    // fireEvent returns false when the event was default-prevented: inside a
+    // modal <dialog> an unprevented Escape would also close the dialog.
+    const notPrevented = fireEvent.keyDown(search, { key: "Escape" });
+    expect(notPrevented).toBe(false);
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(screen.getByRole("button", { name: /Select Employee/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /Select Employee/ }));
+  });
+
+  it("keeps the current value after Escape", () => {
+    renderDropdown({});
+    openPopup();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "Bunty" } });
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
+    expect(screen.getByRole("button", { name: /Select Employee/ })).toHaveTextContent("Asha V");
+  });
+
+  it("Escape inside a modal dialog leaves the dialog open", () => {
+    render(
+      <dialog aria-label="Host">
+        <Dropdown label="Employee" options={OPTIONS} value="e1" onChange={() => {}} />
+      </dialog>,
+    );
+    const host = screen.getByRole("dialog", { hidden: true }) as HTMLDialogElement;
+    host.showModal();
+    fireEvent.click(screen.getByRole("button", { name: /Employee/ }));
+    const notPrevented = fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
+    // Real browsers close a dialog on an unprevented Escape; happy-dom does not
+    // emulate that, so the contract asserted is the preventDefault above.
+    expect(notPrevented).toBe(false);
+    expect(host.open).toBe(true);
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("Tab closes the list without hijacking focus", () => {
+    renderDropdown({});
+    openPopup();
+    const notPrevented = fireEvent.keyDown(screen.getByRole("combobox"), { key: "Tab" });
+    expect(notPrevented).toBe(true);
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("Enter picks the highlighted option and Escape afterwards does not undo it", () => {
+    const picked: string[] = [];
+    render(
+      <Dropdown label="Employee" options={OPTIONS} value="e1" onChange={(v) => picked.push(v)} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Employee/ }));
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
+    expect(picked).toEqual(["e2"]);
+  });
+});

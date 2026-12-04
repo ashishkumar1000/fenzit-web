@@ -12,6 +12,8 @@ import type { LeaveRow, MemberHierarchy, Page } from "./companyApi";
 /** One member of the company, as GET /members/:userId answers (plus skills). */
 export interface EmployeeProfile extends MemberHierarchy {
   userId: string;
+  /** The membership row's id — the profile's extras card reads by it. */
+  membershipId: string;
   name: string | null;
   email: string | null;
   countryCode: string;

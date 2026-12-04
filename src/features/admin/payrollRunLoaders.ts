@@ -7,12 +7,10 @@ import { fetchCurrentMonthStatus, fetchMonthStatus } from "./payrollApi";
 import type { PayrollMonthStatusView } from "./payrollViews";
 import {
   fetchMonthLock,
-  fetchOffCycleLines,
   fetchPayrollAudit,
   fetchRuns,
   type AuditEntryView,
   type LockView,
-  type OffCycleLineView,
   type PayrollRunView,
 } from "./payrollRunApi";
 import type { PayrollTab } from "./payrollLoaders";
@@ -23,9 +21,8 @@ import type { PayrollTab } from "./payrollLoaders";
  * BE's salary month (`runnableMonth`) — the web never decides it and never
  * reads its own clock. `?month=` opens a past month read-only from History.
  * The lock confirmation is fetched for a locked month (the BE 404s an
- * unlocked one; that maps to null). Off-cycle staging WRITES are deferred
- * (they need the membership row id no shipped members surface carries); the
- * lines render read-only.
+ * unlocked one; that maps to null). Extra payments have their own tab
+ * (extrasLoaders.ts); this tab reads only the month status's staged count.
  */
 
 export type PayrollRunTabData =
@@ -45,7 +42,6 @@ export type PayrollRunTabData =
       runStale: boolean;
       history: PayrollRunView[];
       lock: Slice<LockView | null>;
-      offCycleLines: Slice<OffCycleLineView[]>;
       /** The team for the override dialog. */
       members: Slice<MemberRow[]>;
     }
@@ -93,12 +89,11 @@ export async function loadRunsTab(
       run.status === "running" &&
       run.startedAt !== null &&
       Date.now() - new Date(run.startedAt).getTime() > STALE_RUNNING_MS;
-    const [monthStatus, lock, offCycleLines, members] = await Promise.all([
+    const [monthStatus, lock, members] = await Promise.all([
       month === salaryMonth
         ? Promise.resolve({ ok: true as const, data: current.data })
         : settle(() => fetchMonthStatus(token, month, request.signal)),
       settle(() => fetchMonthLock(token, month, request.signal)),
-      settle(() => fetchOffCycleLines(token, month, request.signal)),
       settle(() => fetchMembers(token, request.signal)),
     ]);
     return {
@@ -112,7 +107,6 @@ export async function loadRunsTab(
       runStale,
       history,
       lock,
-      offCycleLines,
       members,
     };
   } catch (error) {

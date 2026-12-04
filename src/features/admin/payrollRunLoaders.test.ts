@@ -136,15 +136,15 @@ describe("loadRunsTab: a named month from History", () => {
     expect(data.viewingOther).toBe(true);
     expect(data.run?.month).toBe("2026-10");
     expect(namedMonthReads()).toEqual(["2026-10"]);
-    // The lock and the extra payments belong to the viewed month too — an
-    // October page must never show November's money record or lock.
+    // The lock belongs to the viewed month too — an October page must never
+    // show November's lock. Extra payments are no longer read here (28-15
+    // changed this requirement: they have their own tab).
     expect(
       sentRequests().some((request) => request.url.includes("/payroll/months/2026-10/lock")),
     ).toBe(true);
-    const offCycle = sentRequests().find((request) =>
-      request.url.includes("/payroll/off-cycle-lines"),
+    expect(sentRequests().some((request) => request.url.includes("/payroll/off-cycle-lines"))).toBe(
+      false,
     );
-    expect(new URL(offCycle?.url ?? "").searchParams.get("month")).toBe("2026-10");
   });
 
   it("calls a future month a different month, never a past one", async () => {

@@ -1,5 +1,6 @@
 import { redirect, type ActionFunctionArgs } from "react-router";
 import { adminPayrollRunAction, isRunIntent } from "./payrollRunAction";
+import { adminExtrasAction, isExtrasIntent, type ExtrasActionResult } from "./extrasAction";
 import { ApiError } from "../../services/api";
 import { clearSession } from "../../services/session";
 import { messageForError } from "../../utils/errorMessages";
@@ -122,7 +123,9 @@ const DATE_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function adminPayrollAction(
   args: ActionFunctionArgs,
-): Promise<PayrollActionResult | ReturnType<typeof adminPayrollRunAction>> {
+): Promise<
+  PayrollActionResult | ExtrasActionResult | Awaited<ReturnType<typeof adminPayrollRunAction>>
+> {
   const { request } = args;
   const form = await request.formData();
   const intent = text(form, "intent");
@@ -130,6 +133,7 @@ export async function adminPayrollAction(
   // action, one dispatch. The parsed form rides along: a Request's form
   // body is single-use, so the run action must not read it again.
   if (isRunIntent(intent)) return adminPayrollRunAction(args, form);
+  if (isExtrasIntent(intent)) return adminExtrasAction(args, form, intent);
   try {
     const { token } = await requireConsoleRole(request, ["owner"]);
     switch (intent) {

@@ -4,9 +4,7 @@ import { ApiError, apiFetch } from "../../services/api";
  * Clients for the payroll RUN surfaces (epic 23, stories 6/7/9 — all
  * shipped, all `payroll.config`, company admin alone). Types here mirror
  * the BE's views exactly; the money fields arrive as 2dp text and stay
- * text until render. The off-cycle staging WRITES need the membership row
- * id, which no shipped members surface exposes — until the BE carries it,
- * this file is read-only for off-cycle lines.
+ * text until render. Extra payments (off-cycle lines) live in extrasApi.ts.
  */
 
 /** ── Run lifecycle (23-6) ─────────────────────────────────────────────── */
@@ -88,7 +86,9 @@ export interface LockView {
     statement: string;
     permanence: string;
     remedy: string;
-    stagedOffCycleLines: Array<{ employee: string; label: string; amount: string; tag: string }>;
+    /** Never read (28-15): a lock is refused while a line is staged, so
+     *  this list is always empty. Optional so a later BE can drop it. */
+    stagedOffCycleLines?: Array<{ employee: string; label: string; amount: string; tag: string }>;
   };
 }
 
@@ -149,33 +149,6 @@ export function saveRunOverride(
       body: JSON.stringify(body),
       signal,
     },
-  );
-}
-
-/** ── Off-cycle lines (23-9) — READ ONLY until the BE exposes the
- *  memberships.id the write DTOs key on ───────────────────────────────── */
-
-export interface OffCycleLineView {
-  id: string;
-  membershipId: string;
-  employeeName: string | null;
-  month: string;
-  label: string;
-  /** Signed number: positive earning, negative recovery. */
-  amount: number;
-  tag: "wage" | "bonus";
-  status: "staged" | "applied";
-  createdAt: string;
-}
-
-export function fetchOffCycleLines(
-  token: string,
-  month: string,
-  signal?: AbortSignal,
-): Promise<OffCycleLineView[]> {
-  return apiFetch<OffCycleLineView[]>(
-    `/api/v1/payroll/off-cycle-lines?month=${encodeURIComponent(month)}`,
-    { headers: { Authorization: `Bearer ${token}` }, signal },
   );
 }
 
