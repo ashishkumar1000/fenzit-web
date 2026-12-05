@@ -2,7 +2,7 @@ import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from "reac
 import { clearSession } from "../../services/session";
 import { ApiError } from "../../services/api";
 import { consoleRole, isAuthError, requireConsoleRole } from "./adminLoader";
-import { messageForError } from "../../utils/errorMessages";
+import { messageForError, refusalMessage } from "../../utils/errorMessages";
 import { loadApprovalQueueState, type QueueState } from "./approvalLoaders";
 import {
   createCustomer,
@@ -940,6 +940,8 @@ export function withActionError<R>(
   build: (message: string) => R,
 ): R {
   if (error instanceof Response) throw error;
+  const refusal = refusalMessage(error);
+  if (refusal !== null) return build(refusal);
   if (isAuthError(error)) {
     clearSession();
     throw redirect("/login");

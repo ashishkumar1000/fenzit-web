@@ -119,7 +119,9 @@
 
 .option,
 .optionSelected,
-.optionActive {
+.optionActive,
+.optionDisabled,
+.optionDisabledActive {
   padding: var(--space-2);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-sm);
@@ -143,6 +145,21 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.optionReason {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.optionDisabled,
+.optionDisabledActive {
+  cursor: not-allowed;
+  color: var(--color-text-muted);
+}
+
+.optionDisabledActive {
+  background: var(--color-surface-sunken);
 }
 
 .optionSelected .optionLabel {

@@ -32,8 +32,7 @@ export function ReportingBlock({
   const [locked, setLocked] = useState(false);
   const roles = directory.ok ? roleMap(directory.data) : new Map<string, string>();
   const reports = headcountLine(member.headcount);
-  const isAdmin = member.role === "company_admin";
-  const canEdit = !isAdmin;
+  const canEdit = member.isOwner !== true;
 
   const open = (): void => {
     setOpenCount((count) => count + 1);

@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 import type { adminPayrollAction } from "../../payrollAction";
+import { payOption, payRoster, useCallerId } from "../../payPickers";
 import { fmtMoney, normalizeMoney } from "../../payrollFormat";
 import type { MemberRow } from "../../companyApi";
 import { Dropdown } from "../Dropdown";
@@ -25,7 +26,8 @@ export function OverrideControl({ month, members }: { month: string; members: Me
   // it while the override posts — an accidental dismissal could leave the
   // person unsure whether the statutory amount was saved.
   const [locked, setLocked] = useState(false);
-  const roster = members.filter((m) => m.role === "employee" && m.status === "active");
+  const callerId = useCallerId();
+  const roster = payRoster(members, callerId, (s) => s === "active");
   return (
     <>
       <button
@@ -136,11 +138,7 @@ function OverrideForm({
       <div className={styles.pickerRow}>
         <Dropdown
           label="Employee"
-          options={roster.map((m) => ({
-            value: m.userId,
-            label: m.name ?? "No Name",
-            meta: m.employeeCode,
-          }))}
+          options={roster.map((m) => payOption(m, m.userId))}
           value={userId}
           onChange={setUserId}
         />

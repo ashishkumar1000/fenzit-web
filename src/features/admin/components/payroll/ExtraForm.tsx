@@ -2,6 +2,7 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { useFetcher } from "react-router";
 import type { adminPayrollAction } from "../../payrollAction";
+import { payOption, payRoster, useCallerId } from "../../payPickers";
 import type { ExtrasActionResult } from "../../extrasAction";
 import type { MemberRow } from "../../companyApi";
 import { parseSignedMoney, repeatPreview } from "../../extrasMath";
@@ -43,9 +44,10 @@ export function ExtraForm({
   // The fetcher lives in the keyed form, so a reopened dialog starts clean.
   const fetcher = useFetcher<typeof adminPayrollAction>();
   const titleId = useId();
+  const callerId = useCallerId();
   const editing = request.mode === "edit" ? request.line : null;
   const month = editing?.month ?? salaryMonth;
-  const roster = members.filter((m) => m.role === "employee" && m.status === "active");
+  const roster = payRoster(members, callerId, (s) => s === "active");
   const [membershipId, setMembershipId] = useState(
     editing?.membershipId ?? (request.mode === "add" ? (request.membershipId ?? "") : ""),
   );
@@ -95,11 +97,7 @@ export function ExtraForm({
   const repeatError = !repeatValid && show("repeat") ? "Choose 2 to 12 months." : undefined;
   const member = members.find((m) => m.membershipId === membershipId) ?? null;
   const employeeName = member?.name ?? editing?.employeeName ?? "";
-  const options = roster.map((m) => ({
-    value: m.membershipId,
-    label: m.name ?? "No name",
-    meta: m.employeeCode,
-  }));
+  const options = roster.map((m) => payOption(m, m.membershipId));
   if (editing !== null && !options.some((o) => o.value === editing.membershipId)) {
     options.unshift({
       value: editing.membershipId,

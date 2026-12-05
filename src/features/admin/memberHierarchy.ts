@@ -56,13 +56,13 @@ export function chainLine(chain: MemberChainLink[], roles: Map<string, string>):
 
 /**
  * The "Reports to" value on a record: the chain, "Not set" when the person has
- * no manager, or the top-of-team line for an admin.
+ * no manager, or the top-of-team line for the owner.
  */
 export function reportsToLine(
-  member: { role: string; chain: MemberChainLink[] },
+  member: { isOwner?: boolean; chain: MemberChainLink[] },
   roles: Map<string, string>,
 ): string {
-  if (member.role === "company_admin") return ADMIN_TOP_LINE;
+  if (member.isOwner === true) return ADMIN_TOP_LINE;
   return chainLine(member.chain, roles) ?? "Not set";
 }
 

@@ -9,6 +9,10 @@ export interface DropdownOption {
    *  popup and folded into the search, so two employees with the same name
    *  stay tellable and a phone number or employee code finds its person. */
   meta?: string;
+  /** A row shown but not pickable. `disabledReason` is then shown under the
+   *  label, so a greyed row always says why. */
+  disabled?: boolean;
+  disabledReason?: string;
 }
 
 /** Digits only — a phone search must match however it is typed
@@ -19,6 +23,16 @@ function digitsOf(text: string): string {
 
 function searchHaystack(option: DropdownOption): string {
   return `${option.label} ${option.meta ?? ""}`.toLowerCase();
+}
+
+/** A disabled row that is the current value keeps the selected look. */
+function optionClass(option: DropdownOption, isActive: boolean, isSelected: boolean): string {
+  if (option.disabled === true) {
+    const base = isActive ? styles.optionDisabledActive : styles.optionDisabled;
+    return isSelected ? `${base} ${styles.optionSelected}` : base;
+  }
+  if (isActive) return styles.optionActive;
+  return isSelected ? styles.optionSelected : styles.option;
 }
 
 /**
@@ -97,6 +111,7 @@ export function Dropdown({
   };
 
   const pick = (index: number): void => {
+    if (filtered[index].disabled === true) return;
     onChange(filtered[index].value);
     close(true);
   };
@@ -213,19 +228,17 @@ export function Dropdown({
                   role="option"
                   id={`${listId}-opt-${index}`}
                   aria-selected={option.value === value}
-                  className={
-                    index === active
-                      ? styles.optionActive
-                      : option.value === value
-                        ? styles.optionSelected
-                        : styles.option
-                  }
+                  aria-disabled={option.disabled === true ? true : undefined}
+                  className={optionClass(option, index === active, option.value === value)}
                   onClick={() => pick(index)}
                   onMouseMove={() => setActive(index)}
                 >
                   <span className={styles.optionLabel}>{option.label}</span>
                   {option.meta !== undefined && option.meta !== "" ? (
                     <span className={styles.optionMeta}>{option.meta}</span>
+                  ) : null}
+                  {option.disabled === true && option.disabledReason !== undefined ? (
+                    <span className={styles.optionReason}>{option.disabledReason}</span>
                   ) : null}
                 </li>
               ))}

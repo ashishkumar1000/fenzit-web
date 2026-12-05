@@ -124,6 +124,29 @@ export const SERVER_MESSAGE = "Something went wrong. Please try again in a few m
  * get their own copy. Server failures get a retry prompt. Anything else gets
  * the generic message.
  */
+// The permissions guard's 403 texts (FORBIDDEN too): access lost, a dead session.
+// The BE gives authority refusals the same code, so these are deny-listed by text.
+const GUARD_MESSAGES = new Set([
+  "Forbidden resource",
+  "Insufficient permissions",
+  "Name the company with the X-Company-Id header",
+]);
+
+/** A 403 whose body carries the BE's own plain sentence (an authority refusal
+ *  such as "Only the first admin above them or the owner can change this").
+ *  Not a dead session. The guard's own texts are not copy, and a 403 whose
+ *  error_code has FE copy shows that copy, never the body. */
+export function refusalMessage(error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.status !== 403) return null;
+  if (error.errorCode !== undefined && error.errorCode !== "FORBIDDEN") {
+    const copy = MESSAGES_BY_CODE.get(error.errorCode);
+    if (copy !== undefined) return copy;
+  }
+  const body = error.body as { message?: unknown } | null | undefined;
+  const text = body?.message;
+  return typeof text === "string" && text !== "" && !GUARD_MESSAGES.has(text) ? text : null;
+}
+
 export function messageForError(error: unknown): string {
   if (error instanceof NoCompanySelectedError) {
     return NO_COMPANY_MESSAGE;

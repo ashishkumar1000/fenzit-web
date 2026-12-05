@@ -1,7 +1,7 @@
 import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { ApiError } from "../../services/api";
 import { clearSession } from "../../services/session";
-import { messageForError } from "../../utils/errorMessages";
+import { messageForError, refusalMessage } from "../../utils/errorMessages";
 import { isAuthError, requireConsoleRole } from "./adminLoader";
 import { withActionError } from "./adminBrowseLoaders";
 import { fetchJobsPage, fetchMembers, setManager, type JobsPageResult } from "./companyApi";
@@ -165,6 +165,20 @@ export async function employeeProfileLoader({
         const month =
           requested !== null && MONTH_SHAPE.test(requested) ? requested : istToday().slice(0, 7);
         const { from, to } = monthBounds(month);
+        // The owner is not tracked: no reads (the page shows a note instead).
+        if (member.isOwner === true) {
+          return {
+            state: "ok",
+            selfUserId: me.id,
+            tab,
+            member,
+            directory: roster,
+            month,
+            enrolment: { ok: true, data: null },
+            office: { ok: true, data: null },
+            punches: { ok: true, data: [] },
+          };
+        }
         const enrolment = await settle(async (): Promise<EnrolmentRow | null> => {
           const roster = await fetchEnrolments(token, request.signal);
           return roster.find((row) => row.employeeId === userId) ?? null;
@@ -280,6 +294,8 @@ export async function employeeProfileAction({
     return { kind: "activate", state: "done", status: result.status };
   } catch (error) {
     if (error instanceof Response) throw error;
+    const refusal = refusalMessage(error);
+    if (refusal !== null) return { kind: "activate", state: "error", message: refusal };
     if (isAuthError(error)) {
       clearSession();
       throw redirect("/login");
@@ -362,6 +378,8 @@ async function saveManager(
     return { kind: "manager", state: "done", userId, managerId };
   } catch (error) {
     if (error instanceof Response) throw error;
+    const refusal = refusalMessage(error);
+    if (refusal !== null) return { kind: "manager", state: "error", message: refusal };
     if (isAuthError(error)) {
       clearSession();
       throw redirect("/login");

@@ -3,7 +3,7 @@ import { adminPayrollRunAction, isRunIntent } from "./payrollRunAction";
 import { adminExtrasAction, isExtrasIntent, type ExtrasActionResult } from "./extrasAction";
 import { ApiError } from "../../services/api";
 import { clearSession } from "../../services/session";
-import { messageForError } from "../../utils/errorMessages";
+import { messageForError, refusalMessage } from "../../utils/errorMessages";
 import { isAuthError, requireConsoleRole } from "./adminLoader";
 import { normalizeMoney } from "./payrollFormat";
 import {
@@ -78,6 +78,8 @@ function payrollRefusalMessage(error: ApiError): string {
 export function beActionError(error: unknown): string {
   if (!(error instanceof ApiError)) return messageForError(error);
   if (isPayrollRefusal(error)) return payrollRefusalMessage(error);
+  const refusal = refusalMessage(error);
+  if (refusal !== null) return refusal;
   if (error.status >= 400 && error.status < 500 && error.status !== 403) {
     const body = error.body as { message?: unknown } | undefined;
     if (body !== undefined && typeof body.message === "string" && body.message !== "") {
@@ -98,6 +100,8 @@ export function withPayrollError<R>(
 ): R {
   if (error instanceof Response) throw error;
   if (isPayrollRefusal(error)) return build(payrollRefusalMessage(error));
+  const refusal = refusalMessage(error);
+  if (refusal !== null) return build(refusal);
   if (isAuthError(error)) {
     clearSession();
     throw redirect("/login");

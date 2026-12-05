@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { ApiError } from "../services/api";
-import { GENERIC_MESSAGE, SERVER_MESSAGE, messageForError } from "./errorMessages";
+import { GENERIC_MESSAGE, SERVER_MESSAGE, messageForError, refusalMessage } from "./errorMessages";
 
 describe("messageForError: known codes", () => {
   it.each([
@@ -108,5 +108,51 @@ describe("messageForError: payroll extras refusals", () => {
 
   it("PAYROLL_MONTH_LOCKED says the month is locked", () => {
     expect(messageForError(new ApiError(409, "x", "PAYROLL_MONTH_LOCKED"))).toMatch(/locked/i);
+  });
+});
+
+describe("refusalMessage: a 403 that carries the BE's own sentence", () => {
+  const SENTENCE = "Only the first admin above them or the owner can change this";
+  const e = (status: number, body: unknown) => new ApiError(status, "technical", "FORBIDDEN", body);
+
+  it("returns the sentence of a 403", () => {
+    expect(refusalMessage(e(403, { message: SENTENCE }))).toBe(SENTENCE);
+  });
+
+  it.each([
+    ["the guard's generic text", { message: "Forbidden resource" }],
+    ["the guard's missing permission", { message: "Insufficient permissions" }],
+    ["the guard's missing company", { message: "Name the company with the X-Company-Id header" }],
+    ["an empty message", { message: "" }],
+    ["a non-string message", { message: ["a", "b"] }],
+    ["no message", {}],
+    ["a null body", null],
+    ["no body", undefined],
+    ["a string body", "Forbidden"],
+  ])("is null for %s (a dead session, not copy)", (_why, body) => {
+    expect(refusalMessage(e(403, body))).toBeNull();
+  });
+
+  it("a mapped error_code gives the FE copy, never the body", () => {
+    const mapped = new ApiError(403, "x", "OWNER_PROTECTED", { message: SENTENCE });
+    expect(refusalMessage(mapped)).toBe(messageForError(mapped));
+  });
+
+  it("returns the sentence of an unmapped code", () => {
+    const own = new ApiError(403, "x", "ATTENDANCE_NOT_TRACKED", { message: SENTENCE });
+    expect(refusalMessage(own)).toBe(SENTENCE);
+  });
+
+  it.each([401, 400, 404, 409, 500, 503])(
+    "is null for status %i even with a sentence",
+    (status) => {
+      expect(refusalMessage(e(status, { message: SENTENCE }))).toBeNull();
+    },
+  );
+
+  it("is null for anything that is not an ApiError", () => {
+    expect(refusalMessage(new Error(SENTENCE))).toBeNull();
+    expect(refusalMessage({ status: 403, body: { message: SENTENCE } })).toBeNull();
+    expect(refusalMessage(null)).toBeNull();
   });
 });

@@ -232,13 +232,28 @@ describe("loadExtrasTab: ?employee= filter", () => {
     ["unknown", "u-999"],
     ["removed", "u-3"],
     ["invited", "u-4"],
-    ["an admin", "u-5"],
     ["another company's user (absent from this company's members)", "u-other-company"],
   ])("flags %s as not found, with no filter and the full list", async (_why, id) => {
     const data = await load(`&employee=${id}`);
     expect(data.filter).toBeNull();
     expect(data.employeeNotFound).toBe(true);
     expect(data.lines.ok && data.lines.data).toHaveLength(3);
+  });
+
+  it("accepts a non-owner admin as a filter target (the owner is the only untracked person)", async () => {
+    const data = await load("&employee=u-5");
+    expect(data.employeeNotFound).toBe(false);
+    expect(data.filter?.membershipId).toBe("m-5");
+  });
+
+  it("flags the owner as not found: payroll does not track the owner", async () => {
+    world.members = [
+      ...world.members,
+      member({ userId: "u-own", membershipId: "m-own", role: "company_admin", isOwner: true }),
+    ];
+    const data = await load("&employee=u-own");
+    expect(data.filter).toBeNull();
+    expect(data.employeeNotFound).toBe(true);
   });
 
   it("does not accept a membership id in place of the user id", async () => {

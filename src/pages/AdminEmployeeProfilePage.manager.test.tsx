@@ -203,11 +203,39 @@ describe("Employee profile: the Reporting block", () => {
     expect(screen.getByRole("button", { name: "Change" })).toBeInTheDocument();
   });
 
-  it("puts an admin at the top with no Change control", async () => {
-    state.member = person({ userId: MEMBER_ID, name: "Asha V", role: "company_admin" });
+  it("puts the owner at the top with no Change control", async () => {
+    state.member = person({
+      userId: MEMBER_ID,
+      name: "Asha V",
+      role: "company_admin",
+      isOwner: true,
+    });
     renderProfile();
     await screen.findByText("Admins sit at the top of the team.");
     expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
+  });
+
+  it("gives a non-owner admin a reporting line and the Change control", async () => {
+    state.member = person({
+      userId: MEMBER_ID,
+      name: "Asha V",
+      role: "company_admin",
+      isOwner: false,
+      managerId: BOSS_ID,
+      chain: [{ userId: BOSS_ID, name: "Sanjay Menon" }],
+    });
+    renderProfile();
+    await screen.findByText("Reports to");
+    expect(screen.queryByText("Admins sit at the top of the team.")).toBeNull();
+    expect(screen.getByText("Sanjay Menon")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change" })).toBeInTheDocument();
+  });
+
+  it("gives a viewer the Change control too", async () => {
+    state.member = person({ userId: MEMBER_ID, name: "Asha V", role: "viewer" });
+    renderProfile();
+    await screen.findByText("Reports to");
+    expect(screen.getByRole("button", { name: "Change" })).toBeInTheDocument();
   });
 
   it("says why editing is unavailable when the roster read fails, and retries it", async () => {

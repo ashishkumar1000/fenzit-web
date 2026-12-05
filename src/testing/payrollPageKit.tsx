@@ -214,9 +214,15 @@ export function defaultComponents(): SalaryComponentView[] {
   ];
 }
 
+/** The owner (the one untracked person), a non-owner admin and a viewer
+ *  (both tracked for pay since 28-20), two employees and an invitee. */
 export function defaultTeam(): Row[] {
+  const owner = row("u-owner", "Ravi Kumar", "company_admin", "active");
+  owner.isOwner = true;
   return [
-    row("u-owner", "Ravi Kumar", "company_admin", "active"),
+    owner,
+    row("u-admin", "Sunita Rao", "company_admin", "active"),
+    row("u-viewer", "Vikas T", "viewer", "active"),
     row("u-a", "Asha V", "employee", "active"),
     row("u-b", "Bunty R", "employee", "active"),
     row("u-m", "Meera Joshi", "employee", "invited"),

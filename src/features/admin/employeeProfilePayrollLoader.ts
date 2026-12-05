@@ -45,6 +45,14 @@ export async function loadProfilePayroll(
   token: string,
   member: EmployeeProfile,
 ): Promise<ProfilePayrollData> {
+  // The owner is not on payroll: no reads (the page says so instead).
+  if (member.isOwner === true) {
+    return {
+      structures: { ok: true, data: [] },
+      payslips: { ok: true, data: [] },
+      extras: { ok: false },
+    };
+  }
   const signal = request.signal;
   const userId = member.userId;
   // The payslips endpoint answers a whole month at once; the profile reads

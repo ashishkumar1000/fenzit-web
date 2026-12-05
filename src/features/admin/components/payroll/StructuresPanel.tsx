@@ -10,6 +10,7 @@ import type {
 } from "../../payrollViews";
 import { istToday } from "../../format";
 import type { MemberRow } from "../../companyApi";
+import { payOption, payRoster, useCallerId } from "../../payPickers";
 import { Dropdown } from "../Dropdown";
 import { DivisorCard } from "./DivisorCard";
 import { editorFrom, StructureEditorCard, type EditorState } from "./StructureEditor";
@@ -39,10 +40,9 @@ export function StructuresPanel({
   settings: SliceOf<PayrollSettingsView>;
 }) {
   const navigate = useNavigate();
+  const callerId = useCallerId();
   const [editor, setEditor] = useState<EditorState | null>(null);
-  const roster = members.ok
-    ? members.data.filter((m) => m.role === "employee" && m.status !== "removed")
-    : [];
+  const roster = members.ok ? payRoster(members.data, callerId, (s) => s === "active") : [];
   const library = components.ok ? components.data : [];
   const activeComponents = library.filter((c) => c.active);
   const revisions = structures.ok ? structures.data : [];
@@ -68,11 +68,7 @@ export function StructuresPanel({
           <Dropdown
             label="Select Employee"
             searchPlaceholder="Search employee…"
-            options={roster.map((m) => ({
-              value: m.userId,
-              label: m.name ?? "No Name",
-              meta: m.employeeCode,
-            }))}
+            options={roster.map((m) => payOption(m, m.userId))}
             value={employee?.userId ?? ""}
             onChange={(value) => {
               setEditor(null);

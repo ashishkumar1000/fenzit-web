@@ -27,6 +27,8 @@ export function ExtrasTable({
   monthLocked,
   mode,
   canFix,
+  canCancel = () => true,
+  canEdit = () => true,
   onAction,
 }: {
   caption: string;
@@ -36,6 +38,10 @@ export function ExtrasTable({
   mode: "tab" | "card";
   /** Whether "Fix with a new line" can open for this Applied line. */
   canFix: (line: OffCycleLineView) => boolean;
+  /** Whether the Cancel buttons are offered for this line (default: always). */
+  canCancel?: (line: OffCycleLineView) => boolean;
+  /** Whether Edit is offered for this line (default: always). */
+  canEdit?: (line: OffCycleLineView) => boolean;
   onAction: (action: ExtrasTableAction) => void;
 }) {
   const captionId = useId();
@@ -72,6 +78,8 @@ export function ExtrasTable({
                 monthLocked={monthLocked}
                 mode={mode}
                 canFix={canFix(line)}
+                canCancel={canCancel(line)}
+                canEdit={canEdit(line)}
                 onAction={onAction}
               />
             ))}
@@ -107,12 +115,16 @@ function Row({
   monthLocked,
   mode,
   canFix,
+  canCancel,
+  canEdit,
   onAction,
 }: {
   line: OffCycleLineView;
   monthLocked: boolean;
   mode: "tab" | "card";
   canFix: boolean;
+  canCancel: boolean;
+  canEdit: boolean;
   onAction: (action: ExtrasTableAction) => void;
 }) {
   const state = rowState(line, monthLocked);
@@ -187,7 +199,7 @@ function Row({
         ) : null}
       </td>
       <td data-label="Actions" className={styles.actions}>
-        {mode === "tab" && state.canEdit ? (
+        {mode === "tab" && canEdit && state.canEdit ? (
           <button
             type="button"
             className={styles.action}
@@ -198,7 +210,7 @@ function Row({
             Edit
           </button>
         ) : null}
-        {state.canCancel ? (
+        {canCancel && state.canCancel ? (
           <button
             type="button"
             className={styles.action}
@@ -209,7 +221,7 @@ function Row({
             Cancel
           </button>
         ) : null}
-        {state.canCancelGroup ? (
+        {canCancel && state.canCancelGroup ? (
           <button
             type="button"
             className={styles.action}

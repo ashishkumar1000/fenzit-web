@@ -1,3 +1,4 @@
+import { payOption, payRoster, useCallerId } from "../../payPickers";
 import { Form, useActionData, useFetcher, useNavigate, useNavigation } from "react-router";
 import { useState } from "react";
 import type { adminPayrollAction } from "../../payrollAction";
@@ -38,6 +39,7 @@ export function StatutoryPanel({
   pfExclusion: SliceOf<PayrollPfExclusionView | null>;
 }) {
   const navigate = useNavigate();
+  const callerId = useCallerId();
   if (!members.ok || !pfRows.ok || !tds.ok) {
     return (
       <div className={styles.card}>
@@ -45,7 +47,7 @@ export function StatutoryPanel({
       </div>
     );
   }
-  const roster = members.data.filter((m) => m.role === "employee" && m.status !== "removed");
+  const roster = payRoster(members.data, callerId, (s) => s === "active");
   return (
     <div className={styles.stack}>
       <PfSwitchCard pfRows={pfRows.data} />
@@ -192,11 +194,7 @@ function PfExclusionCard({
       <div className={styles.pickerRow}>
         <Dropdown
           label="Employee"
-          options={roster.map((m) => ({
-            value: m.userId,
-            label: m.name ?? "No Name",
-            meta: m.employeeCode,
-          }))}
+          options={roster.map((m) => payOption(m, m.userId))}
           value={pfEmployee?.userId ?? ""}
           onChange={onPick}
         />

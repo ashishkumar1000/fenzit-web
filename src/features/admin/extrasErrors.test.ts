@@ -63,9 +63,17 @@ describe("extrasErrorMessage", () => {
     expect(extrasErrorMessage(err(409, "PAYROLL_MONTH_LOCKED"))).toBe(locked);
   });
 
-  it("ignores the body of a 403 and a 5xx", () => {
-    expect(extrasErrorMessage(err(403, "FORBIDDEN", { message: "Staff only" }))).not.toBe(
-      "Staff only",
+  // Requirement changed (28-20): a 403 whose body carries the BE's own sentence
+  // is an authority refusal and is shown; the old "ignore every 403 body" test
+  // was wrong about the requirement. The guard's generic text is still not copy.
+  it("shows the BE sentence of a 403 refusal", () => {
+    const sentence = "Only the first admin above them or the owner can change this";
+    expect(extrasErrorMessage(err(403, "FORBIDDEN", { message: sentence }))).toBe(sentence);
+  });
+
+  it("does not show the guard's generic 403 text, and still ignores a 5xx body", () => {
+    expect(extrasErrorMessage(err(403, "FORBIDDEN", { message: "Forbidden resource" }))).toBe(
+      "You are not allowed to do this.",
     );
     expect(extrasErrorMessage(err(500, "PAYROLL_MONTH_LOCKED", { message: "stack trace" }))).toBe(
       "This month is locked. Extra payments cannot change.",

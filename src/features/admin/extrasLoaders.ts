@@ -1,3 +1,4 @@
+import { isPayTracked } from "./payPickers";
 import { fetchMembers, type MemberRow } from "./companyApi";
 import { fetchExtras, type OffCycleLineView } from "./extrasApi";
 import { fetchCurrentMonthStatus, fetchMonthStatus } from "./payrollApi";
@@ -31,11 +32,9 @@ export type ExtrasTabResult = ExtrasTabData | { state: "failed"; tab: "extras" }
 
 const MONTH_SHAPE = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 
-/** An employee the tab can filter to: role employee, active or parked. */
+/** A person the tab can filter to: tracked (not the owner), active or parked. */
 export function isFilterable(member: MemberRow): boolean {
-  return (
-    member.role === "employee" && (member.status === "active" || member.status === "deactivated")
-  );
+  return isPayTracked(member) && (member.status === "active" || member.status === "deactivated");
 }
 
 export async function loadExtrasTab(request: Request, token: string): Promise<ExtrasTabResult> {

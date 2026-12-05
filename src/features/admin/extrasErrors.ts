@@ -1,5 +1,5 @@
 import { ApiError } from "../../services/api";
-import { messageForError } from "../../utils/errorMessages";
+import { messageForError, refusalMessage } from "../../utils/errorMessages";
 
 /**
  * The extra-payment dialogs' error copy. A 4xx body's sentence is BE
@@ -35,6 +35,8 @@ export function extrasErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return messageForError(error);
   // The key-reused body is developer copy ("This request ID…"): our own line.
   if (error.errorCode === "IDEMPOTENCY_KEY_REUSED") return KEY_REUSED_MESSAGE;
+  const refusal = refusalMessage(error);
+  if (refusal !== null) return refusal;
   // Throttle, size and auth refusals carry framework copy ("Too Many Requests"): ours.
   if (error.status >= 400 && error.status < 500 && ![401, 403, 413, 429].includes(error.status)) {
     const body = error.body as { message?: unknown } | null | undefined;

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Link } from "react-router";
 import type { ExtrasTabData } from "../../extrasLoaders";
 import type { OffCycleLineView } from "../../extrasApi";
+import { isPayTracked, useCallerId } from "../../payPickers";
 import { fmtMonthHead } from "../../payrollFormat";
 import { LoadFailed } from "../LoadFailed";
 import { ExtrasTable, type ExtrasTableAction } from "./ExtrasTable";
@@ -24,6 +25,7 @@ export function ExtrasPanel({ data }: { data: ExtrasTabData }) {
   const { month, salaryMonth, monthLocked, lines, members, filter, employeeNotFound } = data;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [announcement, setAnnouncement] = useState("");
+  const callerId = useCallerId();
   const roster = members.ok ? members.data : [];
   const salaryMonthOpen = !(month === salaryMonth && monthLocked);
   const extraDialog = useExtraDialog({
@@ -39,9 +41,18 @@ export function ExtrasPanel({ data }: { data: ExtrasTabData }) {
       headingRef.current?.focus();
     },
   });
+  // Cancel gates only on pay authority: a deactivated or removed person's
+  // staged line must stay cancellable. With no roster the BE refuses.
+  const canCancel = (line: OffCycleLineView) =>
+    roster.find((m) => m.membershipId === line.membershipId)?.canEditPay !== false;
   const activeMember = (line: OffCycleLineView) =>
     roster.some(
-      (m) => m.membershipId === line.membershipId && m.role === "employee" && m.status === "active",
+      (m) =>
+        m.membershipId === line.membershipId &&
+        isPayTracked(m) &&
+        m.userId !== callerId &&
+        m.canEditPay !== false &&
+        m.status === "active",
     );
   // A locked month says so before the salary-month rule: once the month is
   // locked the salary month has moved on, and "can only be added to March"
@@ -121,6 +132,8 @@ export function ExtrasPanel({ data }: { data: ExtrasTabData }) {
             lines={lines.data}
             monthLocked={monthLocked}
             mode="tab"
+            canCancel={canCancel}
+            canEdit={activeMember}
             canFix={(line) => members.ok && salaryMonthOpen && activeMember(line)}
             onAction={onAction}
           />

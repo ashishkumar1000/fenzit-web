@@ -49,6 +49,9 @@ export interface MemberRow extends MemberHierarchy {
    *  never be removed, deactivated or demoted). Optional so an older backend
    *  never breaks the shape; absent reads as "not the owner". */
   isOwner?: boolean;
+  /** Plan 28-20 — the BE's answer to "may the caller change this person's pay".
+   *  Only `false` blocks; absent (an older backend) leaves the BE to refuse. */
+  canEditPay?: boolean;
 }
 
 /**

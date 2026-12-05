@@ -303,7 +303,10 @@ export function AdminEmployeeProfilePage() {
           />
         ) : null}
         {data.tab === "jobs" ? <ProfileJobsPanel jobs={data.jobs} /> : null}
-        {data.tab === "attendance" ? (
+        {data.tab === "attendance" && member.isOwner === true ? (
+          <p className={styles.note}>Not tracked: the owner is not on attendance.</p>
+        ) : null}
+        {data.tab === "attendance" && member.isOwner !== true ? (
           <ProfileAttendancePanel
             memberName={member.name ?? "this employee"}
             basePath={basePath}
@@ -316,7 +319,10 @@ export function AdminEmployeeProfilePage() {
         {data.tab === "leave" ? (
           <ProfileLeavePanel balances={data.balances} requests={data.requests} />
         ) : null}
-        {data.tab === "payroll" ? (
+        {data.tab === "payroll" && member.isOwner === true ? (
+          <p className={styles.note}>Not tracked: the owner is not on payroll.</p>
+        ) : null}
+        {data.tab === "payroll" && member.isOwner !== true ? (
           <ProfilePayrollPanel
             memberUserId={member.userId}
             memberName={member.name ?? "this employee"}
