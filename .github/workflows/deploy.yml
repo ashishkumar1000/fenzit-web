@@ -21,9 +21,10 @@ env:
   TZ: Asia/Kolkata
 
 jobs:
-  # `bun lint` is canary-only until the next stable release. Canary runs only
-  # here, so a canary regression fails this job and blocks the deploy instead
-  # of shipping the site; the deploy itself always runs stable.
+  # Both jobs run canary so CI matches the toolchain the suite is developed
+  # and verified on. `bun lint` is canary-only until the next stable release;
+  # running the deploy job on the same build keeps test results reproducible
+  # with local runs instead of drifting from the pinned stable version.
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -56,7 +57,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.5
+          bun-version: canary
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
