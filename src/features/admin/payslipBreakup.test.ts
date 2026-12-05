@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { breakupRow, buildBreakup } from "./payslipBreakup";
+import { breakupRow, buildBreakup, groupBreakup } from "./payslipBreakup";
 
 const day = (workDate: string, status: string, extra = {}) => ({
   workDate,
@@ -70,5 +70,43 @@ describe("payslip breakup rows", () => {
       what: "Not yet recorded",
       lop: false,
     });
+  });
+});
+
+describe("payslip breakup groups", () => {
+  const rowsFor = (from: number, to: number, status: string) =>
+    Array.from({ length: to - from + 1 }, (_, i) =>
+      breakupRow(day(`2026-11-${String(from + i).padStart(2, "0")}`, status), null),
+    );
+
+  it("folds a run of the same day type into one dated line", () => {
+    const groups = groupBreakup([...rowsFor(16, 20, "absent"), ...rowsFor(21, 22, "weekly_off")]);
+    expect(groups).toEqual([
+      {
+        dates: "16–20 Nov",
+        days: "Mon–Fri",
+        what: "Absent, no check-in",
+        counts: "Loss of pay (5 days deducted)",
+        lop: true,
+      },
+      { dates: "21–22 Nov", days: "Sat–Sun", what: "Weekly off", counts: "Paid", lop: false },
+    ]);
+  });
+
+  it("keeps a single day single, and splits runs that are not next to each other", () => {
+    const groups = groupBreakup([...rowsFor(12, 12, "absent"), ...rowsFor(14, 14, "absent")]);
+    expect(groups.map((g) => [g.dates, g.counts])).toEqual([
+      ["12 Nov", "Loss of pay (1 day deducted)"],
+      ["14 Nov", "Loss of pay (1 day deducted)"],
+    ]);
+  });
+
+  it("names both months when a run crosses a month edge, and handles no rows", () => {
+    const rows = [
+      breakupRow(day("2026-10-31", "weekly_off"), null),
+      breakupRow(day("2026-11-01", "weekly_off"), null),
+    ];
+    expect(groupBreakup(rows)[0].dates).toBe("31 Oct–1 Nov");
+    expect(groupBreakup([])).toEqual([]);
   });
 });

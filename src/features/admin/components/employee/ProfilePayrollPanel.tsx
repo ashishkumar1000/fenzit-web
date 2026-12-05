@@ -1,4 +1,5 @@
 import { Calendar, FileText, Wallet } from "lucide-react";
+import { Link } from "react-router";
 import { LinkButton } from "../../../../components/ui/LinkButton";
 import { fmtMoney } from "../../payrollFormat";
 import type { PayslipRow } from "../../employeeProfileApi";
@@ -146,7 +147,7 @@ export function ProfilePayrollPanel({
         ) : (
           <DataTable
             columns={["Month", "Slip", "Paid days", "Gross", "Net"]}
-            rows={payslipRows(payslips.data)}
+            rows={payslipRows(payslips.data, basePath)}
             empty="No payslips yet."
           />
         )}
@@ -167,9 +168,18 @@ function salaryPeriodLabel(period: string): string {
   return /^\d{4}-\d{2}$/.test(period) ? monthLabel(period) : period;
 }
 
-function payslipRows(rows: PayslipRow[]): TableCell[][] {
+function payslipRows(rows: PayslipRow[], basePath: string): TableCell[][] {
   return rows.map((row) => [
-    { text: salaryPeriodLabel(row.month) },
+    /^\d{4}-\d{2}$/.test(row.month)
+      ? {
+          text: salaryPeriodLabel(row.month),
+          node: (
+            <Link to={`${basePath}?tab=payroll&month=${row.month}`} className={styles.monthLink}>
+              {salaryPeriodLabel(row.month)}
+            </Link>
+          ),
+        }
+      : { text: row.month },
     { text: row.slipNumber, quiet: true },
     {
       text: row.payableDays > 0 ? `${row.paidDays} of ${row.payableDays}` : String(row.paidDays),

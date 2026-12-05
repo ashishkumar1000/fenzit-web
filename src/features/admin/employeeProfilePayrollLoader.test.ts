@@ -25,6 +25,8 @@ function line(id: string, membershipId: string) {
 type Answers = {
   extras?: () => Response;
   days?: () => Response;
+  /** When set, a payslip exists only for these months (by the requested ?month=). */
+  slipMonths?: string[];
   current?: { locked: boolean };
   other?: { locked: boolean };
 };
@@ -46,6 +48,12 @@ function serve(a: Answers = {}) {
     }
     if (pathname.endsWith("/salary-structures")) return jsonResponse([]);
     if (pathname.endsWith("/payroll/payslips")) {
+      if (a.slipMonths) {
+        const asked = new URL(url).searchParams.get("month") ?? "";
+        return jsonResponse(
+          a.slipMonths.includes(asked) ? [{ id: "p-x", membershipId: "m-a", month: asked }] : [],
+        );
+      }
       return jsonResponse([
         { id: "p-1", membershipId: "m-a", month: SALARY_MONTH },
         { id: "p-2", membershipId: "m-other", month: SALARY_MONTH },
@@ -173,5 +181,42 @@ describe("loadProfilePayroll: the day-by-day breakup", () => {
     expect(result.breakup).toEqual({ ok: false });
     expect(result.payslips.ok).toBe(true);
     expect(result.structures.ok).toBe(true);
+  });
+
+  it("follows ?month=: a month with no payslip hides the breakup and sends no day read", async () => {
+    serve();
+    const result = await load("?month=2026-10");
+    expect(result.breakup).toEqual({ ok: true, data: null });
+    expect(sentRequests().some((r) => r.url.includes("/attendance/day-statuses"))).toBe(false);
+  });
+
+  it("a picked month that has a slip is explained over its own dates", async () => {
+    serve();
+    const result = await load("?month=2026-11");
+    expect(result.breakup.ok && result.breakup.data?.month).toBe("2026-11");
+    expect(dayRequest().searchParams.get("from")).toBe("2026-11-01");
+  });
+
+  it("a picked month older than the recent three is read on its own", async () => {
+    serve({ slipMonths: ["2026-05"] });
+    const result = await load("?month=2026-05");
+    expect(
+      sentRequests().some(
+        (r) => r.url.includes("/payroll/payslips") && r.url.includes("month=2026-05"),
+      ),
+    ).toBe(true);
+    expect(result.breakup.ok && result.breakup.data?.month).toBe("2026-05");
+    expect(dayRequest().searchParams.get("to")).toBe("2026-05-31");
+  });
+
+  it("with no ?month= it follows the salary month's slip", async () => {
+    serve();
+    const result = await load();
+    expect(result.breakup.ok && result.breakup.data?.month).toBe("2026-11");
+  });
+
+  it("a picked month beyond the salary month with no slip hides the breakup", async () => {
+    serve();
+    expect(await load("?month=2026-12")).toMatchObject({ breakup: { ok: true, data: null } });
   });
 });

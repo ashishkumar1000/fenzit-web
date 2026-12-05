@@ -1096,8 +1096,11 @@ describe("Employee profile: the Leave and Payroll tabs", () => {
         });
       return route(url);
     });
-    renderAt("/admin/company/employees/u-a?tab=payroll");
+    renderAt("/admin/company/employees/u-a?tab=payroll&month=2026-10");
     await screen.findByText("How October 2026 days were counted");
+    expect(screen.getByRole("link", { name: "October 2026" }).getAttribute("href")).toContain(
+      "tab=payroll&month=2026-10",
+    );
     expect(screen.getByText("Before joining")).toBeTruthy();
     expect(screen.getByText("Absent, no check-in")).toBeTruthy();
     expect(screen.getByText("Holiday: Gandhi Jayanti")).toBeTruthy();

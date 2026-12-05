@@ -64,10 +64,13 @@ export async function loadProfilePayroll(
   }
   const signal = request.signal;
   const userId = member.userId;
+  const requested = new URL(request.url).searchParams.get("month") ?? "";
+  const picked = MONTH_SHAPE.test(requested) ? requested : null;
+  const fetchMonths = [...new Set([...recentMonths(3), ...(picked ? [picked] : [])])];
   // The payslips endpoint answers a whole month at once; the profile reads
   // the recent months in parallel and keeps this employee's rows.
   const [perMonth, structures, extras] = await Promise.all([
-    Promise.all(recentMonths(3).map((month) => settle(() => fetchPayslips(token, month, signal)))),
+    Promise.all(fetchMonths.map((month) => settle(() => fetchPayslips(token, month, signal)))),
     settleStructures(token, userId, signal),
     settle(() => loadExtras(request, token, member.membershipId)),
   ]);
@@ -80,11 +83,17 @@ export async function loadProfilePayroll(
           .sort((a, b) => b.month.localeCompare(a.month)),
       }
     : { ok: false };
-  const latest = payslips.ok ? (payslips.data[0] ?? null) : null;
+  // The breakup follows the month the page shows: the picker's month, else
+  // the salary month. No payslip for it means no card.
+  const shown = picked ?? (extras.ok ? extras.data.month : null);
+  const slip =
+    payslips.ok && shown !== null
+      ? (payslips.data.find((row) => row.month === shown) ?? null)
+      : null;
   const breakup: Slice<PayslipBreakup | null> =
-    latest === null
+    slip === null
       ? { ok: true, data: null }
-      : await settle(() => loadBreakup(token, userId, latest, signal));
+      : await settle(() => loadBreakup(token, userId, slip, signal));
   return { structures, payslips, extras, breakup };
 }
 

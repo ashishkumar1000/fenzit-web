@@ -189,3 +189,13 @@
   color: var(--color-text-body);
   font-size: var(--font-size-sm);
 }
+
+.monthLink {
+  color: var(--color-text-link);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+
+.monthLink:hover {
+  text-decoration: underline;
+}

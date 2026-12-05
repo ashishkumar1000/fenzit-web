@@ -72,3 +72,67 @@ export function buildBreakup(
     rows,
   };
 }
+
+export interface BreakupGroup {
+  /** "1–7 Nov", "8 Nov", or "28 Oct–3 Nov" across a month edge. */
+  dates: string;
+  /** "Sun–Sat" or "Sun". */
+  days: string;
+  what: string;
+  counts: string;
+  lop: boolean;
+}
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DAY_MS = 86_400_000;
+
+const utc = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
+const dayMonth = (iso: string): string =>
+  `${utc(iso).getUTCDate()} ${MONTHS[utc(iso).getUTCMonth()]}`;
+
+/** Runs of consecutive dates with the same label and outcome read as one line.
+ *  Rows must be in date order, as the day-statuses endpoint returns them. */
+export function groupBreakup(rows: BreakupRow[]): BreakupGroup[] {
+  const runs: BreakupRow[][] = [];
+  for (const row of rows) {
+    const run = runs[runs.length - 1];
+    const prev = run?.[run.length - 1];
+    const next =
+      prev !== undefined && utc(row.date).getTime() - utc(prev.date).getTime() === DAY_MS;
+    if (
+      run !== undefined &&
+      prev !== undefined &&
+      next &&
+      prev.what === row.what &&
+      prev.counts === row.counts
+    ) {
+      run.push(row);
+    } else {
+      runs.push([row]);
+    }
+  }
+  return runs.map((run) => {
+    const first = run[0];
+    const last = run[run.length - 1];
+    const sameMonth = utc(first.date).getUTCMonth() === utc(last.date).getUTCMonth();
+    const dates =
+      run.length === 1
+        ? dayMonth(first.date)
+        : sameMonth
+          ? `${utc(first.date).getUTCDate()}–${dayMonth(last.date)}`
+          : `${dayMonth(first.date)}–${dayMonth(last.date)}`;
+    const wd = (r: BreakupRow): string => WEEKDAYS[utc(r.date).getUTCDay()];
+    const days =
+      run.length === 1 ? wd(first) : run.length > 7 ? "All days" : `${wd(first)}–${wd(last)}`;
+    return {
+      dates,
+      days,
+      what: first.what,
+      counts: first.lop
+        ? `Loss of pay (${run.length} ${run.length === 1 ? "day" : "days"} deducted)`
+        : first.counts,
+      lop: first.lop,
+    };
+  });
+}
