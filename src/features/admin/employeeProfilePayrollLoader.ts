@@ -1,5 +1,11 @@
 import { ApiError } from "../../services/api";
-import { fetchPayslips, type EmployeeProfile, type PayslipRow } from "./employeeProfileApi";
+import {
+  fetchDayStatuses,
+  fetchPayslips,
+  type EmployeeProfile,
+  type PayslipRow,
+} from "./employeeProfileApi";
+import { buildBreakup, type PayslipBreakup } from "./payslipBreakup";
 import { fetchExtras, type OffCycleLineView } from "./extrasApi";
 import { fetchCurrentMonthStatus, fetchMonthStatus, fetchStructures } from "./payrollApi";
 import type { SalaryStructureView } from "./payrollViews";
@@ -25,6 +31,8 @@ export interface ProfilePayrollData {
   structures: Slice<SalaryStructureView[]>;
   payslips: Slice<PayslipRow[]>;
   extras: Slice<ProfileExtras>;
+  /** The latest payslip's day-by-day table; null while there is no payslip. */
+  breakup: Slice<PayslipBreakup | null>;
 }
 
 const MONTH_SHAPE = /^\d{4}-(?:0[1-9]|1[0-2])$/;
@@ -51,6 +59,7 @@ export async function loadProfilePayroll(
       structures: { ok: true, data: [] },
       payslips: { ok: true, data: [] },
       extras: { ok: false },
+      breakup: { ok: true, data: null },
     };
   }
   const signal = request.signal;
@@ -67,11 +76,32 @@ export async function loadProfilePayroll(
         ok: true,
         data: perMonth
           .flatMap((slice) => (slice as { ok: true; data: PayslipRow[] }).data)
-          .filter((row) => row.user_id === userId)
-          .sort((a, b) => b.salary_period.localeCompare(a.salary_period)),
+          .filter((row) => row.membershipId === member.membershipId)
+          .sort((a, b) => b.month.localeCompare(a.month)),
       }
     : { ok: false };
-  return { structures, payslips, extras };
+  const latest = payslips.ok ? (payslips.data[0] ?? null) : null;
+  const breakup: Slice<PayslipBreakup | null> =
+    latest === null
+      ? { ok: true, data: null }
+      : await settle(() => loadBreakup(token, userId, latest, signal));
+  return { structures, payslips, extras, breakup };
+}
+
+/** The day-by-day table of one payslip: live attendance over its wage period. */
+async function loadBreakup(
+  token: string,
+  userId: string,
+  slip: PayslipRow,
+  signal: AbortSignal,
+): Promise<PayslipBreakup> {
+  const [y, m] = slip.month.split("-").map(Number);
+  const first = slip.wagePeriodStart ?? `${slip.month}-01`;
+  const last =
+    slip.wagePeriodEnd ??
+    `${slip.month}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}`;
+  const { days } = await fetchDayStatuses(token, userId, first, last, signal);
+  return buildBreakup(slip.month, slip.lopDays, days, slip.dateOfJoining);
 }
 
 /** XP-7: the same month rule as the Extra Payments tab — the BE's salary

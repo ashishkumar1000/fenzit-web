@@ -187,14 +187,17 @@ export function fetchEmployeeLeave(
  *  month answers at once — the profile filters it to this employee. */
 export interface PayslipRow {
   id: string;
-  user_id: string;
-  slip_number: string;
-  salary_period: string;
-  payable_days: number;
-  lop_days: number;
-  paid_days: number;
-  gross_earnings: number;
-  net_wages: number;
+  membershipId: string;
+  slipNumber: string;
+  month: string;
+  payableDays: number;
+  lopDays: number;
+  paidDays: number;
+  grossEarnings: number;
+  netWages: number;
+  dateOfJoining: string | null;
+  wagePeriodStart: string | null;
+  wagePeriodEnd: string | null;
 }
 
 export function fetchPayslips(
@@ -207,4 +210,30 @@ export function fetchPayslips(
     headers: { Authorization: `Bearer ${token}` },
     signal,
   });
+}
+
+/** One date of GET /attendance/day-statuses — only the fields the payslip
+ *  breakup reads. */
+export interface DayStatusLite {
+  workDate: string;
+  status: string;
+  holidayName: string | null;
+  leaveCredit: number;
+}
+
+export function fetchDayStatuses(
+  token: string,
+  employeeId: string,
+  from: string,
+  to: string,
+  signal?: AbortSignal,
+): Promise<{ days: DayStatusLite[] }> {
+  const params = new URLSearchParams({ employeeId, from, to });
+  return apiFetch<{ days: DayStatusLite[] }>(
+    `/api/v1/attendance/day-statuses?${params.toString()}`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+      signal,
+    },
+  );
 }

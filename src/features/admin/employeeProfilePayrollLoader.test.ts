@@ -24,6 +24,7 @@ function line(id: string, membershipId: string) {
 
 type Answers = {
   extras?: () => Response;
+  days?: () => Response;
   current?: { locked: boolean };
   other?: { locked: boolean };
 };
@@ -40,11 +41,14 @@ function serve(a: Answers = {}) {
     if (pathname.endsWith("/payroll/off-cycle-lines")) {
       return a.extras?.() ?? jsonResponse([line("l-1", "m-a")]);
     }
+    if (pathname.endsWith("/attendance/day-statuses")) {
+      return a.days?.() ?? jsonResponse({ days: [] });
+    }
     if (pathname.endsWith("/salary-structures")) return jsonResponse([]);
     if (pathname.endsWith("/payroll/payslips")) {
       return jsonResponse([
-        { id: "p-1", user_id: "u-a", salary_period: SALARY_MONTH },
-        { id: "p-2", user_id: "u-other", salary_period: SALARY_MONTH },
+        { id: "p-1", membershipId: "m-a", month: SALARY_MONTH },
+        { id: "p-2", membershipId: "m-other", month: SALARY_MONTH },
       ]);
     }
     return jsonResponse({});
@@ -135,7 +139,9 @@ describe("loadProfilePayroll: isolation of the extras slice", () => {
     expect(result.extras).toEqual({ ok: false });
     expect(result.structures).toEqual({ ok: true, data: [] });
     expect(result.payslips.ok).toBe(true);
-    expect(result.payslips.ok && result.payslips.data.every((p) => p.user_id === "u-a")).toBe(true);
+    expect(result.payslips.ok && result.payslips.data.every((p) => p.membershipId === "m-a")).toBe(
+      true,
+    );
     expect(result.payslips.ok && result.payslips.data.length).toBeGreaterThan(0);
   });
 
@@ -145,5 +151,27 @@ describe("loadProfilePayroll: isolation of the extras slice", () => {
     expect(result.extras).toEqual({ ok: false });
     expect(extrasRequests()).toHaveLength(0);
     expect(result.payslips.ok).toBe(true);
+  });
+});
+
+describe("loadProfilePayroll: the day-by-day breakup", () => {
+  const dayRequest = () =>
+    new URL(sentRequests().find((r) => r.url.includes("/attendance/day-statuses"))!.url);
+
+  it("asks for the user's days over the calendar month when the slip has no wage period", async () => {
+    serve();
+    await load();
+    const q = dayRequest().searchParams;
+    expect(q.get("employeeId")).toBe("u-a");
+    expect(q.get("from")).toBe("2026-11-01");
+    expect(q.get("to")).toBe("2026-11-30");
+  });
+
+  it("a failed day-statuses read blanks only the breakup", async () => {
+    serve({ days: () => jsonResponse({ message: "boom" }, 500) });
+    const result = await load();
+    expect(result.breakup).toEqual({ ok: false });
+    expect(result.payslips.ok).toBe(true);
+    expect(result.structures.ok).toBe(true);
   });
 });

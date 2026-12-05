@@ -49,6 +49,7 @@ const state: {
 function memberProfile(): Record<string, unknown> {
   return {
     userId: state.member.userId,
+    membershipId: `m-${String(state.member.userId)}`,
     name: "Asha V",
     email: "asha@example.com",
     countryCode: "+91",
@@ -1024,14 +1025,25 @@ describe("Employee profile: the Leave and Payroll tabs", () => {
         return jsonResponse([
           {
             id: "ps-1",
-            user_id: "u-a",
-            slip_number: "SLIP-1",
-            salary_period: "2026-10",
-            payable_days: 26,
-            lop_days: 0,
-            paid_days: 26,
-            gross_earnings: 30000,
-            net_wages: 28000,
+            membershipId: "m-u-a",
+            slipNumber: "SLIP-1",
+            month: "2026-10",
+            payableDays: 26,
+            lopDays: 0,
+            paidDays: 26,
+            grossEarnings: 30000,
+            netWages: 28000,
+          },
+          {
+            id: "ps-2",
+            membershipId: "m-someone-else",
+            slipNumber: "SLIP-2",
+            month: "2026-10",
+            payableDays: 26,
+            lopDays: 0,
+            paidDays: 26,
+            grossEarnings: 99999,
+            netWages: 88888,
           },
         ]);
       return route(url);
@@ -1040,6 +1052,57 @@ describe("Employee profile: the Leave and Payroll tabs", () => {
     // The card reads the same period more than once (recent months).
     expect((await screen.findAllByText("October 2026")).length).toBeGreaterThan(0);
     expect(screen.queryByText("2026-10")).toBeNull();
+    // This employee's slip shows; another member's in the same month does not.
+    expect((await screen.findAllByText("SLIP-1")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("SLIP-2")).toBeNull();
+  });
+
+  it("explains the latest payslip day by day, and says when the table differs from the slip", async () => {
+    state.member = { userId: "u-a", status: "active" };
+    setRespond((url) => {
+      if (url.includes("/payroll/payslips?month=2026-"))
+        return jsonResponse(
+          url.includes("month=2026-10")
+            ? [
+                {
+                  id: "ps-1",
+                  membershipId: "m-u-a",
+                  slipNumber: "SLIP-1",
+                  month: "2026-10",
+                  payableDays: 3,
+                  lopDays: 0,
+                  paidDays: 3,
+                  grossEarnings: 3000,
+                  netWages: 3000,
+                  dateOfJoining: "2026-10-02",
+                  wagePeriodStart: "2026-10-01",
+                  wagePeriodEnd: "2026-10-03",
+                },
+              ]
+            : [],
+        );
+      if (url.includes("/attendance/day-statuses"))
+        return jsonResponse({
+          days: [
+            { workDate: "2026-10-01", status: "absent", holidayName: null, leaveCredit: 0 },
+            { workDate: "2026-10-02", status: "absent", holidayName: null, leaveCredit: 0 },
+            {
+              workDate: "2026-10-03",
+              status: "holiday",
+              holidayName: "Gandhi Jayanti",
+              leaveCredit: 0,
+            },
+          ],
+        });
+      return route(url);
+    });
+    renderAt("/admin/company/employees/u-a?tab=payroll");
+    await screen.findByText("How October 2026 days were counted");
+    expect(screen.getByText("Before joining")).toBeTruthy();
+    expect(screen.getByText("Absent, no check-in")).toBeTruthy();
+    expect(screen.getByText("Holiday: Gandhi Jayanti")).toBeTruthy();
+    // One absent day in the table, none deducted on the slip: the page says so.
+    expect(screen.getByText(/shows 1 loss-of-pay/)).toBeTruthy();
   });
 
   it("reads the recent payslip months and keeps only this employee's rows", async () => {

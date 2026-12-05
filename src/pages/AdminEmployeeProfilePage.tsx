@@ -330,6 +330,7 @@ export function AdminEmployeeProfilePage() {
             structures={data.structures}
             payslips={data.payslips}
             extras={data.extras}
+            breakup={data.breakup}
           />
         ) : null}
         {data.tab === "app-access" ? (

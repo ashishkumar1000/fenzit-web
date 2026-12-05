@@ -13,6 +13,8 @@ import { fmtDay } from "../../format";
 import styles from "./ProfilePayrollPanel.module.css";
 import { monthLabel } from "../../leaveDateMath";
 import { LoadFailed } from "../LoadFailed";
+import { PayslipBreakupCard } from "./PayslipBreakupCard";
+import type { PayslipBreakup } from "../../payslipBreakup";
 
 /**
  * The profile's Payroll tab: the person's salary structure (read-only — the
@@ -30,6 +32,7 @@ export function ProfilePayrollPanel({
   structures,
   payslips,
   extras,
+  breakup,
 }: {
   memberUserId: string;
   memberName: string;
@@ -37,6 +40,7 @@ export function ProfilePayrollPanel({
   structures: Slice<SalaryStructureView[]>;
   payslips: Slice<PayslipRow[]>;
   extras: Slice<ProfileExtras>;
+  breakup: Slice<PayslipBreakup | null>;
 }) {
   const latest =
     structures.ok && structures.data.length > 0
@@ -147,6 +151,7 @@ export function ProfilePayrollPanel({
           />
         )}
       </SectionCard>
+      <PayslipBreakupCard breakup={breakup} />
     </div>
   );
 }
@@ -164,14 +169,13 @@ function salaryPeriodLabel(period: string): string {
 
 function payslipRows(rows: PayslipRow[]): TableCell[][] {
   return rows.map((row) => [
-    { text: salaryPeriodLabel(row.salary_period) },
-    { text: row.slip_number, quiet: true },
+    { text: salaryPeriodLabel(row.month) },
+    { text: row.slipNumber, quiet: true },
     {
-      text:
-        row.payable_days > 0 ? `${row.paid_days} of ${row.payable_days}` : String(row.paid_days),
+      text: row.payableDays > 0 ? `${row.paidDays} of ${row.payableDays}` : String(row.paidDays),
       quiet: true,
     },
-    { text: fmtMoney(String(row.gross_earnings)) },
-    { text: fmtMoney(String(row.net_wages)) },
+    { text: fmtMoney(String(row.grossEarnings)) },
+    { text: fmtMoney(String(row.netWages)) },
   ]);
 }
