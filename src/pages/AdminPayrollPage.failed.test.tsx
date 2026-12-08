@@ -29,6 +29,8 @@ describe("Payroll: the page-level failed load", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe("This page could not load.");
+    // The loaded view's heading is gone with the page, so the card carries it.
+    expect(screen.getByRole("heading", { level: 1, name: "Salary" })).toBeInTheDocument();
     const art = document.querySelector('svg[focusable="false"]');
     expect(art).toBeTruthy();
     expect(art?.getAttribute("aria-hidden")).toBe("true");

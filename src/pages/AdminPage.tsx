@@ -471,7 +471,7 @@ export function AdminLayout() {
             <BrandMark />
           </Container>
         </header>
-        <main className={styles.accessMain}>
+        <main className={styles.accessMain} aria-labelledby="access-error-title">
           <div className={styles.accessCard}>
             <div className={styles.accessArt}>
               <AccessCheckArt />
@@ -509,7 +509,7 @@ export function AdminLayout() {
                   <ArrowRight size={16} aria-hidden="true" />
                 </button>
               </div>
-              <hr className={styles.accessRule} />
+              <div className={styles.accessRule} aria-hidden="true" />
               <div className={styles.accessSupport}>
                 <p className={styles.accessHelp}>
                   <Phone size={15} aria-hidden="true" />

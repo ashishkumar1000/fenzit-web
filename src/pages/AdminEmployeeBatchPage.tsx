@@ -49,7 +49,10 @@ export function AdminEmployeeBatchPage() {
   }, [gone]);
   if (data.state === "not_found") {
     return (
-      <BatchGoneCard message="We could not find this import. It may belong to another company, or the link may be incorrect.">
+      <BatchGoneCard
+        title="Import not found"
+        message="We could not find this import. It may belong to another company, or the link may be incorrect."
+      >
         <LinkButton to="/admin/company/employees/import" variant="secondary">
           Back to import
         </LinkButton>
@@ -58,7 +61,10 @@ export function AdminEmployeeBatchPage() {
   }
   if (data.state === "failed") {
     return (
-      <BatchGoneCard message="We could not load the import details. Please try again.">
+      <BatchGoneCard
+        title="Import unavailable"
+        message="We could not load the import details. Please try again."
+      >
         <Button onClick={() => revalidator.revalidate()} disabled={retrying}>
           {retrying ? "Trying…" : "Try again"}
         </Button>
@@ -85,7 +91,15 @@ export function AdminEmployeeBatchPage() {
  * centred and quiet because the owner opens this page wondering whether the
  * employees were added, and a wall of red answers a question they did not ask.
  */
-function BatchGoneCard({ message, children }: { message: string; children: ReactNode }) {
+function BatchGoneCard({
+  title,
+  message,
+  children,
+}: {
+  title: string;
+  message: string;
+  children: ReactNode;
+}) {
   return (
     <div className={styles.page}>
       <section className={styles.stateCard}>
@@ -94,6 +108,7 @@ function BatchGoneCard({ message, children }: { message: string; children: React
             <ImportBatchGoneArt />
           </div>
           <div className={styles.stateBody}>
+            <h1 className={styles.heading}>{title}</h1>
             <p className={styles.stateMessage} role="alert">
               {message}
             </p>
@@ -147,7 +162,7 @@ function BatchView({
     // cannot bring it back, so the page says so once and offers the way back
     // to the import list instead of a button that would loop.
     return (
-      <BatchGoneCard message={poll.message}>
+      <BatchGoneCard title="Import unavailable" message={poll.message}>
         <LinkButton to="/admin/company/employees/import" variant="secondary">
           Back to import
         </LinkButton>

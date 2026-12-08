@@ -69,11 +69,12 @@ export function AdminSettingsPage() {
             <button
               type="button"
               className={styles.retry}
+              disabled={revalidator.state !== "idle"}
               onClick={() => {
                 void revalidator.revalidate();
               }}
             >
-              {revalidator.state === "loading" ? "Trying…" : "Try again"}
+              {revalidator.state !== "idle" ? "Trying…" : "Try again"}
             </button>
           </div>
         </section>

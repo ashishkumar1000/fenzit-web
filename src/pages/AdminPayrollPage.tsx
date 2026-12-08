@@ -75,6 +75,7 @@ export function AdminPayrollPage() {
             <PayrollUnavailableArt />
           </div>
           <div className={styles.failedBody}>
+            <h1 className={styles.heading}>Salary</h1>
             <p className={styles.failed} role="alert">
               This page could not load.
             </p>

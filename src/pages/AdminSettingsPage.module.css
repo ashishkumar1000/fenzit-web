@@ -75,7 +75,9 @@
 .failedArt {
   align-self: center;
   width: 100%;
-  max-width: 176px;
+  /* Legible detail: the scene's hairlines are drawn for ~2.5 units at 340,
+     which a smaller box would thin to a grey smudge. */
+  max-width: 200px;
   margin-bottom: var(--space-1);
 }
 

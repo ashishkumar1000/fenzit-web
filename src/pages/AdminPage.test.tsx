@@ -272,6 +272,11 @@ describe("Console: access", () => {
       "We couldn't check your account",
     );
     expect(screen.getByRole("button", { name: "Try Again" })).toBeInTheDocument();
+    // The scene is decoration: drawn, skipped by assistive tech.
+    const art = document.querySelector("main svg");
+    expect(art?.getAttribute("aria-hidden")).toBe("true");
+    expect(art?.getAttribute("focusable")).toBe("false");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("link", { name: "+91 92792 30451" })).toHaveAttribute(
       "href",
       "tel:+919279230451",

@@ -161,7 +161,10 @@ describe("AdminEmployeeBatchPage: a loader that cannot show the batch", () => {
     serveBatch(() => jsonResponse(batch()));
     renderBatch("not-a-batch-id");
 
-    expect(await screen.findByText(/We could not find this import/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Import not found" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/We could not find this import/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to import" })).toBeInTheDocument();
     expect(batchCalls()).toBe(0);
   });
@@ -189,7 +192,10 @@ describe("AdminEmployeeBatchPage: a loader that cannot show the batch", () => {
     serveBatch(() => apiError(500, "INTERNAL_ERROR"));
     renderBatch();
 
-    expect(await screen.findByText(/We could not load the import details/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Import unavailable" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/We could not load the import details/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to import" })).toBeInTheDocument();
   });
 
