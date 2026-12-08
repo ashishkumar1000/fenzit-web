@@ -55,6 +55,8 @@ export interface PayrollRunView {
   approvedBy?: string | null;
   approvedByName?: string | null;
   approvedAt?: string | null;
+  /** The company has locked this run's month (the list and status reads answer it). */
+  monthLocked?: boolean;
 }
 
 /** Trigger one month's run. The BE answers 202 with the queued (or

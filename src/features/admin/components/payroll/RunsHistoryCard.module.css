@@ -99,3 +99,42 @@
 .quietCell {
   color: var(--color-text-muted);
 }
+
+.lockChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: var(--space-2);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  padding: 2px var(--space-2);
+  color: var(--color-text-body);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.earlierRow td {
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+}
+
+.earlierNote {
+  padding-left: var(--space-4);
+  font-size: var(--font-size-2xs);
+}
+
+.toggle {
+  margin-left: var(--space-3);
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--color-text-link);
+  font: inherit;
+  font-size: var(--font-size-2xs);
+  cursor: pointer;
+}
+
+.toggle:hover {
+  text-decoration: underline;
+}

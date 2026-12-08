@@ -554,6 +554,48 @@ describe("Payroll: the runs tab", () => {
     expect(octoberLink.getAttribute("href")).toBe("/admin/company/payroll?tab=runs&month=2026-10");
   });
 
+  it("links only the latest run of a month and puts the Locked chip on it", async () => {
+    payroll.runs.history = [
+      runRow({ id: "oct-new", month: "2026-10", monthLocked: true }),
+      runRow({ id: "oct-old", month: "2026-10", monthLocked: true }),
+      runRow({ id: "sep", month: "2026-09", monthLocked: false }),
+    ];
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+    await screen.findByText("Salary History");
+    // One row per month: one October link, the older run hidden behind a toggle.
+    expect(screen.getAllByRole("link", { name: "October 2026" })).toHaveLength(1);
+    expect(screen.queryByText("Earlier run")).toBeNull();
+    const toggle = screen.getByRole("button", { name: "Show 1 earlier run for October 2026" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(screen.getAllByText("Earlier run")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Hide earlier runs for October 2026" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Hide earlier runs for October 2026" }));
+    expect(screen.queryByText("Earlier run")).toBeNull();
+    // The month is locked, so the chip shows once, on the latest run only.
+    expect(screen.getAllByText("Locked")).toHaveLength(1);
+    // An unlocked month has no chip.
+    expect(screen.getByRole("link", { name: "September 2026" })).toBeTruthy();
+    // A month with a single run has no toggle.
+    expect(screen.getAllByRole("button", { name: /earlier run/ })).toHaveLength(1);
+  });
+
+  it("shows an open month as an Open chip", async () => {
+    payroll.runs.history = [G_ROW];
+    payroll.monthStatus = { ...payroll.monthStatus, locked: false };
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+    expect((await screen.findByText("Open")).getAttribute("data-locked")).toBe("false");
+    expect(screen.queryByText("Locked")).toBeNull();
+  });
+
+  it("shows a locked month as a Locked chip", async () => {
+    payroll.runs.history = [G_ROW];
+    payroll.monthStatus = { ...payroll.monthStatus, locked: true };
+    renderPayrollAt("/admin/company/payroll?tab=runs");
+    expect((await screen.findByText("Locked")).getAttribute("data-locked")).toBe("true");
+    expect(screen.queryByText("Open")).toBeNull();
+  });
+
   it("saves the override with the acknowledgment and shows the BE's refusal verbatim", async () => {
     payroll.refusals = {
       "PUT /run-override": {

@@ -1,3 +1,4 @@
+import { Lock } from "lucide-react";
 import { Link, Form, useActionData, useNavigation, useRevalidator } from "react-router";
 import { useState } from "react";
 import { fmtWhen } from "../../format";
@@ -92,8 +93,13 @@ export function MonthCard({
           </dd>
         </div>
         <div>
-          <dt>Is This Month Locked?</dt>
-          <dd>{status.locked ? "Yes" : "No"}</dd>
+          <dt>Month status</dt>
+          <dd>
+            <span className={styles.stateChip} data-locked={status.locked}>
+              {status.locked ? <Lock size={12} aria-hidden="true" /> : null}
+              {status.locked ? "Locked" : "Open"}
+            </span>
+          </dd>
         </div>
       </dl>
       {viewingOther ? null : status.locked ? (
