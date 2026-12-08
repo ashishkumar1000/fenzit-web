@@ -9,6 +9,7 @@ import { SectionCard } from "../features/admin/components/SectionCard";
 import { Tabs } from "../features/admin/components/Tabs";
 import { SkeletonSlot } from "../components/ui/Skeleton";
 import { RolePill } from "../features/admin/components/RolePill";
+import { FailedSplit } from "../features/admin/components/FailedSplit";
 import { useIsOwner } from "../features/admin/useIsOwner";
 import styles from "./AdminLeavePage.module.css";
 
@@ -55,17 +56,19 @@ export function AdminLeavePage() {
         <div className={styles.stack}>
           <Tabs basePath={LEAVE_PATH} tabs={LEAVE_TABS} current={data.tab} />
           <SectionCard title="Leave">
-            <p className={styles.failed} role="alert">
-              This page could not load.
-              <button
-                type="button"
-                className={styles.retry}
-                onClick={() => revalidator.revalidate()}
-                disabled={busy}
-              >
-                {busy ? "Retrying…" : "Try again"}
-              </button>
-            </p>
+            <FailedSplit>
+              <p className={styles.failed} role="alert">
+                This page could not load.
+                <button
+                  type="button"
+                  className={styles.retry}
+                  onClick={() => revalidator.revalidate()}
+                  disabled={busy}
+                >
+                  {busy ? "Retrying…" : "Try again"}
+                </button>
+              </p>
+            </FailedSplit>
           </SectionCard>
         </div>
       </>

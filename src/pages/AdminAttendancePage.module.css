@@ -1,36 +1,10 @@
-/* The attendance page's console shell — the jobs page's shell classes, the
-   month table's tally styling, and the failed-load card. Colours and
-   spacing come from the design-system tokens. */
+/* The attendance page's console shell — the jobs page's shell classes and the
+   month table's tally styling. Colours and spacing come from the design-system
+   tokens. */
 
 .stack {
   display: grid;
   gap: var(--space-5);
-}
-
-.failed {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-danger);
-  display: flex;
-  gap: var(--space-3);
-  align-items: baseline;
-}
-
-.retry {
-  border: none;
-  background: none;
-  padding: 0;
-  font: inherit;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-link);
-  cursor: pointer;
-  text-decoration: underline;
-}
-
-.retry:disabled {
-  color: var(--color-text-disabled);
-  cursor: default;
 }
 
 /* ── The page shell ─────────────────────────────────────── */
@@ -193,12 +167,8 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.empty {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-  padding: var(--space-5) 0;
-}
+/* The empty block's one next step uses the shared LinkButton
+   (src/components/ui/LinkButton.tsx) — no page-local button copy. */
 
 .tableFooter {
   display: flex;

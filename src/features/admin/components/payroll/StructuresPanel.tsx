@@ -16,6 +16,7 @@ import { DivisorCard } from "./DivisorCard";
 import { editorFrom, StructureEditorCard, type EditorState } from "./StructureEditor";
 import styles from "./StructuresPanel.module.css";
 import { LoadFailed } from "../LoadFailed";
+import { EmptyState } from "../EmptyState";
 
 /**
  * The Structures tab: the company's one divisor setting, then one employee's
@@ -59,6 +60,7 @@ export function StructuresPanel({
     <div className={styles.stack}>
       <DivisorCard settings={settings} />
       <div className={styles.card}>
+        <h2 className={styles.panelTitle}>Salary structure</h2>
         <p className={styles.panelLede}>
           {
             "A salary structure shows how much salary an employee will receive under each salary component.\nYou can create or update an employee's salary structure from a particular date.\nThe latest saved salary structure will be used when calculating that month's salary."
@@ -77,11 +79,12 @@ export function StructuresPanel({
           />
         </div>
         {employee === null ? (
-          <p className={styles.empty}>
-            {
-              "Please select an employee to see their salary details.\nOnce saved, a salary structure will continue to apply until you save a new one."
-            }
-          </p>
+          <EmptyState
+            art="setup"
+            headingLevel={3}
+            title="Please select an employee to see their salary details."
+            description="Once saved, a salary structure will continue to apply until you save a new one."
+          />
         ) : !structures.ok ? (
           <LoadFailed>{`We could not load the salary details for ${employee.name ?? "This employee"}.`}</LoadFailed>
         ) : (
@@ -105,11 +108,12 @@ export function StructuresPanel({
               </button>
             </div>
             {revisions.length === 0 && editor === null ? (
-              <p className={styles.empty}>
-                {
-                  "No salary structure has been added for this employee yet.\nPlease add the first salary structure to start calculating their salary."
-                }
-              </p>
+              <EmptyState
+                art="setup"
+                headingLevel={3}
+                title="No salary structure has been added for this employee yet."
+                description="Please add the first salary structure to start calculating their salary."
+              />
             ) : null}
             <ul className={styles.revisions}>
               {[...revisions].reverse().map((revision) => (

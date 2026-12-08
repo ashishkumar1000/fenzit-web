@@ -1,4 +1,6 @@
-/* The audit trail: one card, newest-first entries with a human line each. */
+/* The audit trail: one card, newest-first, banded by day and held to one
+   compact line per entry. The chevron gives back the whole sentence when the
+   line is too narrow to show it. */
 
 .card {
   background: var(--color-surface-card);
@@ -15,14 +17,7 @@
 }
 
 .panelLede {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.empty {
-  margin: 0;
-  color: var(--color-text-muted);
+  composes: panelLede from "./panelChrome.module.css";
 }
 
 .hint {
@@ -31,42 +26,236 @@
   font-size: var(--font-size-sm);
 }
 
-.entries {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.groups {
   display: grid;
   gap: var(--space-3);
 }
 
-.entry {
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  padding: var(--space-3) var(--space-4);
+.group {
   display: grid;
   gap: var(--space-1);
 }
 
-.entryHead {
+/* A slim date band that stays at the top of the viewport while its own day is
+   on screen. The band is the disclosure: the whole strip is the control. */
+.groupHead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  background: var(--color-surface-card);
+  /* A sticky bar with no edge lets rows slide under an invisible line. */
+  border-block-end: 1px solid var(--color-border-subtle);
+}
+
+.groupToggle {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: var(--touch-min);
+  margin: 0;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
 }
 
-.entryAction {
-  font-weight: var(--font-weight-medium);
+.groupToggle:hover {
+  background: var(--color-surface-sunken);
+}
+
+.groupToggle:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: -2px;
+}
+
+.groupCount {
+  font-weight: var(--font-weight-regular);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.groupChevron {
+  margin-inline-start: auto;
+}
+
+/* Open and close by animating the track, not the height: 1fr → 0fr needs no
+   measurement and no inline style. The rows stay mounted so both directions
+   run; `inert` (set in the markup) keeps a closed band out of the tab order. */
+.groupBody {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.groupBody[data-open="false"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.entries {
+  min-height: 0;
+  overflow: hidden;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .groupBody,
+  .chevron,
+  .groupChevron {
+    transition:
+      grid-template-rows 200ms cubic-bezier(0.2, 0, 0, 1),
+      opacity 200ms cubic-bezier(0.2, 0, 0, 1),
+      transform 200ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+.entry + .entry {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* Mobile first: two tight lines — label with the time, then the sentence.
+   The row is the disclosure, so the full sentence is one tap away. */
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "dot label when chevron"
+    "dot summary summary summary";
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--color-surface-page);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: -2px;
+}
+
+.dot {
+  grid-area: dot;
+  align-self: start;
+  width: var(--space-2);
+  height: var(--space-2);
+  margin-block-start: 0.45em;
+  border-radius: 50%;
+}
+
+.dot[data-tone="locked"] {
+  background: var(--color-warning);
+}
+
+.dot[data-tone="calculation"] {
+  background: var(--color-success);
+}
+
+/* A failed run is not a completed one: never the success green. */
+.dot[data-tone="failed"] {
+  background: var(--color-danger);
+}
+
+.dot[data-tone="structure"] {
+  background: var(--color-primary);
+}
+
+.label {
+  grid-area: label;
+  min-width: 0;
   color: var(--color-text-strong);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.entryWhen {
+.summary {
+  grid-area: summary;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summary[data-open="true"] {
+  white-space: normal;
+}
+
+.when {
+  grid-area: when;
+  justify-self: end;
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.entryLine {
-  margin: 0;
-  color: var(--color-text-body);
-  font-size: var(--font-size-sm);
+.chevron {
+  grid-area: chevron;
+  color: var(--color-text-muted);
+}
+
+.chevron[data-open="true"] {
+  transform: rotate(180deg);
+}
+
+.groupChevron[data-open="true"] {
+  transform: rotate(180deg);
+}
+
+/* Desktop: one line — dot, label, sentence, time, chevron — in 44px. The
+   label column is fixed so every sentence starts on the same x, and the time
+   column is as wide as the clock needs, so the whole tail lines up. */
+@media (min-width: 700px) {
+  .row {
+    grid-template-columns:
+      var(--space-2) minmax(0, 240px) minmax(0, 1fr) auto
+      var(--space-4);
+    grid-template-areas: "dot label summary when chevron";
+    gap: var(--space-3);
+  }
+
+  .dot {
+    align-self: center;
+    margin-block-start: 0;
+  }
+
+  .label {
+    max-width: none;
+    font-size: var(--font-size-sm);
+  }
+
+  .when {
+    justify-self: end;
+  }
+
+  .chevron {
+    justify-self: center;
+  }
 }

@@ -174,6 +174,20 @@ describe("AdminAttendancePage: the month tab", () => {
     expect(query.get("to")).toBe(istToday());
   });
 
+  it("names a filter that matches nobody, and counts the whole roster first", async () => {
+    renderAttendance("/admin/company/attendance?office=Nowhere");
+    const month = await card("Attendance this month");
+    expect(
+      within(month).getByText(
+        "No employees match these filters. Try changing them or clearing them.",
+      ),
+    ).toBeInTheDocument();
+    expect(within(month).getByRole("heading", { name: "Nothing matched" })).toBeInTheDocument();
+    expect(within(month).queryByText(/No employees tracked yet/)).toBeNull();
+    // The page clamps out-of-range pages, so the copy must not warn about one.
+    expect(within(month).queryByText(/past the last one/)).toBeNull();
+  });
+
   it("fails loudly with a retry, keeping the tab strip", async () => {
     monthlyFails = true;
     renderAttendance();
@@ -317,18 +331,61 @@ describe("AdminAttendancePage: the owner's console shell", () => {
     expect(screen.queryByRole("button", { name: "Export CSV" })).toBeNull();
   });
 
-  it("disables the export and says start tracking when nobody is enrolled yet", async () => {
-    setRespond((url) =>
-      url.includes("/attendance/monthly")
-        ? jsonResponse({ from: "2026-11-01", to: "2026-11-14", employees: [] })
-        : respondDefault(url),
-    );
+  it("sends a team that is not enrolled to attendance set-up, not the invite form", async () => {
+    setRespond((url) => {
+      if (url.includes("/attendance/monthly"))
+        return jsonResponse({ from: "2026-11-01", to: "2026-11-14", employees: [] });
+      // The team exists — the roster is empty because nobody is enrolled yet,
+      // not because the company has no employees.
+      if (url.endsWith("/members"))
+        return jsonResponse([
+          {
+            userId: "u-emp-1",
+            membershipId: "m-1",
+            name: "Priya Nair",
+            role: "employee",
+            status: "active",
+            isOwner: false,
+          },
+        ]);
+      return respondDefault(url);
+    });
     renderAttendance();
     await card("Attendance this month");
-    expect(screen.getByText("No employees tracked yet.")).toBeTruthy();
+    expect(
+      screen.getByText(/Your team is here, but nobody is enrolled for attendance/),
+    ).toBeTruthy();
+    // Sending this owner to invite people they already have would be wrong;
+    // the recovery is attendance set-up.
+    expect(screen.queryByRole("link", { name: "Invite your first employee" })).toBeNull();
     expect((screen.getByRole("button", { name: "Export CSV" }) as HTMLButtonElement).disabled).toBe(
       true,
     );
+  });
+
+  it("offers the invite only when the company has no team at all", async () => {
+    setRespond((url) => {
+      if (url.includes("/attendance/monthly"))
+        return jsonResponse({ from: "2026-11-01", to: "2026-11-14", employees: [] });
+      // The owner alone is not a team — they are not on attendance.
+      if (url.endsWith("/members"))
+        return jsonResponse([
+          {
+            userId: "u-own",
+            membershipId: "m-0",
+            name: "Ravi Kumar",
+            role: "company_admin",
+            status: "active",
+            isOwner: true,
+          },
+        ]);
+      return respondDefault(url);
+    });
+    renderAttendance();
+    await card("Attendance this month");
+    expect(screen.getByText(/No employees added yet. Invite your first employee/)).toBeTruthy();
+    const nextStep = screen.getByRole("link", { name: "Invite your first employee" });
+    expect(nextStep).toHaveAttribute("href", "/admin/company/employees");
   });
 });
 

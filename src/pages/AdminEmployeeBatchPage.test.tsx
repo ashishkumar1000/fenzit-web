@@ -283,6 +283,71 @@ describe("AdminEmployeeBatchPage: the poll's rhythm", () => {
   }, 12_000);
 });
 
+describe("AdminEmployeeBatchPage: a poll that cannot get through", () => {
+  it("says the check failed, quietly drawn, and the retry brings progress back", async () => {
+    start();
+    serveBatch((call) => {
+      if (call === 1) return jsonResponse(batch());
+      if (call < 5) return apiError(500, "INTERNAL_ERROR");
+      return jsonResponse(
+        batch({
+          status: "done",
+          created: 1,
+          total: 1,
+          finishedAt: "2026-11-30T10:00:00.000Z",
+          rows: [batchRow(2, "created")],
+        }),
+      );
+    });
+    renderBatch();
+    await screen.findByRole("heading", { name: "Adding employees" });
+
+    // Three bad polls in a row: the check's failure is said, not the import's.
+    const sentence = await screen.findByRole("alert", undefined, { timeout: 8000 });
+    expect(sentence).toHaveTextContent("Something went wrong. Please try again in a few moments.");
+
+    // The small drawing is decorative and sits after the sentence it softens.
+    const drawing = document.querySelector('svg[focusable="false"]');
+    expect(drawing).not.toBeNull();
+    expect(drawing?.getAttribute("aria-hidden")).toBe("true");
+    expect(
+      sentence.compareDocumentPosition(drawing!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(
+      await screen.findByRole(
+        "heading",
+        { name: "Employees added successfully" },
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+    expect(batchCalls()).toBe(5);
+  }, 12_000);
+
+  it("a 404 ends the check with the way back instead of a retry that would loop", async () => {
+    start();
+    serveBatch((call) =>
+      call === 1 ? jsonResponse(batch()) : apiError(404, "RESOURCE_NOT_FOUND"),
+    );
+    renderBatch();
+    await screen.findByRole("heading", { name: "Adding employees" });
+
+    // The import is genuinely gone: one more poll says so, and there is no
+    // Try again to press, because a retry cannot bring it back.
+    const sentence = await screen.findByRole("alert", undefined, { timeout: 5000 });
+    expect(sentence).toHaveTextContent(
+      "We could not find this information. It may have been removed.",
+    );
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Back to import" })).toHaveAttribute(
+      "href",
+      "/admin/company/employees/import",
+    );
+  }, 12_000);
+});
+
 describe("AdminEmployeeBatchPage: polling pauses", () => {
   it("does not poll while the browser is offline and resumes when it returns", async () => {
     start();

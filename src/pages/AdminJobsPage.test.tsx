@@ -838,6 +838,7 @@ describe("AdminJobsPage: the owner's console jobs tab", () => {
     );
     renderJobs();
     expect(await screen.findByText(/No jobs created yet. Create your first job/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Your job list starts here" })).toBeTruthy();
 
     // A filtered view whose total is non-zero keeps the pager: the empty
     // page may simply be past the last one.
@@ -866,7 +867,44 @@ describe("AdminJobsPage: the owner's console jobs tab", () => {
     expect(
       await screen.findByText(/No jobs found. Try changing your filters or search/),
     ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Nothing matched" })).toBeTruthy();
     expect(screen.getByLabelText("Pages")).toBeTruthy();
+  });
+
+  it("names a filter that matches nothing before it names the company's first job", async () => {
+    ownerConsole = true;
+    writeSession({ token: "tok-1", name: "Beta" });
+    // A populated company: the tiles count 30 jobs, but the filter's own
+    // page carries none. The filtered `total` is 0 — keying the empty state
+    // on it would tell an owner with 30 jobs to create their first one.
+    setRespond((url) =>
+      url.includes("/jobs/page")
+        ? jsonResponse({
+            data: [],
+            total: 0,
+            page: 1,
+            pageSize: 10,
+            pages: 0,
+            stats: {
+              total: 30,
+              scheduled: 18,
+              inProgress: 1,
+              pendingApproval: 0,
+              completed: 5,
+              cancelled: 1,
+              rejected: 5,
+              completed30d: 5,
+            },
+          })
+        : respondDefault(url),
+    );
+    renderJobs("/admin/company/jobs?q=nothing-matches");
+    expect(
+      await screen.findByText(/No jobs found. Try changing your filters or search/),
+    ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Nothing matched" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Your job list starts here" })).toBeNull();
+    expect(screen.queryByText(/Create your first job and assign it/)).toBeNull();
   });
 
   it("the Jobs tab wears the whole-company total as its badge", async () => {

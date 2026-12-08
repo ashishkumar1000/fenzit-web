@@ -266,3 +266,21 @@ describe("AdminHolidayUploadPage: the dropzone", () => {
     expect(sentRequests().some((r) => r.url.endsWith("/attendance/holidays/bulk"))).toBe(false);
   });
 });
+
+describe("AdminHolidayUploadPage: a failed read", () => {
+  it("keeps the sentence and an enabled retry", async () => {
+    setRespond((url) => {
+      // The year's overview is the read this tab cannot work without.
+      if (url.includes("/attendance/holidays/overview"))
+        return jsonResponse({ message: "boom" }, 500);
+      return respondDefault(url);
+    });
+    renderUpload();
+
+    const alert = await screen.findByRole("alert", {}, PAGE_WAIT);
+    expect(alert).toHaveTextContent("The bulk upload could not load.");
+    expect(screen.getByRole("button", { name: "Try Again" })).toBeEnabled();
+    // The upload form itself never renders on the failed read.
+    expect(screen.queryByText("Add Many Holidays at Once")).toBeNull();
+  });
+});

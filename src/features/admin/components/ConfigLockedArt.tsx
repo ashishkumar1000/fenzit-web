@@ -1,3 +1,4 @@
+import { useId } from "react";
 import styles from "./ConfigLockedArt.module.css";
 
 /**
@@ -9,16 +10,18 @@ import styles from "./ConfigLockedArt.module.css";
  * so screen readers skip it.
  */
 export function ConfigLockedArt() {
+  const uid = useId();
+  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 340 300" aria-hidden="true" focusable="false">
       <defs>
-        <filter id="config-locked-art-sketch" x="-5%" y="-5%" width="110%" height="110%">
+        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
           <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="5" />
           <feDisplacementMap in="SourceGraphic" scale="4" />
         </filter>
       </defs>
 
-      <g filter="url(#config-locked-art-sketch)">
+      <g filter={`url(#${filterId})`}>
         {/* Ground shadow */}
         <path className={styles.tint} d="M24 266q76-10 146 0t146 0q-66 12-148 10t-144-10z" />
 

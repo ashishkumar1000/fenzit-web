@@ -20,13 +20,16 @@ export interface TableCell {
 type TableProps = {
   columns: string[];
   rows: TableCell[][];
-  empty: string;
+  /** The line for an empty table. Omit it where the caller renders its own
+   *  EmptyState instead and only mounts the table with rows (payroll setup). */
+  empty?: string;
 };
 
 /** A dense read-only table. Rows are plain data — every dynamic value that
  *  carries a state goes through StatusBadge so colour is never alone. */
 export function DataTable({ columns, rows, empty }: TableProps) {
   if (rows.length === 0) {
+    if (empty === undefined) return null;
     return (
       <div className={styles.empty}>
         <span className={styles.emptyArt} aria-hidden="true">

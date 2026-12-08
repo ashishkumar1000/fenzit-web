@@ -27,15 +27,6 @@
   background: var(--color-primary-hover);
 }
 
-.failed {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-danger);
-  display: flex;
-  gap: var(--space-3);
-  align-items: baseline;
-}
-
 /* Status filter chips — one status at a time, riding ?status= on the URL. */
 .chips {
   display: flex;
@@ -131,18 +122,6 @@
 .search:focus-visible {
   outline: 2px solid var(--color-border-focus);
   outline-offset: 1px;
-}
-
-.retry {
-  border: none;
-  background: none;
-  padding: 0;
-  font: inherit;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-link);
-  cursor: pointer;
-  text-decoration: underline;
 }
 
 /* ── The console page shell (own header) ────────────────── */
@@ -246,13 +225,6 @@
 
 .tableWrap {
   overflow-x: auto;
-}
-
-.empty {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-  padding: var(--space-5) 0;
 }
 
 .tableFooter {

@@ -5,6 +5,7 @@ import type { adminJobDetailLoader } from "../features/admin/adminJobDetailLoade
 import type { JobDetail } from "../features/admin/jobDetailApi";
 import { humanize } from "../features/admin/status";
 import { SectionCard } from "../features/admin/components/SectionCard";
+import { JobGoneArt } from "../features/admin/components/JobGoneArt";
 import { StatusBadge } from "../features/admin/components/Badge";
 import { fmtPhone, fmtWhen } from "../features/admin/format";
 import styles from "./AdminJobDetailPage.module.css";
@@ -87,29 +88,42 @@ export function AdminJobDetailPage() {
   const revalidator = useRevalidator();
   const busy = revalidator.state !== "idle";
 
+  // The card's two dead ends: a job that is not there (or is not the reader's)
+  // and a read that failed. One drawing serves both — the job sheet with its
+  // row torn out. The message and the way forward come first in reading order
+  // and the sketch sits beside them once there is room for it.
   if (data.state === "failed") {
     return (
       <SectionCard title="Job">
-        <p className={styles.failed} role="alert">
-          {data.reason === "not-found"
-            ? data.role === "member"
-              ? "You cannot view this job because it is not assigned to you."
-              : "We could not find this job. Please check the job number or make sure it belongs to your company."
-            : "We could not load the job details."}
-        </p>
-        {data.reason !== "not-found" ? (
-          <button
-            type="button"
-            className={styles.retry}
-            onClick={() => revalidator.revalidate()}
-            disabled={busy}
-          >
-            {busy ? "Trying Again…" : "Try Again"}
-          </button>
-        ) : null}
-        <p className={styles.back}>
-          <Link to={JOBS_PATH}>Back to All Jobs</Link>
-        </p>
+        <div className={styles.gone}>
+          <div className={styles.goneCopy}>
+            <p className={styles.failed} role="alert">
+              {data.reason === "not-found"
+                ? data.role === "member"
+                  ? "You cannot view this job because it is not assigned to you."
+                  : "We could not find this job. Please check the job number or make sure it belongs to your company."
+                : "We could not load the job details."}
+            </p>
+            <div className={styles.goneActions}>
+              {data.reason !== "not-found" ? (
+                <button
+                  type="button"
+                  className={styles.retry}
+                  onClick={() => revalidator.revalidate()}
+                  disabled={busy}
+                >
+                  {busy ? "Trying Again…" : "Try Again"}
+                </button>
+              ) : null}
+              <p className={styles.back}>
+                <Link to={JOBS_PATH}>Back to All Jobs</Link>
+              </p>
+            </div>
+          </div>
+          <div className={styles.goneArt}>
+            <JobGoneArt />
+          </div>
+        </div>
       </SectionCard>
     );
   }

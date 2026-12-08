@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Form, useActionData, useLoaderData, useNavigation, useRevalidator } from "react-router";
+import { Form, useActionData, useLoaderData, useNavigation } from "react-router";
 import type {
   adminDeletionAction,
   adminDeletionLoader,
@@ -9,6 +9,8 @@ import { SectionCard } from "../features/admin/components/SectionCard";
 import { fmtWhen } from "../features/admin/format";
 import { BlueBanner } from "../features/admin/components/BlueBanner";
 import { DeletionArt } from "../features/admin/components/BannerArt";
+import { LoadFailed } from "../features/admin/components/LoadFailed";
+import { SectionUnavailableArt } from "../features/admin/components/SectionUnavailableArt";
 import styles from "./AdminDeletionRequestsPage.module.css";
 
 /** The page holds up to 50 open requests; the BE returns the oldest 50 first. */
@@ -22,7 +24,6 @@ export function AdminDeletionRequestsPage() {
   const data = useLoaderData<typeof adminDeletionLoader>();
   const result = useActionData<typeof adminDeletionAction>();
   const navigation = useNavigation();
-  const revalidator = useRevalidator();
 
   if (data.state === "failed") {
     return (
@@ -32,17 +33,9 @@ export function AdminDeletionRequestsPage() {
         art={<DeletionArt />}
       >
         <SectionCard title="Deletion requests">
-          <p className={styles.alert} role="alert">
-            The request list could not load.{" "}
-            <button
-              type="button"
-              className={styles.quietButton}
-              onClick={() => revalidator.revalidate()}
-              disabled={revalidator.state !== "idle"}
-            >
-              {revalidator.state !== "idle" ? "Retrying…" : "Try again"}
-            </button>
-          </p>
+          <LoadFailed art={<SectionUnavailableArt />} retryLabel="Try again">
+            The request list could not load.
+          </LoadFailed>
         </SectionCard>
       </BlueBanner>
     );

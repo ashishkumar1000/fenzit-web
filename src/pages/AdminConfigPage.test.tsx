@@ -94,3 +94,35 @@ describe("AdminConfigPage: forbidden", () => {
     expect(requests.every((request) => request.url.endsWith("/users/me"))).toBe(true);
   });
 });
+
+describe("AdminConfigPage: a tab that could not load", () => {
+  it("keeps the tab strip, the sentence and the retry, and adds the section scene", async () => {
+    // Staff reach the page; the tab's own read is the one on the floor, so
+    // the failure belongs to the panel and the door card never renders.
+    setRespond((url) => {
+      if (url.endsWith("/users/me")) {
+        return jsonResponse({
+          id: "99999999-9999-4999-8999-999999999999",
+          role: "member",
+          name: "Staff Probe",
+          platformAdmin: true,
+        });
+      }
+      if (url.endsWith("/admin/config/app-roadblocks")) {
+        return jsonResponse({ message: "boom" }, 500);
+      }
+      return jsonResponse({ data: [], nextCursor: null, hasMore: false });
+    });
+
+    renderConfig();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("We could not load this tab");
+    expect(alert).toHaveTextContent("Check your connection and try again.");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+    expect(screen.getByRole("navigation", { name: "App settings sections" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "You do not have access to this page" }),
+    ).toBeNull();
+  });
+});

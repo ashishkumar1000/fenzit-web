@@ -10,6 +10,7 @@ import { DataTable, type TableCell } from "../Table";
 import dialogStyles from "../JobSettingsDialog.module.css";
 import styles from "./DeductionsPanel.module.css";
 import { LoadFailed } from "../LoadFailed";
+import { EmptyState } from "../EmptyState";
 
 /**
  * The Deductions tab: company-level deduction heads — flat amounts or
@@ -17,6 +18,10 @@ import { LoadFailed } from "../LoadFailed";
  * a month applies). A head is never deleted; deactivation retires it from
  * resolution and needs the confirm checkbox, because there is no undo.
  */
+
+const HEADS_EMPTY_TITLE = "No deductions have been added yet.";
+const HEADS_EMPTY_GUIDANCE =
+  "Add your first deduction and it will apply from the month you choose.";
 
 type HeadsSlice = { ok: true; data: DeductionHeadView[] } | { ok: false };
 
@@ -57,11 +62,21 @@ export function DeductionsPanel({ heads }: { heads: HeadsSlice }) {
         </p>
         <AddHeadControl />
       </div>
-      <DataTable
-        columns={["Deduction Name", "Deduction Type", "Amount", "Starts From", "Status", "Actions"]}
-        rows={rows}
-        empty="No deductions have been added yet."
-      />
+      {rows.length === 0 ? (
+        <EmptyState art="setup" title={HEADS_EMPTY_TITLE} description={HEADS_EMPTY_GUIDANCE} />
+      ) : (
+        <DataTable
+          columns={[
+            "Deduction Name",
+            "Deduction Type",
+            "Amount",
+            "Starts From",
+            "Status",
+            "Actions",
+          ]}
+          rows={rows}
+        />
+      )}
       {action !== undefined && isDeactivateResult(action) && action.state === "error" ? (
         <p className={styles.errorLine} role="alert">
           {action.message}

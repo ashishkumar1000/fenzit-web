@@ -28,6 +28,8 @@ import { useIsOwner } from "../features/admin/useIsOwner";
 import { EMPLOYEE_TABS, EMPLOYEES_PATH } from "../features/admin/employeeImport/employeeTabs";
 import styles from "./AdminEmployeesPage.module.css";
 import { LoadFailed } from "../features/admin/components/LoadFailed";
+import { SectionUnavailableArt } from "../features/admin/components/SectionUnavailableArt";
+import { EmptyState } from "../features/admin/components/EmptyState";
 
 /**
  * The team page in the console's new design: a top bar (breadcrumb, search,
@@ -47,7 +49,9 @@ export function AdminEmployeesPage() {
   if (data.state === "failed") {
     return (
       <div className={styles.card}>
-        <LoadFailed>We could not load the employee list.</LoadFailed>
+        <LoadFailed art={<SectionUnavailableArt />}>
+          We could not load the employee list.
+        </LoadFailed>
       </div>
     );
   }
@@ -206,11 +210,18 @@ export function AdminEmployeesPage() {
         </div>
         {result.data.length === 0 ? (
           <>
-            <p className={styles.empty}>
-              {result.total === 0
-                ? "No employees added yet."
-                : "No employees found. Try changing your filters or search."}
-            </p>
+            {/* `total` is the filtered count — a no-match filter must not read
+                "add your first employee" to a company that has a team; the
+                stats' whole-company count is the honest key (the Customers
+                page's rule, fixed here for the same reason). */}
+            <EmptyState
+              title={result.stats.total === 0 ? "Your team starts here" : "Nothing matched"}
+              description={
+                result.stats.total === 0
+                  ? "No employees added yet."
+                  : "No employees found. Try changing your filters or search."
+              }
+            />
             {result.total > 0 ? (
               <footer className={styles.tableFooter}>
                 <RowsPerPage filters={filters} />

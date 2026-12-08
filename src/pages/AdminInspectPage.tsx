@@ -2,6 +2,7 @@ import { useLoaderData, useNavigation, useRevalidator } from "react-router";
 import type { adminInspectLoader } from "../features/admin/adminInspectLoader";
 import { GlyphInspect } from "../features/admin/components/glyphs";
 import { LookupFacts, LookupScene } from "../features/admin/components/LookupScene";
+import { LookupFailedNotice } from "../features/admin/components/LookupFailedNotice";
 import { DossierView } from "../features/admin/DossierView";
 import { BulkImportPanel } from "../features/admin/bulkImport/BulkImportPanel";
 import { SearchForm } from "../features/admin/components/SearchForm";
@@ -84,12 +85,7 @@ export function AdminInspectPage() {
                 </p>
               </div>
             ) : null}
-            {data.state === "error" ? (
-              <div className={styles.notice} role="alert">
-                <p className={styles.noticeTitle}>The lookup failed</p>
-                <p className={styles.noticeCopy}>Check your connection and search again.</p>
-              </div>
-            ) : null}
+            {data.state === "error" ? <LookupFailedNotice /> : null}
             {data.state === "found" ? (
               <>
                 <DossierView d={data.dossier} picker={{ activeCompanyId: data.companyId }} />

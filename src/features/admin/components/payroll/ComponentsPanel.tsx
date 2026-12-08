@@ -8,6 +8,7 @@ import { DataTable, type TableCell } from "../Table";
 import dialogStyles from "../JobSettingsDialog.module.css";
 import styles from "./ComponentsPanel.module.css";
 import { LoadFailed } from "../LoadFailed";
+import { EmptyState } from "../EmptyState";
 
 /**
  * The Components tab: the company's salary component library — the names
@@ -17,6 +18,10 @@ import { LoadFailed } from "../LoadFailed";
  * rule is the BE's — the dialogs here only check wire shape and render the
  * BE's plain-English refusals.
  */
+
+const COMPONENTS_EMPTY_TITLE = "No salary components have been added yet.";
+const COMPONENTS_EMPTY_GUIDANCE =
+  "Please add Basic Salary first. Every employee's salary structure needs it.";
 
 export function ComponentsPanel({
   components,
@@ -47,11 +52,18 @@ export function ComponentsPanel({
         </p>
         <AddComponentControl />
       </div>
-      <DataTable
-        columns={["Component Name", "Basic Salary", "Status", "Actions"]}
-        rows={tableRows}
-        empty="No salary components have been added yet. Please add Basic Salary first. Every employee's salary structure needs it."
-      />
+      {rows.length === 0 ? (
+        <EmptyState
+          art="setup"
+          title={COMPONENTS_EMPTY_TITLE}
+          description={COMPONENTS_EMPTY_GUIDANCE}
+        />
+      ) : (
+        <DataTable
+          columns={["Component Name", "Basic Salary", "Status", "Actions"]}
+          rows={tableRows}
+        />
+      )}
     </div>
   );
 }

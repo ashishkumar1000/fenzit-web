@@ -239,6 +239,7 @@ describe("AdminCustomersPage: the owner's customers page", () => {
         "No customers added yet. Add your first customer, or create a job for someone. Their details will be saved automatically.",
       ),
     ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Your customer list starts here" })).toBeTruthy();
     // Nothing to page through when the book itself is empty.
     expect(screen.queryByLabelText("Pages")).toBeNull();
 
@@ -248,6 +249,7 @@ describe("AdminCustomersPage: the owner's customers page", () => {
     expect(
       await screen.findByText("No customers found. Try changing your search or filters."),
     ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Nothing matched" })).toBeTruthy();
     // The pager stays: the owner may want to go back to page 1.
     expect(screen.getByLabelText("Pages")).toBeTruthy();
 
@@ -338,9 +340,10 @@ describe("AdminCustomersPage: the Bulk Import tab", () => {
   it("keeps the heading outline descending (h1, h2, h3) for screen readers", async () => {
     renderCustomers("/admin/company/customers?tab=import");
     await screen.findByText("Import customers from a sheet");
-    // The panel's card title is an h3; the page supplies the h2 above it.
+    // The page is the h1, its card title the h2, and both the import panel and
+    // its empty state sit at h3 — the exact outline, not just "no big jumps".
     const levels = screen.getAllByRole("heading").map((h) => Number(h.tagName.slice(1)));
-    expect(levels).toEqual([1, 2, 3]);
+    expect(levels).toEqual([1, 2, 3, 3]);
   });
 
   it("the dial-code select offers the loader's country list, not the built-in fallback", async () => {

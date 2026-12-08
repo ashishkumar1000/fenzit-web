@@ -8,6 +8,7 @@ import { BlueBanner } from "../features/admin/components/BlueBanner";
 import { ReportsArt } from "../features/admin/components/BannerArt";
 import styles from "./AdminReportsPage.module.css";
 import { LoadFailed } from "../features/admin/components/LoadFailed";
+import { SectionUnavailableArt } from "../features/admin/components/SectionUnavailableArt";
 
 const REASON_LABELS: Record<ReportReason, string> = {
   inappropriate: "Inappropriate content",
@@ -31,7 +32,7 @@ export function AdminReportsPage() {
         art={<ReportsArt />}
       >
         <SectionCard title="Photo reports">
-          <LoadFailed>The report list could not load.</LoadFailed>
+          <LoadFailed art={<SectionUnavailableArt />}>The report list could not load.</LoadFailed>
         </SectionCard>
       </BlueBanner>
     );

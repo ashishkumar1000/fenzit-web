@@ -1,3 +1,4 @@
+import { useId } from "react";
 import styles from "./AccessCheckArt.module.css";
 
 /**
@@ -9,16 +10,18 @@ import styles from "./AccessCheckArt.module.css";
  * single word. It carries no information, so screen readers skip it.
  */
 export function AccessCheckArt() {
+  const uid = useId();
+  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="70 20 340 330" aria-hidden="true" focusable="false">
       <defs>
-        <filter id="access-check-art-sketch" x="-5%" y="-5%" width="110%" height="110%">
+        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
           <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
           <feDisplacementMap in="SourceGraphic" scale="4" />
         </filter>
       </defs>
 
-      <g filter="url(#access-check-art-sketch)">
+      <g filter={`url(#${filterId})`}>
         {/* Ground shadow */}
         <path className={styles.tint} d="M90 332q70-14 160 0t130 0q-70 16-140 14t-150-14z" />
 

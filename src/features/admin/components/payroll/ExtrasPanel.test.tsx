@@ -42,7 +42,10 @@ describe("Extra payments tab: when Add is allowed", () => {
   it("an unreadable employee list disables Add and says to reload", () => {
     renderRouted(<ExtrasPanel data={panelData({ members: { ok: false } })} />);
     expect(addButton()).toBeDisabled();
-    expect(screen.getByText(/Reload the page to add an extra payment/)).toBeInTheDocument();
+    // The reason the button points at; the empty card's helper says it too.
+    const reasonId = addButton().getAttribute("aria-describedby");
+    expect(reasonId).not.toBeNull();
+    expect(document.getElementById(reasonId ?? "")?.textContent).toMatch(/Reload the page/);
   });
 
   it("a disabled Add opens nothing", () => {
@@ -56,10 +59,35 @@ describe("Extra payments tab: when Add is allowed", () => {
   });
 });
 
-describe("Extra payments tab: lists and empty states", () => {
-  it("says there are none for the month", () => {
+describe("Extra payments tab: header", () => {
+  it("keeps the month nav and Add together in the header, nav first", () => {
     renderRouted(<ExtrasPanel data={panelData()} />);
-    expect(screen.getByText("No extra payments for November 2026.")).toBeInTheDocument();
+    const title = screen.getByRole("heading", { name: "Extra payments" });
+    const nav = screen.getByRole("navigation", { name: "Month" });
+    const add = addButton();
+    const head = title.parentElement;
+    expect(head?.firstElementChild).toBe(title);
+    expect(head).toContainElement(nav);
+    expect(head).toContainElement(add);
+    expect(nav.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("keeps the month steps' names and the way back from another month", () => {
+    renderRouted(<ExtrasPanel data={panelData({ month: "2026-10" })} />);
+    expect(screen.getByRole("link", { name: "Previous month" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Next month" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to November 2026" })).toBeInTheDocument();
+  });
+});
+
+describe("Extra payments tab: lists and empty states", () => {
+  it("says there are none for the month, as a heading under the card title", () => {
+    renderRouted(<ExtrasPanel data={panelData()} />);
+    expect(
+      screen.getByRole("heading", { level: 3, name: "No extra payments for November 2026." }),
+    ).toBeInTheDocument();
   });
 
   it("names the filtered employee in the empty state and offers Show everyone", () => {
@@ -68,6 +96,42 @@ describe("Extra payments tab: lists and empty states", () => {
     renderRouted(<ExtrasPanel data={{ ...data, filter }} />);
     expect(screen.getByText("No extra payments for Asha V in November 2026.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Show everyone" })).toBeInTheDocument();
+  });
+
+  it("points at the header's Add action without repeating it in the card", () => {
+    renderRouted(<ExtrasPanel data={panelData()} />);
+    expect(
+      screen.getByText(
+        "Add a one-time extra payment or deduction to an employee's salary this month.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Add extra payment" })).toHaveLength(1);
+  });
+
+  it("points another month at the salary month instead of inviting an Add", () => {
+    renderRouted(<ExtrasPanel data={panelData({ month: "2026-10" })} />);
+    expect(
+      screen.getByText("Extra payments added in the salary month show here."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/one-time extra payment/)).toBeNull();
+  });
+
+  it("says the month is locked rather than talking about the salary month", () => {
+    renderRouted(<ExtrasPanel data={panelData({ monthLocked: true })} />);
+    expect(
+      screen.getByText("This month is locked. Extra payments for it can no longer be added."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/one-time extra payment/)).toBeNull();
+  });
+
+  it("says the employee list could not load when its read failed", () => {
+    renderRouted(<ExtrasPanel data={panelData({ members: { ok: false } })} />);
+    expect(
+      screen.getByText(
+        "The employee list could not load. Reload the page to add an extra payment.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/one-time extra payment/)).toBeNull();
   });
 
   it("a failed list says so instead of an empty table", () => {

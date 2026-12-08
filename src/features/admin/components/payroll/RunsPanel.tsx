@@ -14,6 +14,7 @@ import { RunsHistoryCard } from "./RunsHistoryCard";
 import { StagedExtrasNotice } from "./StagedExtrasNotice";
 import styles from "./RunsPanel.module.css";
 import { LoadFailed } from "../LoadFailed";
+import { RunFailedArt } from "../RunFailedArt";
 
 /**
  * The Runs tab: everything about the salary month — the reminder and loose
@@ -147,11 +148,18 @@ export function RunsPanel({
       {run !== null && run.status === "completed" ? <RunsSummaryCard run={run} /> : null}
       {run !== null && run.status === "failed" && run.errorMessage !== null ? (
         <div className={styles.card}>
-          <h2 className={styles.panelTitle}>Salary Calculation Failed</h2>
-          <p className={styles.failedCopy} role="alert">
-            We could not finish this salary calculation. Start it again to retry. If it keeps
-            failing, send us the month and the time it failed.
-          </p>
+          <div className={styles.failedLayout}>
+            <div className={styles.failedBody}>
+              <h2 className={styles.panelTitle}>Salary Calculation Failed</h2>
+              <p className={styles.failedCopy} role="alert">
+                We could not finish this salary calculation. Start it again to retry. If it keeps
+                failing, send us the month and the time it failed.
+              </p>
+            </div>
+            <div className={styles.failedArt}>
+              <RunFailedArt />
+            </div>
+          </div>
         </div>
       ) : null}
       <RunsApprovalCard

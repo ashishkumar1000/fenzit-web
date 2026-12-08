@@ -1,4 +1,6 @@
-import { fmtDay, fmtWhen } from "../../format";
+import { ChevronDown } from "lucide-react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { dayKey, fmtDayHeading, fmtTime, fmtDay } from "../../format";
 import { DIVISOR_WORDS, fmtMoney, fmtMonthHead } from "../../payrollFormat";
 import { SKIP_LABELS } from "./RunsSummaryCard";
 import type { DivisorConvention } from "../../payrollViews";
@@ -6,6 +8,7 @@ import type { AuditEntryView } from "../../payrollRunApi";
 import type { MemberRow } from "../../companyApi";
 import styles from "./AuditPanel.module.css";
 import { LoadFailed } from "../LoadFailed";
+import { EmptyState } from "../EmptyState";
 
 /**
  * The payroll audit trail: every `payroll.*` entry the BE keeps, newest
@@ -23,6 +26,7 @@ const ACTION_LABELS: Record<string, string> = {
   run_completed: "Salary calculation completed",
   run_failed: "Salary calculation failed",
   month_locked: "Month locked",
+  month_approved: "Month approved",
   run_override_set: "Government deduction amount changed",
   offcycle_staged: "Extra payment added",
   offcycle_repeat_staged: "Repeating extra payment added",
@@ -42,6 +46,19 @@ const ACTION_LABELS: Record<string, string> = {
   pf_config_saved: "PF settings updated",
   pf_exclusion_set: "Employee's PF settings updated",
 };
+
+/** The label for an action the table above does not know yet: never show the
+ *  machine key. "payroll.some_new_action" reads "Some new action". */
+function labelFor(key: string, action: string): string {
+  const known = ACTION_LABELS[key];
+  if (known !== undefined) return known;
+  const words = key
+    .replace(/^payroll\./, "")
+    .replaceAll("_", " ")
+    .trim();
+  if (words === "") return action;
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 /** A one-line read of the entry's details, per action — keyed exactly as
  *  the BE writes them (verified against each service's audit call; the
@@ -68,6 +85,8 @@ function detailsLine(
       return [month(details.month), typeof details.reason === "string" ? details.reason : ""]
         .filter((part) => part !== "")
         .join(" – ");
+    case "month_approved":
+      return month(details.month);
     case "month_locked": {
       const issued =
         typeof details.issuedOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(details.issuedOn)
@@ -182,6 +201,13 @@ export function AuditPanel({
   entries: SliceOf<AuditEntryView[]>;
   members: SliceOf<MemberRow[]>;
 }) {
+  // Declared before the read can fail, so the hook order never changes.
+  // Collapsed-by-exception: every date band starts open, and one the reader
+  // has closed stays closed across a refresh of the entries.
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const listsId = useId();
+  const rowsId = useId();
   if (!entries.ok || !members.ok) {
     return (
       <div className={styles.card}>
@@ -193,6 +219,18 @@ export function AuditPanel({
     members.data.find((m) => m.userId === userId)?.name ?? "Someone";
   const employeeOf = (membershipId: unknown): string =>
     members.data.find((m) => m.membershipId === membershipId)?.name ?? "An employee";
+  const toggle = (id: string) =>
+    setOpen((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const toggleGroup = (key: string) =>
+    setCollapsed((current) => {
+      const next = new Set(current);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
   return (
     <div className={styles.card}>
       <p className={styles.panelLede}>
@@ -200,37 +238,164 @@ export function AuditPanel({
         which employee it was for and what was changed.
       </p>
       {entries.data.length === 0 ? (
-        <p className={styles.empty}>
-          No changes have been recorded yet. Once you start making salary-related changes, they will
-          appear here.
-        </p>
+        <EmptyState
+          art="setup"
+          title="No changes have been recorded yet."
+          description="Once you start making salary-related changes, they will appear here."
+        />
       ) : (
-        <ul className={styles.entries}>
-          {entries.data.map((entry) => {
-            const key = entry.action.replace(/^payroll\./, "");
-            const label = ACTION_LABELS[key] ?? entry.action;
-            const line = detailsLine(key, entry.details, employeeOf);
+        <div className={styles.groups}>
+          {groupByDay(entries.data).map((group) => {
+            const listId = `${listsId}-${group.key}`;
+            const isCollapsed = collapsed.has(group.key);
             return (
-              <li key={entry.id} className={styles.entry}>
-                <div className={styles.entryHead}>
-                  <span className={styles.entryAction}>{label}</span>
-                  <span className={styles.entryWhen}>{fmtWhen(entry.createdAt)}</span>
-                </div>
-                <p className={styles.entryLine}>
-                  {nameFor(entry.actorId)}
-                  {entry.targetUserId !== null
-                    ? ` made a change for ${nameFor(entry.targetUserId)}`
-                    : " made a change"}
-                  {line !== "" ? `: ${line}` : ""}
-                </p>
-              </li>
+              <DayBand
+                key={group.key}
+                heading={group.heading}
+                count={group.entries.length}
+                listId={listId}
+                collapsed={isCollapsed}
+                onToggle={() => toggleGroup(group.key)}
+              >
+                {group.entries.map((entry) => {
+                  const key = entry.action.replace(/^payroll\./, "");
+                  const label = labelFor(key, entry.action);
+                  const line = detailsLine(key, entry.details, employeeOf);
+                  const actor = nameFor(entry.actorId);
+                  // A change to one's own record is not "a change for" — the
+                  // actor and the target would say the same name twice.
+                  const who =
+                    entry.targetUserId === null
+                      ? `${actor} made a change`
+                      : entry.targetUserId === entry.actorId
+                        ? `${actor} changed their own details`
+                        : `${actor} made a change for ${nameFor(entry.targetUserId)}`;
+                  const sentence = `${who}${line !== "" ? `: ${line}` : ""}`;
+                  const expanded = open.has(entry.id);
+                  const summaryId = `${rowsId}-${entry.id}`;
+                  return (
+                    <li key={entry.id} className={styles.entry}>
+                      <button
+                        type="button"
+                        className={styles.row}
+                        aria-expanded={expanded}
+                        aria-controls={summaryId}
+                        title={sentence}
+                        onClick={() => toggle(entry.id)}
+                      >
+                        <span className={styles.dot} data-tone={toneFor(key)} aria-hidden="true" />
+                        <span className={styles.label} title={label}>
+                          {label}
+                        </span>
+                        <span className={styles.summary} id={summaryId} data-open={expanded}>
+                          {sentence}
+                        </span>
+                        <time className={styles.when} dateTime={entry.createdAt}>
+                          {fmtTime(entry.createdAt)}
+                        </time>
+                        <ChevronDown
+                          className={styles.chevron}
+                          data-open={expanded}
+                          size={14}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </li>
+                  );
+                })}
+              </DayBand>
             );
           })}
-        </ul>
+        </div>
       )}
       {entries.data.length >= 100 ? (
         <p className={styles.hint}>Showing the latest 100 changes.</p>
       ) : null}
     </div>
   );
+}
+
+/** One date band: a sticky, slim header that is itself the disclosure, and the
+ *  rows it holds. The rows stay mounted so the band can animate shut — `inert`
+ *  takes a closed band out of the tab order and the accessibility tree, and a
+ *  row never keeps focus inside a band that is closing. */
+function DayBand({
+  heading,
+  count,
+  listId,
+  collapsed,
+  onToggle,
+  children,
+}: {
+  heading: string;
+  count: number;
+  listId: string;
+  collapsed: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  const headerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const headingId = useId();
+  const toggle = () => {
+    if (!collapsed && listRef.current?.contains(document.activeElement)) headerRef.current?.focus();
+    onToggle();
+  };
+  return (
+    <section className={styles.group} aria-labelledby={headingId}>
+      <h2 className={styles.groupHead} id={headingId}>
+        <button
+          ref={headerRef}
+          type="button"
+          className={styles.groupToggle}
+          aria-expanded={!collapsed}
+          aria-controls={listId}
+          onClick={toggle}
+        >
+          <span>{heading}</span>
+          <span className={styles.groupCount}>
+            · {count} {count === 1 ? "event" : "events"}
+          </span>
+          <ChevronDown
+            className={styles.groupChevron}
+            data-open={!collapsed}
+            size={14}
+            aria-hidden="true"
+          />
+        </button>
+      </h2>
+      <div className={styles.groupBody} data-open={!collapsed}>
+        <ul ref={listRef} id={listId} className={styles.entries} inert={collapsed}>
+          {children}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** One date band per day. Entries arrive newest first; a day that reappears
+ *  later in the list joins the band it already has (one key, one collapse
+ *  state, one list), and nothing is reordered. */
+function groupByDay(
+  entries: AuditEntryView[],
+): { key: string; heading: string; entries: AuditEntryView[] }[] {
+  const groups = new Map<string, { key: string; heading: string; entries: AuditEntryView[] }>();
+  for (const entry of entries) {
+    const key = dayKey(entry.createdAt);
+    const existing = groups.get(key);
+    if (existing !== undefined) existing.entries.push(entry);
+    else groups.set(key, { key, heading: fmtDayHeading(entry.createdAt), entries: [entry] });
+  }
+  return [...groups.values()];
+}
+
+/** Four dot tones for the row, by what the change touched. The dot is
+ *  decoration — the row's label says the same thing in words. */
+function toneFor(action: string): "locked" | "calculation" | "failed" | "structure" {
+  if (action === "month_locked") return "locked";
+  if (action === "run_failed") return "failed";
+  if (action.startsWith("run_") || action.startsWith("offcycle") || action === "recovery_carried") {
+    return "calculation";
+  }
+  return "structure";
 }

@@ -208,6 +208,41 @@ describe("AdminJobDetailPage: what the reader may see", () => {
     expect(await screen.findByText("We could not load the job details.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try Again" })).toBeInTheDocument();
   });
+
+  // Both dead ends draw the same sheet with its row torn out. It is decoration,
+  // so assistive tech skips it, and the sentence still comes first.
+  function deadEndDrawing(): Element {
+    const card = screen.getByRole("alert").closest("section");
+    expect(card).not.toBeNull();
+    const drawing = (card as HTMLElement).querySelector("svg");
+    expect(drawing).not.toBeNull();
+    return drawing as Element;
+  }
+
+  it("draws a job that is not there as decoration, after the sentence", async () => {
+    detailStatus = 404;
+    renderDetail();
+    const message = await screen.findByRole("alert");
+
+    const drawing = deadEndDrawing();
+    expect(drawing.getAttribute("aria-hidden")).toBe("true");
+    expect(drawing.getAttribute("focusable")).toBe("false");
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(
+      message.compareDocumentPosition(drawing) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to All Jobs" })).toBeInTheDocument();
+  });
+
+  it("draws the same scene for a failed read, beside the in-place retry", async () => {
+    detailStatus = 500;
+    renderDetail();
+    await screen.findByText("We could not load the job details.");
+
+    expect(deadEndDrawing().getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByRole("button", { name: "Try Again" })).toBeEnabled();
+    expect(screen.getByRole("link", { name: "Back to All Jobs" })).toBeInTheDocument();
+  });
 });
 
 describe("AdminJobDetailPage: the attachments", () => {

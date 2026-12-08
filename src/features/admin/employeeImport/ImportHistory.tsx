@@ -10,6 +10,7 @@ import {
 import { saveBlob } from "./saveBlob";
 import { FilterChip } from "./FilterChip";
 import { HistoryUndoPanel } from "./HistoryUndo";
+import { EmptyState } from "../components/EmptyState";
 import styles from "./ImportHistory.module.css";
 
 const STATUS_COPY: Record<HistoryItem["status"], string> = {
@@ -77,8 +78,13 @@ export function ImportHistory({ token, initial }: { token: string; initial: Hist
           <h2 id="history-heading" className={styles.heading}>
             Previous imports
           </h2>
-          <p className={styles.muted}>You have not added any employees using Excel yet.</p>
         </div>
+        <EmptyState
+          art="setup"
+          headingLevel={3}
+          title="You have not added any employees using Excel yet."
+          description="Import a sheet above and every import you run will be listed here."
+        />
       </section>
     );
   }
@@ -109,7 +115,12 @@ export function ImportHistory({ token, initial }: { token: string; initial: Hist
       </header>
 
       {visible.length === 0 ? (
-        <p className={styles.empty}>No imports found in the records loaded so far.</p>
+        <EmptyState
+          art="setup"
+          headingLevel={3}
+          title="No imports found in the records loaded so far."
+          description="Try a different status filter."
+        />
       ) : (
         <ul className={styles.table}>
           <li className={styles.headRow} aria-hidden="true">

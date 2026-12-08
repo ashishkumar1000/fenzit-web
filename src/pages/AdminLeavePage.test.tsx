@@ -1168,3 +1168,24 @@ describe("AdminLeavePage: access", () => {
     expect(await screen.findByText("Log in to Fenzit")).toBeInTheDocument();
   });
 });
+
+describe("AdminLeavePage: a failed read", () => {
+  it("keeps the tab strip, the sentence and the retry, and adds the section scene", async () => {
+    setRespond((url) => {
+      const { pathname } = new URL(url);
+      // The types tab's own read is the one that fails: the panel is the
+      // section that could not load, the strip above it still works.
+      if (pathname.endsWith("/attendance/leave/types"))
+        return jsonResponse({ message: "boom" }, 500);
+      return respondDefault(url);
+    });
+
+    renderLeave("/admin/company/leave?tab=types");
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("This page could not load.");
+    expect(within(alert).getByRole("button", { name: "Try again" })).toBeEnabled();
+    // The strip is still the way out of the failed panel.
+    expect(screen.getByLabelText("Page sections").textContent).toContain("Requests");
+  });
+});

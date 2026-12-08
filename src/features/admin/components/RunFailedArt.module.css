@@ -1,0 +1,49 @@
+/* One colour: the primary blue. Lines and solid parts use it; cut-outs use
+ * the pale tint of the same hue. The scene sits on the card's own surface —
+ * no tinted panel or frame behind it. The card sizes it. */
+.art {
+  display: block;
+  width: 100%;
+  max-width: 180px;
+  height: auto;
+  overflow: visible;
+}
+
+/* Solid shapes */
+.solid {
+  fill: var(--color-primary);
+  stroke: var(--color-primary);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+/* Cut-outs: the pale tint, outlined in the primary colour */
+.tint {
+  fill: var(--color-primary-soft);
+  stroke: var(--color-primary);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.thin {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.arm {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+
+/* The receipt's perforation */
+.dash {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+  stroke-dasharray: 4 7;
+  stroke-linecap: round;
+}

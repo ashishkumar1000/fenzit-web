@@ -104,7 +104,9 @@ describe("states before any file", () => {
 
   it("shows the empty state, the limits and the sample downloads on first view", () => {
     renderPanel(<BulkImportPanel companyId={COMPANY} countries={COUNTRIES} />);
-    expect(screen.getByText("No rows yet. Choose a file above to see its rows here.")).toBeTruthy();
+    // The setup block splits the sentence: what is missing, then how it fills.
+    expect(screen.getByText("No rows yet.")).toBeTruthy();
+    expect(screen.getByText("Choose a file above to see its rows here.")).toBeTruthy();
     expect(screen.getByText(/Limits: 500 rows, 5 MB, \.xlsx or \.csv\./)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Download sample .xlsx" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Download sample .csv" })).toBeTruthy();
@@ -164,7 +166,8 @@ describe("loading and error states", () => {
     chooseFile(csvFile("x", "sheet.pdf"));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe("This file type is not supported. Upload a .xlsx or .csv file.");
-    expect(screen.queryByText("No rows yet. Choose a file above to see its rows here.")).toBeNull();
+    expect(screen.queryByText("No rows yet.")).toBeNull();
+    expect(screen.queryByText("Choose a file above to see its rows here.")).toBeNull();
     expect(screen.queryByRole("button", { name: /Import/ })).toBeNull();
     expect(sentRequests()).toHaveLength(0);
   });
@@ -251,7 +254,7 @@ describe("check, submit gate and results", () => {
     chooseFile(csvFile(TWO_ROWS));
     await screen.findByText("2 ready, 0 need fixing.");
     fireEvent.click(screen.getByRole("button", { name: "Start over" }));
-    expect(screen.getByText("No rows yet. Choose a file above to see its rows here.")).toBeTruthy();
+    expect(screen.getByText("No rows yet.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Import/ })).toBeNull();
   });
 

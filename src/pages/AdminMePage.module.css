@@ -34,6 +34,14 @@
   overflow-wrap: anywhere;
 }
 
+/* Focused only by the move back from the failure card, never by Tab. The ring
+ * is drawn for the keyboard path, so someone who pressed Retry can see where
+ * they landed; a pointer user's recovery does not ring a heading. */
+.name:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 3px;
+}
+
 .facts {
   margin: var(--space-2) 0 0;
   display: flex;
@@ -81,16 +89,39 @@
   align-items: baseline;
 }
 
-.retry {
-  border: none;
-  background: none;
-  padding: 0;
-  font: inherit;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-link);
-  cursor: pointer;
-  text-decoration: underline;
+/* The whole-page failure: the message and its one way out come first, the calm
+   sketch second, so on a phone the retry never waits on the picture. The art
+   stays small enough for that: 200px here, 240px beside the copy once there is
+   room. Beside it, the pair stays together at the card's left instead of
+   stretching apart across a wide card. */
+.unavailable {
+  display: grid;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.unavailableCopy {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.unavailableArt {
+  width: min(100%, 200px);
+  justify-self: center;
+}
+
+@media (min-width: 720px) {
+  .unavailable {
+    grid-template-columns: fit-content(20rem) 240px;
+    gap: var(--space-8);
+    justify-content: start;
+  }
+
+  .unavailableArt {
+    width: 240px;
+    justify-self: start;
+  }
 }
 
 .holidayRow {

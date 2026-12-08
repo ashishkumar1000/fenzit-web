@@ -97,3 +97,26 @@ describe("Deletion requests: resolving is final, so it asks first", () => {
     expect(sentRequests().some((r) => r.url.includes("/resolve"))).toBe(false);
   });
 });
+
+describe("Deletion requests: a failed read", () => {
+  it("keeps its sentence and retry, and draws the section scene", async () => {
+    setRespond((url) => {
+      if (url.includes("/admin/account-deletion-requests?status=open")) {
+        return jsonResponse({ error_code: "INTERNAL_ERROR", message: "boom" }, 500);
+      }
+      return respondDefault(url);
+    });
+    renderQueue();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The request list could not load.");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+
+    const card = alert.closest("section");
+    if (card === null) throw new Error("the alert left its card");
+    const art = card.querySelector("svg");
+    expect(art).not.toBeNull();
+    expect(art).toHaveAttribute("aria-hidden", "true");
+    expect(art?.textContent).toBe("");
+  });
+});

@@ -178,13 +178,6 @@
   cursor: pointer;
 }
 
-.empty {
-  margin: 0;
-  padding: var(--space-4) 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
 .more {
   align-self: flex-start;
   min-height: 40px;

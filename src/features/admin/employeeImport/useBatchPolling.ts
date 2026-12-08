@@ -22,7 +22,10 @@ export const MAX_POLL_FAILURES = 3;
 export type PollState =
   | { phase: "loading" }
   | { phase: "ready"; batch: BatchStatusView }
-  | { phase: "error"; message: string; signedOut: boolean };
+  /** `permanent` = retrying cannot help (a 4xx other than the rate limit):
+   *  the batch is gone or refused, so the page must offer the way back
+   *  instead of a retry that would loop. */
+  | { phase: "error"; message: string; signedOut: boolean; permanent: boolean };
 
 /**
  * Polls one batch until it finishes. Runs a timer and an AbortController in
@@ -82,7 +85,7 @@ export function useBatchPolling(
         if (signedOut) clearSession();
         // One bad poll keeps the last good view; a run of them, or a 4xx, shows the error.
         if (permanent || failures >= MAX_POLL_FAILURES) {
-          setState({ phase: "error", message: messageForError(error), signedOut });
+          setState({ phase: "error", message: messageForError(error), signedOut, permanent });
         } else {
           later();
         }

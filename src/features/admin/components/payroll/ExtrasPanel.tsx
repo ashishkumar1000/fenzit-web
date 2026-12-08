@@ -1,9 +1,11 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router";
+import { Plus } from "lucide-react";
 import type { ExtrasTabData } from "../../extrasLoaders";
 import type { OffCycleLineView } from "../../extrasApi";
 import { isPayTracked, useCallerId } from "../../payPickers";
 import { fmtMonthHead } from "../../payrollFormat";
+import { EmptyState } from "../EmptyState";
 import { LoadFailed } from "../LoadFailed";
 import { ExtrasTable, type ExtrasTableAction } from "./ExtrasTable";
 import { ExtrasMonthNav } from "./ExtrasMonthNav";
@@ -64,6 +66,15 @@ export function ExtrasPanel({ data }: { data: ExtrasTabData }) {
       : month !== salaryMonth
         ? `Extra payments can only be added to ${fmtMonthHead(salaryMonth)}.`
         : null;
+  // The empty help names the actual cause: the three reasons Add is blocked
+  // read differently, and "add one above" would be advice the month refuses.
+  const emptyHelp = !members.ok
+    ? "The employee list could not load. Reload the page to add an extra payment."
+    : monthLocked
+      ? "This month is locked. Extra payments for it can no longer be added."
+      : month !== salaryMonth
+        ? "Extra payments added in the salary month show here."
+        : "Add a one-time extra payment or deduction to an employee's salary this month.";
   const hrefFor = (m: string) =>
     `${BASE}&month=${m}${filter !== null ? `&employee=${encodeURIComponent(filter.userId)}` : ""}`;
   const onAction = (action: ExtrasTableAction) => {
@@ -77,12 +88,14 @@ export function ExtrasPanel({ data }: { data: ExtrasTabData }) {
 
   return (
     <div className={styles.stack}>
-      <p className={styles.lede}>One-off pay or recovery for one employee in the salary month.</p>
       <div className={styles.card}>
         <div className={styles.head}>
           <h2 ref={headingRef} tabIndex={-1} className={styles.title}>
             Extra payments
           </h2>
+          <div className={styles.navSlot}>
+            <ExtrasMonthNav month={month} salaryMonth={salaryMonth} hrefFor={hrefFor} />
+          </div>
           <div className={styles.addBlock}>
             <button
               type="button"
@@ -92,16 +105,19 @@ export function ExtrasPanel({ data }: { data: ExtrasTabData }) {
               aria-haspopup="dialog"
               onClick={() => extraDialog.open({ mode: "add", membershipId: presetForAdd })}
             >
+              <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
               Add extra payment
             </button>
-            {addReason !== null ? (
-              <p id="extras-add-reason" className={styles.hint}>
-                {addReason}
-              </p>
-            ) : null}
           </div>
+          {addReason !== null ? (
+            <p id="extras-add-reason" className={styles.addReason}>
+              {addReason}
+            </p>
+          ) : null}
         </div>
-        <ExtrasMonthNav month={month} salaryMonth={salaryMonth} hrefFor={hrefFor} />
+        <p className={styles.panelLede}>
+          One-off pay or recovery for one employee in the salary month.
+        </p>
         {filter !== null ? (
           <p className={styles.chip}>
             Showing {filter.name ?? "one employee"}.{" "}
@@ -121,11 +137,16 @@ export function ExtrasPanel({ data }: { data: ExtrasTabData }) {
         {!lines.ok ? (
           <LoadFailed>We could not load the extra payments.</LoadFailed>
         ) : lines.data.length === 0 ? (
-          <p className={styles.empty}>
-            {filter !== null
-              ? `No extra payments for ${who} in ${fmtMonthHead(month)}.`
-              : `No extra payments for ${fmtMonthHead(month)}.`}
-          </p>
+          <EmptyState
+            art="extras"
+            headingLevel={3}
+            title={
+              filter !== null
+                ? `No extra payments for ${who} in ${fmtMonthHead(month)}.`
+                : `No extra payments for ${fmtMonthHead(month)}.`
+            }
+            description={emptyHelp}
+          />
         ) : (
           <ExtrasTable
             caption={`Extra payments for ${fmtMonthHead(month)}`}

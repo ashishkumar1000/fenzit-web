@@ -1,3 +1,4 @@
+import { useId } from "react";
 import styles from "./PayrollUnavailableArt.module.css";
 
 /**
@@ -9,16 +10,18 @@ import styles from "./PayrollUnavailableArt.module.css";
  * information, so screen readers skip it.
  */
 export function PayrollUnavailableArt() {
+  const uid = useId();
+  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 340 300" aria-hidden="true" focusable="false">
       <defs>
-        <filter id="payroll-unavailable-art-sketch" x="-5%" y="-5%" width="110%" height="110%">
+        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
           <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="3" />
           <feDisplacementMap in="SourceGraphic" scale="4" />
         </filter>
       </defs>
 
-      <g filter="url(#payroll-unavailable-art-sketch)">
+      <g filter={`url(#${filterId})`}>
         {/* Ground shadow */}
         <path className={styles.tint} d="M12 278q64-12 146 0t138 0q-64 14-138 12t-146-12z" />
 

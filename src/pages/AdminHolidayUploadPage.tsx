@@ -31,7 +31,7 @@ import { toastIfSessionEnded } from "../components/ui/toastStore";
 import { istToday } from "../features/admin/format";
 import headerStyles from "./HolidaysSchedulePage.module.css";
 import styles from "./AdminHolidayUploadPage.module.css";
-import { LoadFailed } from "../features/admin/components/LoadFailed";
+import { HolidaysUnavailable } from "../features/admin/components/HolidaysUnavailable";
 
 /**
  * The holidays section's third tab (2026-11-26): bulk upload. The owner
@@ -86,11 +86,7 @@ type UploadState =
 export function AdminHolidayUploadPage() {
   const data = useLoaderData<typeof adminHolidayUploadLoader>();
   if (data.state === "failed") {
-    return (
-      <section className={styles.card}>
-        <LoadFailed>The bulk upload could not load.</LoadFailed>
-      </section>
-    );
+    return <HolidaysUnavailable tab="upload" message="The bulk upload could not load." />;
   }
 
   const { overview, existing, selfName } = data;

@@ -11,6 +11,8 @@ import {
 import { Button } from "../components/ui/Button";
 import { pushToast } from "../components/ui/toastStore";
 import { ConfigLockedArt } from "../features/admin/components/ConfigLockedArt";
+import { FailedSplit } from "../features/admin/components/FailedSplit";
+import { SectionUnavailableArt } from "../features/admin/components/SectionUnavailableArt";
 import { ConfigForm } from "../features/admin/config/ConfigForm";
 import { ConfigTabs } from "../features/admin/config/ConfigTabs";
 import { ConfigSkeleton } from "../features/admin/config/ConfigSkeleton";
@@ -100,13 +102,21 @@ export function AdminConfigPage() {
           <ConfigSkeleton tab={shownTab} />
         ) : data.state === "failed" ? (
           <div className={styles.failed} role="alert">
-            <p className={styles.failedTitle}>We could not load this tab</p>
-            <p className={styles.helper}>Check your connection and try again.</p>
-            <div>
-              <Button variant="secondary" onClick={() => revalidator.revalidate()} disabled={busy}>
-                {busy ? "Trying again…" : "Try again"}
-              </Button>
-            </div>
+            <FailedSplit art={<SectionUnavailableArt />}>
+              <div className={styles.failedCopy}>
+                <p className={styles.failedTitle}>We could not load this tab.</p>
+                <p className={styles.helper}>Check your connection and try again.</p>
+                <div>
+                  <Button
+                    variant="secondary"
+                    onClick={() => revalidator.revalidate()}
+                    disabled={busy}
+                  >
+                    {busy ? "Trying again…" : "Try again"}
+                  </Button>
+                </div>
+              </div>
+            </FailedSplit>
           </div>
         ) : data.tab === "play" ? (
           <PlayTab overview={data.overview} vitals={data.vitals} />

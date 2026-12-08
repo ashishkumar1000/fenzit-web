@@ -140,6 +140,12 @@
   background: var(--color-surface-card);
 }
 
+/* The failed read sits under the tab strip with the stack's own rhythm; the
+   split's two columns belong to the shared component. */
+.failedTop {
+  margin-top: var(--space-4);
+}
+
 @media (min-width: 768px) {
   .page {
     padding: 0;

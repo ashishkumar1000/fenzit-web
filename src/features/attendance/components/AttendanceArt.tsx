@@ -1,3 +1,4 @@
+import { useId } from "react";
 import styles from "./AttendanceArt.module.css";
 
 /**
@@ -7,16 +8,18 @@ import styles from "./AttendanceArt.module.css";
  * come from the design tokens (see AttendanceArt.module.css).
  */
 export function AttendanceArt() {
+  const uid = useId();
+  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 420 360" aria-hidden="true" focusable="false">
       <defs>
-        <filter id="attendance-art-sketch" x="-5%" y="-5%" width="110%" height="110%">
+        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
           <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
           <feDisplacementMap in="SourceGraphic" scale="4" />
         </filter>
       </defs>
 
-      <g filter="url(#attendance-art-sketch)">
+      <g filter={`url(#${filterId})`}>
         {/* Ground shadow */}
         <path className={styles.tint} d="M96 336q84-16 168-4t92 2q-72 20-146 14t-114-12z" />
 

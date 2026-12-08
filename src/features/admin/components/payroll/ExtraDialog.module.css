@@ -1,8 +1,17 @@
 /* The extra payment dialog: wider than the shared 420px box (the picker and
-   the repeat preview need room). Chrome is shared with JobSettingsDialog. */
-
-.dialog {
+   the repeat preview need room). Chrome is shared with JobSettingsDialog. The
+   doubled class outranks the shared `.dialog` whatever order the modules load
+   in; a single class lost to it. */
+.dialog.dialog {
   max-width: 520px;
+}
+
+/* On a phone the shared box would sit edge to edge; keep a gutter so its
+   corners and the backdrop still read as a dialog. */
+@media (max-width: 560px) {
+  .dialog.dialog {
+    width: calc(100% - 2 * var(--space-4));
+  }
 }
 
 /* The page under an open modal does not scroll (the

@@ -14,6 +14,7 @@ import {
 import { SectionCard } from "../features/admin/components/SectionCard";
 import { Tabs } from "../features/admin/components/Tabs";
 import { SkeletonSlot } from "../components/ui/Skeleton";
+import { LinkButton } from "../components/ui/LinkButton";
 import { fmtDay } from "../features/admin/format";
 import { ReportExportCard } from "../features/admin/ReportExportCard";
 import { ConsoleTiles, type ConsoleTile } from "../features/admin/components/ConsoleTiles";
@@ -29,6 +30,10 @@ import { Avatar } from "../features/admin/components/Avatar";
 import { ApprovalTagIcon, BellIcon, UserCheckIcon, UsersIcon } from "../components/ui/consoleIcons";
 import { RolePill } from "../features/admin/components/RolePill";
 import { useIsOwner } from "../features/admin/useIsOwner";
+import { EmptyState } from "../features/admin/components/EmptyState";
+import { LoadFailed } from "../features/admin/components/LoadFailed";
+import { SectionUnavailableArt } from "../features/admin/components/SectionUnavailableArt";
+import { EMPLOYEES_PATH } from "../features/admin/employeeImport/employeeTabs";
 import styles from "./AdminAttendancePage.module.css";
 
 const ATTENDANCE_TABS = [
@@ -46,7 +51,6 @@ const ATTENDANCE_TABS = [
 export function AdminAttendancePage() {
   const data = useLoaderData<typeof adminAttendanceLoader>();
   const revalidator = useRevalidator();
-  const busy = revalidator.state !== "idle";
   const isOwner = useIsOwner();
   // The month table's filters are read from the address on every render, not
   // from loader data — a filter navigation revalidates nothing, so this is
@@ -74,17 +78,9 @@ export function AdminAttendancePage() {
         <div className={styles.stack}>
           <Tabs basePath={ATTENDANCE_PATH} tabs={ATTENDANCE_TABS} current={data.tab} />
           <SectionCard title="Attendance">
-            <p className={styles.failed} role="alert">
+            <LoadFailed art={<SectionUnavailableArt />} retryLabel="Try again">
               This page could not load.
-              <button
-                type="button"
-                className={styles.retry}
-                onClick={() => revalidator.revalidate()}
-                disabled={busy}
-              >
-                {busy ? "Retrying…" : "Try again"}
-              </button>
-            </p>
+            </LoadFailed>
           </SectionCard>
         </div>
       </>
@@ -269,11 +265,26 @@ function MonthPanel({
           </div>
         </div>
         {sorted.length === 0 ? (
-          <p className={styles.empty}>
-            {rows.length === 0
-              ? "No employees tracked yet."
-              : "No employees match these filters, or this page is past the last one."}
-          </p>
+          <EmptyState
+            headingLevel={3}
+            title={rows.length === 0 ? "Attendance starts here" : "Nothing matched"}
+            description={
+              rows.length === 0
+                ? data.headcount === 0
+                  ? "No employees added yet. Invite your first employee and their attendance will be tracked here."
+                  : data.headcount === null
+                    ? "No attendance tracked yet. Attendance appears here once employees are enrolled and check in."
+                    : "No attendance tracked yet. Your team is here, but nobody is enrolled for attendance — set it up for an employee and this month's tallies will appear here."
+                : "No employees match these filters. Try changing them or clearing them."
+            }
+            action={
+              rows.length === 0 && data.headcount === 0 ? (
+                <LinkButton to={EMPLOYEES_PATH} variant="primary">
+                  Invite your first employee
+                </LinkButton>
+              ) : undefined
+            }
+          />
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>

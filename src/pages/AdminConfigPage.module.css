@@ -136,6 +136,13 @@
   background: var(--color-status-cancelled-bg);
 }
 
+/* What the tab's failure has to say, and the scene beside it. */
+.failedCopy {
+  display: grid;
+  gap: var(--space-3);
+  align-content: center;
+}
+
 .failedTitle {
   margin: 0;
   font-weight: var(--font-weight-bold);

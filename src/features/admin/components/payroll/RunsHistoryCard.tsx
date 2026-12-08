@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { fmtWhen } from "../../format";
 import { fmtMonthHead } from "../../payrollFormat";
 import type { PayrollRunView } from "../../payrollRunApi";
+import { EmptyState } from "../EmptyState";
 import styles from "./RunsHistoryCard.module.css";
 
 function runCells(run: PayrollRunView) {
@@ -44,11 +45,12 @@ export function RunsHistoryCard({
       <div className={styles.card}>
         <h2 className={styles.panelTitle}>Salary History</h2>
         <p className={styles.panelLede}>See the salary calculations that have been done earlier.</p>
-        <p className={styles.empty}>
-          No salary calculations have been done yet.
-          <br />
-          Once you calculate salary for a month, the details will appear here.
-        </p>
+        <EmptyState
+          art="setup"
+          headingLevel={3}
+          title="No salary calculations have been done yet."
+          description="Once you calculate salary for a month, the details will appear here."
+        />
       </div>
     );
   }

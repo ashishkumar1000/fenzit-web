@@ -21,8 +21,51 @@
   text-decoration: underline;
 }
 
+/* The card's two dead ends (a job that is not there, a failed read): one
+   drawing for both, placed beside the message once there is room for it. The
+   copy comes first in reading order and the sketch second — the message and
+   its way out never wait on the picture. */
+.gone {
+  display: grid;
+  width: 100%;
+  gap: var(--space-5);
+}
+
+.goneCopy {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  min-width: 0;
+}
+
+.goneActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+
+.goneArt {
+  display: grid;
+  place-items: center;
+  width: min(100%, 240px);
+  justify-self: start;
+}
+
+@media (min-width: 720px) {
+  .gone {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    align-items: center;
+    gap: var(--space-6);
+  }
+
+  .goneArt {
+    justify-self: end;
+  }
+}
+
 .failed {
-  margin: 0 0 var(--space-3);
+  margin: 0;
   font-size: var(--font-size-sm);
   color: var(--color-text-body);
 }
@@ -40,7 +83,7 @@
 }
 
 .back {
-  margin: var(--space-3) 0 0;
+  margin: 0;
   font-size: var(--font-size-sm);
 }
 

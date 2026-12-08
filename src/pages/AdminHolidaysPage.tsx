@@ -34,8 +34,8 @@ import {
 } from "../features/admin/leaveDateMath";
 import { istToday } from "../features/admin/format";
 import styles from "./AdminHolidaysPage.module.css";
-import { LoadFailed } from "../features/admin/components/LoadFailed";
-import { Clock } from "lucide-react";
+import { HolidaysUnavailable } from "../features/admin/components/HolidaysUnavailable";
+import { CalendarDays, Clock, Zap } from "lucide-react";
 
 /**
  * The holidays page, redesigned from the Stitch "Holiday Calendar UX
@@ -67,11 +67,7 @@ export function AdminHolidaysPage() {
     navigation.location?.search !== location.search;
 
   if (data.state === "failed") {
-    return (
-      <section className={styles.card}>
-        <LoadFailed>The holiday calendar could not load.</LoadFailed>
-      </section>
-    );
+    return <HolidaysUnavailable tab="calendar" message="The holiday calendar could not load." />;
   }
 
   const year = data.year;
@@ -247,17 +243,7 @@ export function AdminHolidaysPage() {
 
             <section className={styles.totalCard}>
               <span className={styles.totalIcon} aria-hidden="true">
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                >
-                  <rect x="3" y="5" width="18" height="16" rx="2" />
-                  <path d="M8 3v4M16 3v4M3 10h18" />
-                </svg>
+                <CalendarDays size={18} strokeWidth={1.75} aria-hidden="true" />
               </span>
               <div>
                 <p className={styles.totalEyebrow}>
@@ -278,16 +264,7 @@ export function AdminHolidaysPage() {
               <section className={styles.card}>
                 <header className={styles.weekendHead}>
                   <span className={styles.weekendIcon} aria-hidden="true">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.75"
-                    >
-                      <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" />
-                    </svg>
+                    <Zap size={16} strokeWidth={1.75} aria-hidden="true" />
                   </span>
                   <div>
                     <p className={styles.totalEyebrow}>LONG WEEKEND BREAKS</p>

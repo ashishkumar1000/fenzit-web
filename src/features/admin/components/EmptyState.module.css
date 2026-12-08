@@ -1,0 +1,140 @@
+/* The shared empty block: drawing above the copy on narrow screens, beside it
+ * from tablet up. The drawing stays small on a phone so the heading and the
+ * next action stay above the fold.
+ *
+ * The `setup` register is for a panel that already carries its own title and
+ * lede (payroll tabs, leave, import): the drawing is smaller and always
+ * centred above the copy, so the block sits quietly inside the panel instead
+ * of competing with the panel's own heading. */
+.block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-2);
+  text-align: center;
+}
+
+.art {
+  width: min(180px, 56vw);
+}
+
+.copy {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  max-width: 46ch;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-snug);
+  color: var(--color-text-strong);
+}
+
+.description {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+.action {
+  margin-top: var(--space-2);
+}
+
+/* Tablet and up: the scene sits beside the copy, as one calm pair. */
+@media (min-width: 720px) {
+  .block {
+    flex-direction: row;
+    justify-content: center;
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-4);
+    text-align: left;
+  }
+
+  .art {
+    flex: none;
+    width: 220px;
+  }
+
+  .copy {
+    justify-items: start;
+    flex: 1;
+    max-width: 42ch;
+  }
+}
+
+/* The setup register: centred at every width, and a step quieter than the
+   list register so the panel's own heading still leads. The column has to be
+   restated because the 720px rule above turns the shared block into a row. */
+.block[data-art="setup"] {
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-2) var(--space-2);
+  text-align: center;
+}
+
+.block[data-art="setup"] .art {
+  width: min(176px, 100%);
+  margin-block-end: var(--space-2);
+}
+
+.block[data-art="setup"] .copy {
+  justify-items: center;
+  max-width: 52ch;
+}
+
+.block[data-art="setup"] .title {
+  max-width: 46ch;
+  font-size: var(--font-size-base);
+  letter-spacing: normal;
+  text-wrap: balance;
+}
+
+.block[data-art="setup"] .description {
+  max-width: 52ch;
+  line-height: var(--leading-normal);
+}
+
+/* The extras register keeps the hand-rolled block's measure: the scene above
+   at its own scale, then a 20px drop to the statement, an 8px drop to the one
+   helper line, and no padding below so the card closes under the copy. */
+.block[data-art="extras"] {
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: 0 var(--space-2) var(--space-2);
+  text-align: center;
+}
+
+.block[data-art="extras"] .art {
+  width: min(200px, 100%);
+  margin-block-end: 0;
+}
+
+.block[data-art="extras"] .copy {
+  justify-items: center;
+  max-width: 72ch;
+}
+
+.block[data-art="extras"] .title {
+  max-width: 34ch;
+  font-size: var(--font-size-lg);
+  letter-spacing: normal;
+  text-wrap: balance;
+}
+
+.block[data-art="extras"] .description {
+  max-width: 72ch;
+  text-wrap: pretty;
+}
+
+@media (min-width: 768px) {
+  .block[data-art="extras"] .art {
+    width: 220px;
+  }
+}

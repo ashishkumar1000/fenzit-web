@@ -20,16 +20,14 @@
 
 /* Copy with real \n breaks (ledes, saved note, pinned hints) keeps them via
    pre-line — found in review 2026-11-25. */
-.panelLede,
 .savedMark,
 .pinnedNote {
   white-space: pre-line;
 }
 
 .panelLede {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  composes: panelLede from "./panelChrome.module.css";
+  white-space: pre-line;
 }
 
 .savedMark {
@@ -155,22 +153,7 @@
 }
 
 .saveButton {
-  border: none;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  border-radius: var(--radius-pill);
-  padding: var(--space-2) var(--space-5);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.saveButton:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+  composes: footerSave from "./panelChrome.module.css";
 }
 
 .errorLine {

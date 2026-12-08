@@ -1,3 +1,4 @@
+import { useId } from "react";
 import styles from "./SettingsUnavailableArt.module.css";
 
 /**
@@ -9,10 +10,12 @@ import styles from "./SettingsUnavailableArt.module.css";
  * It carries no information, so screen readers skip it.
  */
 export function SettingsUnavailableArt() {
+  const uid = useId();
+  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 340 300" aria-hidden="true" focusable="false">
       <defs>
-        <filter id="settings-unavailable-art-sketch" x="-5%" y="-5%" width="110%" height="110%">
+        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
           <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="19" />
           <feDisplacementMap in="SourceGraphic" scale="4" />
         </filter>
@@ -20,7 +23,7 @@ export function SettingsUnavailableArt() {
 
       <g
         transform="translate(162 160) scale(0.92) translate(-162 -160)"
-        filter="url(#settings-unavailable-art-sketch)"
+        filter={`url(#${filterId})`}
       >
         {/* The floor everything rests on */}
         <path className={styles.thin} d="M12 266q78-8 152 0t152 0" />

@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { reportTypeLabel, type ReportHistoryRow, type ReportTypeChoice } from "./jobExportApi";
 import { StatusBadge } from "./components/Badge";
+import { FailedSplit } from "./components/FailedSplit";
 import { fmtDay, fmtWhen } from "./format";
 import type { Slice } from "./slice";
 import styles from "./ReportHistoryList.module.css";
@@ -35,6 +37,16 @@ export function ReportHistoryList({
 }) {
   const rows = history.ok ? history.data.filter((row) => row.reportType === reportType) : [];
   const label = reportTypeLabel(reportType);
+  // The history read is a route revalidation, so its busy cue cannot ride the
+  // row flags above (those cover a row's download or retry). The list tracks
+  // its own click and clears it when the next slice lands — the documented
+  // "adjust state when a prop changes" pattern, not an effect.
+  const [shownHistory, setShownHistory] = useState(history);
+  const [retryingHistory, setRetryingHistory] = useState(false);
+  if (shownHistory !== history) {
+    setShownHistory(history);
+    setRetryingHistory(false);
+  }
 
   return (
     <div>
@@ -43,12 +55,23 @@ export function ReportHistoryList({
         {history.ok && rows.length > 0 ? <span className={styles.count}>{rows.length}</span> : null}
       </div>
       {!history.ok ? (
-        <p className={styles.hint} role="alert">
-          We could not load your report history.
-          <button type="button" className={styles.retry} onClick={onRetryHistory}>
-            Try Again
-          </button>
-        </p>
+        <FailedSplit compact>
+          <p className={styles.hint} role="alert" aria-busy={retryingHistory || undefined}>
+            We could not load your report history.
+            <button
+              type="button"
+              className={styles.retry}
+              onClick={() => {
+                setRetryingHistory(true);
+                onRetryHistory();
+              }}
+              disabled={retryingHistory}
+              aria-busy={retryingHistory || undefined}
+            >
+              {retryingHistory ? "Trying…" : "Try Again"}
+            </button>
+          </p>
+        </FailedSplit>
       ) : rows.length === 0 ? (
         <p className={styles.hint}>
           No reports created yet. Reports you download will appear here so you can download them

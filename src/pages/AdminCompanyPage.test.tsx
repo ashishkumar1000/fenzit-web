@@ -324,7 +324,7 @@ describe("AdminCompanyPage: the exec dashboard's shell", () => {
     fireEvent.click(screen.getAllByRole("link", { name: "7D" })[0] as HTMLElement);
 
     expect(await screen.findByText("The company data could not load.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
     expect(router.state.location.search).toBe("?range=7");
   });
 
@@ -334,7 +334,10 @@ describe("AdminCompanyPage: the exec dashboard's shell", () => {
       if (url.endsWith("/users/me")) {
         return jsonResponse({ id: "u-emp", role: "employee", name: "Priya", platformAdmin: false });
       }
-      return jsonResponse({});
+      // This member's own reads are not the subject here; answer them as a
+      // real failure rather than an empty 200 (which the client treats as an
+      // error and which used to crash the Me page on a missing field).
+      return jsonResponse({ error_code: "not_found", message: "No such read." }, 404);
     });
     writeSession({ token: "tok-1", name: "Priya" });
     const router = createMemoryRouter(routes, { initialEntries: ["/admin/company"] });

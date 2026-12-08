@@ -14,6 +14,7 @@ import { SkeletonRow, SkeletonSlot } from "../components/ui/Skeleton";
 import { TrendChart } from "../features/admin/components/TrendChart";
 import { fmtDayMonth, fmtIstDay, istToday } from "../features/admin/format";
 import { RolePill } from "../features/admin/components/RolePill";
+import { FailedSplit } from "../features/admin/components/FailedSplit";
 import { useIsOwner } from "../features/admin/useIsOwner";
 import styles from "./AdminCompanyPage.module.css";
 
@@ -80,17 +81,19 @@ export function AdminCompanyPage() {
         <TopBar />
         <div className={styles.stack}>
           <div className={styles.chartCard}>
-            <p className={styles.failed} role="alert">
-              The company data could not load.
-              <button
-                type="button"
-                className={styles.retry}
-                onClick={() => revalidator.revalidate()}
-                disabled={busy}
-              >
-                {busy ? "Retrying…" : "Retry"}
-              </button>
-            </p>
+            <FailedSplit>
+              <p className={styles.failed} role="alert">
+                The company data could not load.
+                <button
+                  type="button"
+                  className={styles.retry}
+                  onClick={() => revalidator.revalidate()}
+                  disabled={busy}
+                >
+                  {busy ? "Retrying…" : "Retry"}
+                </button>
+              </p>
+            </FailedSplit>
           </div>
         </div>
       </>

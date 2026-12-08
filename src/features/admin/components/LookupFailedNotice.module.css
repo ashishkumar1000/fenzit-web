@@ -1,0 +1,55 @@
+/* The shared lookup-failure notice: picture above the sentence on a phone,
+ * side by side once there is room. A full border and the pale tint carry the
+ * state — no side bar. The sentence is the information; the drawing is
+ * decoration. */
+.notice {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--color-primary-soft), var(--color-surface-card) 78%);
+  box-shadow: var(--shadow-sm);
+}
+
+.artFrame {
+  width: 168px;
+  max-width: 100%;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  color: var(--color-text-strong);
+}
+
+.copy {
+  margin: 0;
+  max-width: 48ch;
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .notice {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-5);
+    padding: var(--space-5);
+  }
+
+  .artFrame {
+    width: 188px;
+  }
+}

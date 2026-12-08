@@ -1,26 +1,104 @@
+/* The month control: one segmented pill — Previous | December 2026 | Next —
+   with thin dividers. Its own width, so it can sit centred in a header row. */
 .nav {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
 }
 
-.link {
+.pill {
+  display: inline-flex;
+  align-items: center;
+  /* The pill and the header's Add button share the tab's one control height. */
+  height: var(--touch-min);
+  max-width: 100%;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  box-shadow: none;
+  /* On a 320px phone, or the profile card's tighter column, the words cannot
+     all fit: the steps stay reachable by swiping instead of being clipped. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.pill::-webkit-scrollbar {
+  display: none;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 100%;
+  padding: 0 var(--space-3);
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.step:hover {
+  background: var(--color-surface-sunken);
+}
+
+/* Inset: the pill clips anything drawn outside its rounded edge. */
+.step:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: -2px;
+}
+
+.current {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 var(--space-5);
+  border-left: 1px solid var(--color-border-subtle);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.next {
+  border-left: 1px solid var(--color-border-subtle);
+}
+
+.back {
   display: inline-flex;
   align-items: center;
   min-height: var(--touch-min);
   color: var(--color-text-link);
-  text-decoration: none;
   font-size: var(--font-size-sm);
-}
-
-.link:hover {
   text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-.current {
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-strong);
+/* A phone shrinks the segment padding rather than the words, so the pill
+   fits the tab's card and the tighter profile card. */
+@media (max-width: 400px) {
+  .step {
+    padding: 0 var(--space-2);
+  }
+
+  .current {
+    padding: 0 var(--space-2);
+  }
+}
+
+@media (max-width: 360px) {
+  .step {
+    padding: 0 var(--space-1);
+  }
+
+  .current {
+    padding: 0 var(--space-1);
+  }
 }
 
 .srOnly {

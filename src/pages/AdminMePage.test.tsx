@@ -1,7 +1,9 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { routes } from "../app/routes";
+import type { MeData } from "../features/admin/adminMeLoader";
+import { AdminMePage } from "./AdminMePage";
 import { writeSession } from "../services/session";
 import {
   clearApiBase,
@@ -140,5 +142,123 @@ describe("AdminMePage: what stays on Me after the job panels moved", () => {
       await screen.findByText(/Attendance could not load — it may not be enabled for you yet/),
     ).toBeInTheDocument();
     expect(screen.getAllByText("Priya Nair").length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+// The failure card is a whole-page state: when /users/me itself fails, every
+// slice is gone, so the page offers one message and one way out, drawn as a
+// calm scene of the phone not opening yet. Rendered from the page alone so the
+// branch is reachable without the shell's own access check.
+const failed: MeData = { state: "failed" };
+
+const restored: MeData = {
+  state: "ok",
+  me: {
+    name: "Priya Nair",
+    email: null,
+    countryCode: "+91",
+    phoneNumber: "9876543210",
+    employeeCode: null,
+    role: "member",
+    status: "active",
+  },
+  summary: {
+    ok: true,
+    data: {
+      officeName: null,
+      startTime: null,
+      endTime: null,
+      lateCutOffMinutes: null,
+      weeklyOffDays: [],
+      officeLatitude: null,
+      officeLongitude: null,
+      officeRadius: null,
+      today: null,
+      todayRecord: null,
+    },
+  },
+  month: { ok: false },
+  leave: { ok: false },
+};
+
+function renderPage(loader: () => MeData | Promise<MeData>) {
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/admin/me",
+        Component: AdminMePage,
+        loader,
+        // The route has a loader, so react-router wants a stand-in for the
+        // first beat; these tests never assert on it.
+        HydrateFallback: () => null,
+      },
+    ],
+    { initialEntries: ["/admin/me"] },
+  );
+  return render(<RouterProvider router={router} />);
+}
+
+describe("AdminMePage: the whole-page failure card", () => {
+  it("keeps the message and its retry, and draws one silent scene", async () => {
+    const { container } = renderPage(() => failed);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your data could not load.");
+    expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
+    // The scene is decoration: no role, no text, nothing to announce.
+    const art = container.querySelector("svg");
+    expect(art).not.toBeNull();
+    expect(art).toHaveAttribute("aria-hidden", "true");
+    expect(art?.textContent).toBe("");
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it("says it is retrying, then lands focus on the heading that came back", async () => {
+    let resolveRetry: ((data: MeData) => void) | null = null;
+    let reads = 0;
+    renderPage(() => {
+      reads += 1;
+      if (reads === 1) return failed;
+      return new Promise<MeData>((resolve) => {
+        resolveRetry = resolve;
+      });
+    });
+
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    fireEvent.click(retry);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Retrying…" })).toBeDisabled();
+    });
+    expect(resolveRetry).not.toBeNull();
+    // The answer lands after the response: flush the router update inside act.
+    const settle = resolveRetry as ((data: MeData) => void) | null;
+    await act(async () => {
+      settle?.(restored);
+    });
+
+    const heading = await screen.findByRole("heading", { name: "Priya Nair" });
+    expect(screen.queryByText("Your data could not load.")).toBeNull();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(heading);
+    });
+  });
+
+  it("keeps focus in the failure card when the retry fails again", async () => {
+    let reads = 0;
+    renderPage(() => {
+      reads += 1;
+      return failed;
+    });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(reads).toBeGreaterThanOrEqual(2));
+
+    // The retry replaced the card with the same failure: a keyboard user must
+    // hear the outcome, not land on the body in silence.
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Your data could not load.");
+    await waitFor(() => {
+      expect(document.activeElement).toBe(alert);
+    });
+    expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
   });
 });

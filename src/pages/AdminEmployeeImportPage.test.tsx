@@ -34,6 +34,7 @@ describe("AdminEmployeeImportPage: loading and leaving", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("We could not load the import page");
     expect(screen.getByRole("navigation", { name: "Page location" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try Again" })).toBeEnabled();
     expect(screen.queryByRole("heading", { name: "Step 1 · Download the Excel file" })).toBeNull();
   });
 

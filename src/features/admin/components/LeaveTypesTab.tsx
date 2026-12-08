@@ -15,6 +15,7 @@ import {
 import type { LeaveTypeRow } from "../leaveApi";
 import { LeaveTypeEditor } from "./LeaveTypeEditor";
 import { SectionCard } from "./SectionCard";
+import { EmptyState } from "./EmptyState";
 import styles from "./LeaveTypesTab.module.css";
 
 /** The catalog's stable display order: earned, sick, bereavement, comp-off —
@@ -72,9 +73,12 @@ export function LeaveTypesTab({ rows }: { rows: LeaveTypeRow[] }) {
   if (configurable.length === 0 && remnants.length === 0) {
     return (
       <SectionCard title="Leave types">
-        <p className={styles.empty}>
-          No leave types yet. The four fixed types appear once the company enables attendance.
-        </p>
+        <EmptyState
+          art="setup"
+          headingLevel={3}
+          title="No leave types yet."
+          description="The four fixed types appear once the company enables attendance."
+        />
       </SectionCard>
     );
   }

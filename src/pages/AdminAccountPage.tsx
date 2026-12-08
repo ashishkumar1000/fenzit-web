@@ -3,6 +3,7 @@ import type { adminAccountLoader } from "../features/admin/adminAccountLoader";
 import { DossierView } from "../features/admin/DossierView";
 import { AccountScene } from "../features/admin/components/AccountScene";
 import { FlagControls } from "../features/admin/components/FlagControls";
+import { LookupFailedNotice } from "../features/admin/components/LookupFailedNotice";
 import { GlyphAccount } from "../features/admin/components/glyphs";
 import { SearchForm } from "../features/admin/components/SearchForm";
 import { SectionCard } from "../features/admin/components/SectionCard";
@@ -88,12 +89,7 @@ export function AdminAccountPage() {
                 </p>
               </div>
             ) : null}
-            {data.state === "error" ? (
-              <div className={styles.notice} role="alert">
-                <p className={styles.noticeTitle}>The lookup failed</p>
-                <p className={styles.noticeCopy}>Check your connection and search again.</p>
-              </div>
-            ) : null}
+            {data.state === "error" ? <LookupFailedNotice /> : null}
             {data.state === "found" ? (
               <>
                 <FlagControls

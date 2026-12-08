@@ -1,3 +1,4 @@
+import { Info } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import styles from "./InfoTip.module.css";
 
@@ -34,11 +35,7 @@ export function InfoTip({
         popoverTargetAction="show"
         {...interest(id)}
       >
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-          <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
-          <path d="M8 7.2v3.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          <circle cx="8" cy="4.9" r="0.9" fill="currentColor" />
-        </svg>
+        <Info size={14} strokeWidth={1.75} aria-hidden="true" />
       </button>
       <div id={id} popover="auto" role="tooltip" className={styles.tip}>
         <strong className={styles.title}>{title}</strong>

@@ -86,6 +86,29 @@
   font-size: var(--font-size-sm);
 }
 
+/* A poll that could not get through while the batch is still running: the
+   sentence and the retry first, the small drawing second. Copy over art on a
+   phone; side by side once there is room — the same reading order the shared
+   failed split keeps. */
+.pollFailed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  max-width: 40rem;
+}
+
+.pollArt {
+  width: 160px;
+  max-width: 100%;
+}
+
+.pollBody {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
 /* A batch the page cannot show: the drawing, the sentence, then the way
    forward, in one calm card. Art above the words on a phone; beside them once
    there is room. */
@@ -148,6 +171,11 @@
 
   .headerActions {
     justify-content: flex-end;
+  }
+
+  .pollFailed {
+    grid-template-columns: minmax(0, 1fr) 160px;
+    gap: var(--space-5);
   }
 
   .stateCard {

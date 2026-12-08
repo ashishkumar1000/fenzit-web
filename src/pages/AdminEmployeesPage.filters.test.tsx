@@ -69,12 +69,28 @@ describe("Employees: pages and the pager", () => {
     const nav = screen.getByRole("navigation", { name: "Pages" });
     const back = within(nav).getByRole("link", { name: "1" });
     expect(back.getAttribute("href")).toBe("/admin/company/employees");
+    expect(screen.getByRole("heading", { name: "Nothing matched" })).toBeInTheDocument();
+  });
+
+  it("names a filter that matches nothing before it names the team's first employee", async () => {
+    // A populated team: `stats.total` counts everyone, while the filter's own
+    // page is empty and its `total` is 0. Keying the empty state on that
+    // filtered count would tell an owner with a team to add their first
+    // employee.
+    renderAt("/admin/company/employees?q=nobody-matches-this");
+    expect(
+      await screen.findByText("No employees found. Try changing your filters or search."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Nothing matched" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Your team starts here" })).toBeNull();
+    expect(screen.queryByText("No employees added yet.")).toBeNull();
   });
 
   it("shows the empty-team line, and no pager, when nobody is on the team", async () => {
     team.rows = [];
     renderAt("/admin/company/employees");
     expect(await screen.findByText("No employees added yet.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Your team starts here" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Pages" })).toBeNull();
   });
 

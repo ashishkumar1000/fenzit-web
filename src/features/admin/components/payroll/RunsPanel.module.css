@@ -22,6 +22,43 @@
   font-size: var(--font-size-sm);
 }
 
+/* The failed run: the words carry the recovery, the scene sits below them on
+   a phone and beside them once there is room. */
+.failedLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "body"
+    "art";
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.failedBody {
+  grid-area: body;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+
+.failedArt {
+  grid-area: art;
+  justify-self: center;
+}
+
+@media (min-width: 640px) {
+  .failedLayout {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "body art";
+    align-items: center;
+    column-gap: var(--space-5);
+  }
+
+  .failedArt {
+    justify-self: end;
+  }
+}
+
 .panelTitle {
   margin: 0;
   font-size: var(--font-size-lg);
@@ -30,9 +67,7 @@
 }
 
 .panelLede {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  composes: panelLede from "./panelChrome.module.css";
 }
 
 .hint {

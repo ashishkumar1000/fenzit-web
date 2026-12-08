@@ -1,5 +1,6 @@
-/* Hand-drawn console artwork. Strokes inherit currentColor; the tinted fills
-   and accents come from the design tokens. */
+/* The console's authored illustration (ConsoleArt) — not an icon. Strokes
+   inherit currentColor; the tinted fills and accents come from the design
+   tokens. Icons are Lucide and need none of this. */
 
 .line,
 .line path,

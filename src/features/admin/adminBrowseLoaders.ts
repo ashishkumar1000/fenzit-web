@@ -959,6 +959,12 @@ export type AttendanceData =
       from: string;
       to: string;
       rows: MonthlyEmployeeRow[];
+      /** The company's team size, without the owner — read only when the
+       *  month's roster is empty, because that empty state has two different
+       *  next steps: invite the first employee, or set up attendance for a
+       *  team that already exists. `null` = the extra read failed, so the
+       *  page cannot honestly offer either one. */
+      headcount: number | null;
       /** The signed-in owner's display name for the greeting. */
       selfName: string | null;
     }
@@ -1032,12 +1038,26 @@ export async function adminAttendanceLoader({
     const to = istToday();
     const from = `${to.slice(0, 7)}-01`;
     const month = await fetchMonthly(token, from, to, request.signal);
+    // The month's roster only lists enrolled employees, so an empty roster is
+    // true both for a brand-new company and for one whose team exists but is
+    // not enrolled for attendance. Only the empty roster pays for the one
+    // extra read that tells them apart; the owner is not on attendance, so
+    // they do not count as the team.
+    let headcount: number | null = month.employees.length > 0 ? month.employees.length : null;
+    if (month.employees.length === 0) {
+      const members = await settle(() => fetchMembers(token, request.signal));
+      headcount = members.ok
+        ? members.data.filter((member) => member.isOwner !== true && member.status !== "removed")
+            .length
+        : null;
+    }
     return {
       state: "ok",
       tab,
       from: month.from,
       to: month.to,
       rows: month.employees,
+      headcount,
       selfName: me.name,
     };
   } catch (error) {

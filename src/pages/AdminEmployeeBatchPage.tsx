@@ -7,6 +7,7 @@ import { Clock } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { LinkButton } from "../components/ui/LinkButton";
 import { ImportBatchGoneArt } from "../features/admin/components/ImportBatchGoneArt";
+import { BatchPollFailedArt } from "../features/admin/components/BatchPollFailedArt";
 import type { batchLoader } from "../features/admin/employeeImport/batchLoader";
 import { useBatchPolling } from "../features/admin/employeeImport/useBatchPolling";
 import { BatchProgress } from "../features/admin/employeeImport/BatchProgress";
@@ -141,19 +142,40 @@ function BatchView({
     );
   }
   if (poll.phase === "error" && poll.signedOut) return <Navigate to="/login" replace />;
+  if (poll.phase === "error" && poll.permanent) {
+    // The import itself is gone or refused (a 404/403): retrying the check
+    // cannot bring it back, so the page says so once and offers the way back
+    // to the import list instead of a button that would loop.
+    return (
+      <BatchGoneCard message={poll.message}>
+        <LinkButton to="/admin/company/employees/import" variant="secondary">
+          Back to import
+        </LinkButton>
+      </BatchGoneCard>
+    );
+  }
   if (poll.phase === "error") {
+    // The import is still adding its rows; only the check did not get through.
+    // The sentence and the retry, then a small drawing of that — nothing louder.
     return (
       <div className={styles.page}>
-        <p className={styles.notice} role="alert">
-          {poll.message}
-        </p>
-        <button
-          type="button"
-          className={styles.secondaryLink}
-          onClick={() => setRetryKey((k) => k + 1)}
-        >
-          Try again
-        </button>
+        <div className={styles.pollFailed}>
+          <div className={styles.pollBody}>
+            <p className={styles.notice} role="alert">
+              {poll.message}
+            </p>
+            <button
+              type="button"
+              className={styles.secondaryLink}
+              onClick={() => setRetryKey((k) => k + 1)}
+            >
+              Try again
+            </button>
+          </div>
+          <div className={styles.pollArt}>
+            <BatchPollFailedArt />
+          </div>
+        </div>
       </div>
     );
   }

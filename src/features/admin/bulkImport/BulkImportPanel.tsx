@@ -4,6 +4,7 @@ import { useUnsavedWarning } from "../../../hooks/useUnsavedWarning";
 import { Button } from "../../../components/ui/Button";
 import type { CountryCode } from "../../../services/countryCodes";
 import { SectionCard } from "../components/SectionCard";
+import { EmptyState } from "../components/EmptyState";
 import { TableSkeleton } from "../components/Table";
 import { ImportFormatPanel } from "./ImportFormatPanel";
 import { ImportPreviewTable } from "./ImportPreviewTable";
@@ -176,7 +177,12 @@ export function BulkImportPanel({ companyId, countries }: BulkImportPanelProps) 
 
         {reading ? <TableSkeleton rows={4} /> : null}
         {!reading && sheet === null && readError === null ? (
-          <p className={styles.note}>No rows yet. Choose a file above to see its rows here.</p>
+          <EmptyState
+            art="setup"
+            headingLevel={3}
+            title="No rows yet."
+            description="Choose a file above to see its rows here."
+          />
         ) : null}
 
         {sheet && !reading ? (

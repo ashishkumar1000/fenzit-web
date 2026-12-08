@@ -6,10 +6,8 @@
   gap: var(--space-5);
 }
 
-.lede {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+.panelLede {
+  composes: panelLede from "./panelChrome.module.css";
 }
 
 .card {
@@ -28,12 +26,17 @@
   }
 }
 
+/* Three zones on one line: title start, month nav truly centred, Add flush
+   right. The equal side columns do the centring, whatever the title and
+   button measure. */
 .head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  /* The rule closes the header row; the card's own gap spaces the content. */
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .title {
@@ -48,23 +51,53 @@
   outline-offset: 2px;
 }
 
+/* The nav keeps its own width, so it reads centred in the row. */
+.navSlot {
+  justify-self: center;
+  min-width: 0;
+}
+
 .addBlock {
   display: grid;
   gap: var(--space-1);
   justify-items: end;
+  justify-self: end;
+  min-width: 0;
+}
+
+/* Below 700px the three zones stack: title, then the centred nav, then Add
+   at the end of its own line. */
+@media (max-width: 699px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The Add button keeps the end of its own full row. */
+  .addBlock {
+    justify-self: stretch;
+  }
 }
 
 .addButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   border: 1px solid var(--color-primary);
   border-radius: var(--radius-md);
   background: var(--color-primary);
   color: var(--color-surface-card);
   font: inherit;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
-  padding: var(--space-2) var(--space-4);
+  padding: 0 var(--space-5);
+  /* The tab's one control height, shared with the month pill beside it. */
   min-height: var(--touch-min);
   cursor: pointer;
+}
+
+.addButton:hover:not(:disabled) {
+  border-color: var(--color-primary-hover);
+  background: var(--color-primary-hover);
 }
 
 .addButton:disabled {
@@ -83,6 +116,16 @@
   font-size: var(--font-size-xs);
 }
 
+/* The Add refusal: its own line under the header zones, at their end, so the
+   title, pill and button stay level. */
+.addReason {
+  grid-column: 1 / -1;
+  justify-self: end;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
 .chip {
   margin: 0;
   font-size: var(--font-size-sm);
@@ -96,11 +139,6 @@
 
 .link:hover {
   text-decoration: underline;
-}
-
-.empty {
-  margin: 0;
-  color: var(--color-text-muted);
 }
 
 .srOnly {

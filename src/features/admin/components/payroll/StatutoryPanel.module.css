@@ -18,8 +18,8 @@
 /* Copy with real \n breaks (failure lines, ledes) keeps them via pre-line —
    found in review 2026-11-25. */
 .failed,
-.panelLede,
 .empty {
+  max-width: 66ch;
   white-space: pre-line;
 }
 
@@ -28,17 +28,16 @@
   color: var(--color-text-body);
 }
 
+.panelLede {
+  composes: panelLede from "./panelChrome.module.css";
+  white-space: pre-line;
+}
+
 .panelTitle {
   margin: 0;
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-strong);
-}
-
-.panelLede {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
 }
 
 .empty {
@@ -121,22 +120,7 @@
 }
 
 .saveButton {
-  border: none;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  border-radius: var(--radius-pill);
-  padding: var(--space-2) var(--space-5);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.saveButton:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+  composes: footerSave from "./panelChrome.module.css";
 }
 
 .switchRow {

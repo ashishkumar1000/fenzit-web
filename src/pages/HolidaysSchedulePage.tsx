@@ -29,7 +29,7 @@ import {
 } from "../features/admin/holidaysMath";
 import { istToday } from "../features/admin/format";
 import styles from "./HolidaysSchedulePage.module.css";
-import { LoadFailed } from "../features/admin/components/LoadFailed";
+import { HolidaysUnavailable } from "../features/admin/components/HolidaysUnavailable";
 import { Download, Pencil, Printer } from "lucide-react";
 
 /**
@@ -74,11 +74,7 @@ export function HolidaysSchedulePage() {
     navigation.location?.search !== location.search;
 
   if (data.state === "failed") {
-    return (
-      <section className={styles.card}>
-        <LoadFailed>The holiday schedule could not load.</LoadFailed>
-      </section>
-    );
+    return <HolidaysUnavailable tab="list" message="The holiday schedule could not load." />;
   }
 
   const { year, overview, inspect, selfName } = data;

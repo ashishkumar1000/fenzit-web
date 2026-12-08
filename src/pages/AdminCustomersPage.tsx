@@ -22,6 +22,8 @@ import { RolePill } from "../features/admin/components/RolePill";
 import { useIsOwner } from "../features/admin/useIsOwner";
 import styles from "./AdminCustomersPage.module.css";
 import { LoadFailed } from "../features/admin/components/LoadFailed";
+import { SectionUnavailableArt } from "../features/admin/components/SectionUnavailableArt";
+import { EmptyState } from "../features/admin/components/EmptyState";
 
 /** The page's two sections, one tab each — the same pattern as the Jobs page:
  *  a tab change is navigation (`?tab=`), and the loader fetches only the
@@ -57,7 +59,9 @@ export function AdminCustomersPage() {
         <TopBar />
         <Tabs basePath={CUSTOMERS_PATH} tabs={TABS} current={data.tab} preserveSearch />
         <div className={styles.card}>
-          <LoadFailed>We could not load the customer list.</LoadFailed>
+          <LoadFailed art={<SectionUnavailableArt />}>
+            We could not load the customer list.
+          </LoadFailed>
         </div>
       </>
     );
@@ -166,15 +170,20 @@ export function AdminCustomersPage() {
         </div>
         {result.data.length === 0 ? (
           <>
-            <p className={styles.empty}>
-              {/* `total` is the filtered count — a no-match search must not
-                  read "add your first customer" to a company that has
-                  customers; the tiles' whole-company count is the honest key
-                  (found in review 2026-11-25). */}
-              {result.stats.total === 0
-                ? "No customers added yet. Add your first customer, or create a job for someone. Their details will be saved automatically."
-                : "No customers found. Try changing your search or filters."}
-            </p>
+            {/* `total` is the filtered count — a no-match search must not
+                read "add your first customer" to a company that has
+                customers; the tiles' whole-company count is the honest key
+                (found in review 2026-11-25). */}
+            <EmptyState
+              title={
+                result.stats.total === 0 ? "Your customer list starts here" : "Nothing matched"
+              }
+              description={
+                result.stats.total === 0
+                  ? "No customers added yet. Add your first customer, or create a job for someone. Their details will be saved automatically."
+                  : "No customers found. Try changing your search or filters."
+              }
+            />
             {result.total > 0 ? (
               <footer className={styles.tableFooter}>
                 <RowsPerPage filters={filters} />

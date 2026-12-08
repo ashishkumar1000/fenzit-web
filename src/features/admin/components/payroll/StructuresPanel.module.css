@@ -15,23 +15,17 @@
   gap: var(--space-5);
 }
 
-/* Copy with real \n breaks (failure lines, ledes, empty states) keeps them
-   via pre-line — found in review 2026-11-25. */
-.failed,
-.panelLede,
-.empty {
-  white-space: pre-line;
-}
-
+/* Copy with real \n breaks (failure lines, ledes) keeps them via pre-line —
+   found in review 2026-11-25. */
 .failed {
   margin: 0;
   color: var(--color-text-body);
+  white-space: pre-line;
 }
 
 .panelLede {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  composes: panelLede from "./panelChrome.module.css";
+  white-space: pre-line;
 }
 
 .panelTitle {
@@ -52,14 +46,19 @@
   max-width: 420px;
 }
 
+/* The tab's card-level action: one height, one radius, one label step on
+   every tab (44px, the tap minimum). */
 .addButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
   border: 1px solid var(--color-border-default);
   background: var(--color-surface-page);
   color: var(--color-text-strong);
   border-radius: var(--radius-pill);
-  padding: var(--space-2) var(--space-4);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
 
@@ -80,11 +79,6 @@
 
 .editButton:hover {
   text-decoration: underline;
-}
-
-.empty {
-  margin: 0;
-  color: var(--color-text-muted);
 }
 
 .revisions {

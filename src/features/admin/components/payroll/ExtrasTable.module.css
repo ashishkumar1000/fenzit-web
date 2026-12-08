@@ -24,14 +24,6 @@
   font-size: var(--font-size-sm);
 }
 
-.caption {
-  text-align: left;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-strong);
-  padding-block-end: var(--space-2);
-}
-
 .table th,
 .table td {
   text-align: left;
@@ -135,6 +127,13 @@
   white-space: nowrap;
 }
 
+/* The table's accessible name. It is not drawn: the card title and the month
+   control above already say the same thing, so showing it again repeated the
+   section heading on both surfaces. */
+.caption {
+  composes: srOnly;
+}
+
 .totals {
   display: flex;
   flex-wrap: wrap;
@@ -189,6 +188,12 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
+  }
+
+  /* One card per row means the actions are the only tap targets left; they
+     take the full touch height here instead of the 32px table size. */
+  .action {
+    min-height: var(--touch-min);
   }
 
   .actions > .action + .action {

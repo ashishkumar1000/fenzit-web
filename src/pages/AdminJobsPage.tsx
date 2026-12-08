@@ -33,6 +33,9 @@ import {
 } from "../components/ui/consoleIcons";
 import { RolePill } from "../features/admin/components/RolePill";
 import { useIsOwner } from "../features/admin/useIsOwner";
+import { EmptyState } from "../features/admin/components/EmptyState";
+import { LoadFailed } from "../features/admin/components/LoadFailed";
+import { SectionUnavailableArt } from "../features/admin/components/SectionUnavailableArt";
 import styles from "./AdminJobsPage.module.css";
 
 const JOBS_PATH = "/admin/company/jobs";
@@ -324,17 +327,9 @@ export function AdminJobsPage() {
         <div className={styles.stack}>
           <Tabs basePath={JOBS_PATH} tabs={baseTabs} current={data.tab} />
           <SectionCard title="Jobs">
-            <p className={styles.failed} role="alert">
+            <LoadFailed art={<SectionUnavailableArt />} retryLabel="Try Again">
               We could not load the job list.
-              <button
-                type="button"
-                className={styles.retry}
-                onClick={() => revalidator.revalidate()}
-                disabled={busy}
-              >
-                {busy ? "Trying Again…" : "Try Again"}
-              </button>
-            </p>
+            </LoadFailed>
           </SectionCard>
         </div>
       </>
@@ -490,11 +485,18 @@ export function AdminJobsPage() {
         </div>
         {result.data.length === 0 ? (
           <>
-            <p className={styles.empty}>
-              {result.total === 0
-                ? "No jobs created yet. Create your first job and assign it to an employee."
-                : "No jobs found. Try changing your filters or search."}
-            </p>
+            {/* `total` is the filtered count — a no-match filter must not read
+                "create your first job" to a company that has jobs; the tiles'
+                whole-company count is the honest key (the Customers page's
+                rule, fixed here for the same reason). */}
+            <EmptyState
+              title={result.stats.total === 0 ? "Your job list starts here" : "Nothing matched"}
+              description={
+                result.stats.total === 0
+                  ? "No jobs created yet. Create your first job and assign it to an employee."
+                  : "No jobs found. Try changing your filters or search."
+              }
+            />
             {result.total > 0 ? (
               <footer className={styles.tableFooter}>
                 <RowsPerPage filters={filters} />

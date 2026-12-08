@@ -321,6 +321,8 @@ describe("AdminEmployeesPage: the settings dialog", () => {
     });
     renderEmployees();
     expect(await screen.findByText("No employees added yet.")).toBeInTheDocument();
+    // The block announces itself as a heading, not a bare muted line.
+    expect(screen.getByRole("heading", { name: "Your team starts here" })).toBeInTheDocument();
   });
 
   it("reports a failed save inside the dialog, not only at page level", async () => {

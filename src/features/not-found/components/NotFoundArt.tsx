@@ -1,3 +1,4 @@
+import { useId } from "react";
 import styles from "./NotFoundArt.module.css";
 
 /**
@@ -7,16 +8,18 @@ import styles from "./NotFoundArt.module.css";
  * tokens (see NotFoundArt.module.css).
  */
 export function NotFoundArt() {
+  const uid = useId();
+  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="75.5 0 363 360" aria-hidden="true" focusable="false">
       <defs>
-        <filter id="not-found-art-sketch" x="-5%" y="-5%" width="110%" height="110%">
+        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
           <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="11" />
           <feDisplacementMap in="SourceGraphic" scale="4" />
         </filter>
       </defs>
 
-      <g filter="url(#not-found-art-sketch)">
+      <g filter={`url(#${filterId})`}>
         {/* Question mark */}
         <path className={styles.query} d="M96 40q0-28 26-28t26 24q0 16-18 28q-12 8-12 22" />
         <circle className={styles.solid} cx="118" cy="98" r="7" />

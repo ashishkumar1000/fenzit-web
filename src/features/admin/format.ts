@@ -37,6 +37,55 @@ export function fmtWhen(iso: string | null): string {
   return Number.isNaN(at.getTime()) ? "—" : WHEN.format(at);
 }
 
+/** An ISO timestamp's clock time alone — "11:48 pm", in India time like the
+ *  rest of payroll (the day lives in the row's date heading). ICU renders the
+ *  meridiem as "PM" in some engines and "pm" in others; the console's copy is
+ *  lowercase, so it is pinned here. */
+const TIME_ONLY = new Intl.DateTimeFormat("en-IN", {
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "Asia/Kolkata",
+});
+
+export function fmtTime(iso: string): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return "—";
+  return TIME_ONLY.format(at).replace(/ (AM|PM)$/, (_match, meridiem: string) => {
+    return ` ${meridiem.toLowerCase()}`;
+  });
+}
+
+/** A timestamp's own day in India time, as a list's date heading —
+ *  "Thu, 19 Nov 2026". A change made at 00:30 IST belongs to that IST day,
+ *  whatever the reader's browser zone says. */
+const DAY_HEADING = new Intl.DateTimeFormat("en-IN", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Asia/Kolkata",
+});
+
+export function fmtDayHeading(iso: string): string {
+  const at = new Date(iso);
+  return Number.isNaN(at.getTime()) ? iso : DAY_HEADING.format(at);
+}
+
+/** The India-time calendar day a timestamp falls on, as YYYY-MM-DD — the
+ *  grouping key for the payroll history, never shown. */
+const DAY_KEY = new Intl.DateTimeFormat("en-CA", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: "Asia/Kolkata",
+});
+
+export function dayKey(iso: string): string {
+  const at = new Date(iso);
+  return Number.isNaN(at.getTime()) ? iso : DAY_KEY.format(at);
+}
+
 const IST_DAY = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
   month: "short",

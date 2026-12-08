@@ -18,6 +18,7 @@ import { LeaveCalendarGrid } from "./LeaveCalendarGrid";
 import { LeaveTimeline, groupUpcoming } from "./LeaveTimeline";
 import { LeaveBreakdownCard } from "./LeaveBreakdownCard";
 import { LeaveDayModal } from "./LeaveDayModal";
+import { EmptyState } from "./EmptyState";
 import { SectionCard } from "./SectionCard";
 import dialogStyles from "./JobSettingsDialog.module.css";
 import styles from "./LeaveCalendarTab.module.css";
@@ -203,11 +204,20 @@ export function LeaveCalendarTab({
         >
           {view === "grid" ? (
             page.data.length === 0 ? (
-              <p className={styles.empty}>No approved leave overlaps this month.</p>
+              <EmptyState
+                art="setup"
+                headingLevel={3}
+                title="No approved leave overlaps this month."
+                description="Approved time off appears here as your team books leave."
+              />
             ) : filteredRows.length === 0 ? (
-              <p className={styles.empty}>
-                <span>No approved leave matches the filters.</span> {clearFilters}
-              </p>
+              <EmptyState
+                art="setup"
+                headingLevel={3}
+                title="No approved leave matches the filters."
+                description="Clear the filters to see the whole month."
+                action={clearFilters}
+              />
             ) : (
               <LeaveCalendarGrid
                 month={month}
@@ -218,11 +228,20 @@ export function LeaveCalendarTab({
               />
             )
           ) : upcoming.length === 0 ? (
-            <p className={styles.empty}>Nothing scheduled in the upcoming window.</p>
+            <EmptyState
+              art="setup"
+              headingLevel={3}
+              title="Nothing scheduled in the upcoming window."
+              description="Approved time off appears here as your team books leave."
+            />
           ) : groups.thisWeek.length + groups.nextWeek.length + groups.later.length === 0 ? (
-            <p className={styles.empty}>
-              <span>No upcoming leave matches the filters.</span> {clearFilters}
-            </p>
+            <EmptyState
+              art="setup"
+              headingLevel={3}
+              title="No upcoming leave matches the filters."
+              description="Clear the filters to see the whole window."
+              action={clearFilters}
+            />
           ) : (
             <LeaveTimeline groups={groups} today={today} />
           )}

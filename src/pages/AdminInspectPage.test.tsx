@@ -208,3 +208,37 @@ describe("AdminInspectPage: the dossier under the console shell", () => {
     expect(await screen.findByText("Saved Successfully.")).toBeTruthy();
   });
 });
+
+describe("AdminInspectPage: the lookup-failed notice", () => {
+  /** The page answers, the lookup does not: a 500 reaches the loader's error state. */
+  function respondLookupDown(url: string): Response {
+    if (url.endsWith("/users/me")) return respondDefault(url);
+    if (url.includes("/country-codes")) return respondDefault(url);
+    if (url.includes("/admin/users/lookup")) {
+      return jsonResponse({ error_code: "internal_error", message: "Something went wrong" }, 500);
+    }
+    throw new TypeError(`offline in tests: ${url}`);
+  }
+
+  it("says the lookup failed, names the recovery, and offers no retry of its own", async () => {
+    writeSession({ token: "tok-1", name: "Gita" });
+    setRespond(respondLookupDown);
+    renderInspect();
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("The lookup failed")).toBeTruthy();
+    expect(within(alert).getByText("The lookup did not go through. Search again.")).toBeTruthy();
+    expect(within(alert).queryByRole("button")).toBeNull();
+  });
+
+  it("hides the drawing from assistive technology — the sentence is the information", async () => {
+    writeSession({ token: "tok-1", name: "Gita" });
+    setRespond(respondLookupDown);
+    renderInspect();
+    const alert = await screen.findByRole("alert");
+    const art = alert.querySelector("svg");
+    expect(art).not.toBeNull();
+    expect(art?.getAttribute("aria-hidden")).toBe("true");
+    expect(art?.getAttribute("focusable")).toBe("false");
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+});

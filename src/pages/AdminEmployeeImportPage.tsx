@@ -27,6 +27,7 @@ import { Tabs } from "../features/admin/components/Tabs";
 import { EMPLOYEE_TABS, EMPLOYEES_PATH } from "../features/admin/employeeImport/employeeTabs";
 import styles from "./AdminEmployeeImportPage.module.css";
 import { LoadFailed } from "../features/admin/components/LoadFailed";
+import { SectionUnavailableArt } from "../features/admin/components/SectionUnavailableArt";
 
 /** A page is small enough to read without losing the sheet's row numbers. */
 const PAGE_SIZE = 25;
@@ -88,7 +89,13 @@ export function AdminEmployeeImportPage() {
       <div className={styles.card}>
         <ImportBreadcrumb current="Bulk import" />
         <Tabs basePath={EMPLOYEES_PATH} tabs={EMPLOYEE_TABS} current="import" />
-        <LoadFailed>We could not load the import page.</LoadFailed>
+        {/* The press of space below the tab strip belongs to the page's stack,
+            not to the failure layout it shares with every other console card. */}
+        <div className={styles.failedTop}>
+          <LoadFailed art={<SectionUnavailableArt />}>
+            We could not load the import page.
+          </LoadFailed>
+        </div>
       </div>
     );
   }

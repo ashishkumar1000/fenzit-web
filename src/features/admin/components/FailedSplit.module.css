@@ -1,0 +1,53 @@
+/* The failed card's one layout: the sentence and its retry first, the scene
+   second. The art sits beside the words from tablet width on; below that it
+   follows them. Every failure that carries a scene uses this, so the two
+   never drift apart again. */
+.split {
+  display: grid;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.copy {
+  display: grid;
+  min-width: 0;
+}
+
+/* The split owns the rhythm; a copy block's own margins would add to it. */
+.copy > * {
+  margin-block: 0;
+}
+
+.art {
+  display: grid;
+  place-items: center;
+  width: min(100%, 200px);
+}
+
+@media (min-width: 720px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 200px);
+    gap: var(--space-6);
+  }
+
+  .art {
+    width: 100%;
+    justify-self: end;
+  }
+}
+
+/* The narrow report card: the same split, the drawing held smaller. */
+.compact .art {
+  width: min(100%, 160px);
+}
+
+@media (min-width: 720px) {
+  .compact {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 160px);
+    gap: var(--space-5);
+  }
+
+  .compact .art {
+    width: 100%;
+  }
+}

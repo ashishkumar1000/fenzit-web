@@ -1,3 +1,4 @@
+import { useId } from "react";
 import styles from "./LoginArt.module.css";
 
 /**
@@ -8,16 +9,18 @@ import styles from "./LoginArt.module.css";
  * (see LoginArt.module.css).
  */
 export function LoginArt() {
+  const uid = useId();
+  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 440 440" aria-hidden="true" focusable="false">
       <defs>
-        <filter id="login-art-sketch" x="-5%" y="-5%" width="110%" height="110%">
+        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
           <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
           <feDisplacementMap in="SourceGraphic" scale="4" />
         </filter>
       </defs>
 
-      <g filter="url(#login-art-sketch)">
+      <g filter={`url(#${filterId})`}>
         {/* Clouds */}
         <path
           className={styles.tint}

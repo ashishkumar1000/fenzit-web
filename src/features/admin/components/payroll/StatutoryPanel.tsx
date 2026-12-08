@@ -13,6 +13,7 @@ import { Dropdown } from "../Dropdown";
 import { Spinner } from "../../../../components/ui/Spinner";
 import { TextInput } from "../../../../components/ui/TextInput";
 import styles from "./StatutoryPanel.module.css";
+import { EmptyState } from "../EmptyState";
 import { LoadFailed } from "../LoadFailed";
 
 /**
@@ -200,7 +201,12 @@ function PfExclusionCard({
         />
       </div>
       {pfEmployee === null ? (
-        <p className={styles.empty}>Please select an employee to check their PF details.</p>
+        <EmptyState
+          art="setup"
+          headingLevel={3}
+          title="Please select an employee to check their PF details."
+          description="Once picked, you can see whether PF applies and mark them as not covered."
+        />
       ) : !pfExclusion.ok ? (
         <LoadFailed>{`We could not load the PF details for ${pfEmployee.name ?? "This employee"}.`}</LoadFailed>
       ) : (
