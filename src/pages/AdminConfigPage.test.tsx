@@ -1,0 +1,96 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
+import { cleanup, render, screen } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { routes } from "../app/routes";
+import { clearSession, writeSession } from "../services/session";
+import {
+  clearApiBase,
+  installFetchMock,
+  jsonResponse,
+  restoreFetchMock,
+  setRespond,
+  sentRequests,
+  useApiBase,
+} from "../testing/fetchMock";
+
+// A non-staff caller who types /admin/config. The loader refuses before it
+// reads any settings, so the page shows the locked-door card: the art says
+// why, the heading and helper say it in words, and the link goes back. The
+// tab strip and the save controls must not render — they belong to staff.
+
+beforeAll(() => {
+  useApiBase();
+});
+
+afterAll(() => {
+  clearApiBase();
+});
+
+beforeEach(() => {
+  installFetchMock();
+  writeSession({ token: "t-config", name: "Probe Member" });
+  setRespond(respondDefault);
+});
+
+afterEach(() => {
+  cleanup();
+  restoreFetchMock();
+  clearSession();
+  window.localStorage.clear();
+});
+
+function respondDefault(url: string): Response {
+  if (url.endsWith("/users/me")) {
+    return jsonResponse({
+      id: "22222222-2222-4222-8222-222222222222",
+      role: "member",
+      name: "Probe Member",
+      platformAdmin: false,
+    });
+  }
+  return jsonResponse({ data: [], nextCursor: null, hasMore: false });
+}
+
+function renderConfig(): ReturnType<typeof render> {
+  const router = createMemoryRouter(routes, { initialEntries: ["/admin/config"] });
+  return render(<RouterProvider router={router} />);
+}
+
+describe("AdminConfigPage: forbidden", () => {
+  it("draws the locked staff door and hides it from screen readers", async () => {
+    renderConfig();
+
+    await screen.findByRole("heading", { level: 1, name: "You do not have access to this page" });
+    const art = document.querySelector('svg[focusable="false"]');
+    expect(art).toBeTruthy();
+    expect(art?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("keeps the refusal in words: one h1, the reason and the way back", async () => {
+    renderConfig();
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "You do not have access to this page" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Only Fenzit staff can change app settings.")).toBeInTheDocument();
+    const back = screen.getByRole("link", { name: "Back to overview" });
+    expect(back).toHaveAttribute("href", "/admin");
+
+    // One heading, and it names the section for assistive technology.
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    const section = screen.getByRole("region", { name: "You do not have access to this page" });
+    expect(section).toBeInTheDocument();
+  });
+
+  it("does not show the staff tab strip or read any settings", async () => {
+    renderConfig();
+
+    await screen.findByRole("heading", { level: 1, name: "You do not have access to this page" });
+    expect(screen.queryByRole("navigation", { name: "App settings sections" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /save/i })).toBeNull();
+    // Only the identity read happened; the settings endpoints were never hit.
+    const requests = sentRequests();
+    expect(requests.length).toBeGreaterThan(0);
+    expect(requests.every((request) => request.url.endsWith("/users/me"))).toBe(true);
+  });
+});

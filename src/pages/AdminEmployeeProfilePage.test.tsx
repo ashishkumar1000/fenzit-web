@@ -502,6 +502,51 @@ describe("Employee profile: a stale or foreign id", () => {
     await screen.findByText(/no longer in your team/i);
     expect(screen.getByRole("heading", { level: 1, name: "Employee" })).toBeTruthy();
   });
+
+  it("hides the dead-end drawing from screen readers", async () => {
+    installFetchMock();
+    setRespond((url) => {
+      const path = new URL(url, "http://localhost").pathname;
+      if (path.endsWith("/users/me")) return jsonResponse(OWNER);
+      if (path.endsWith("/members/u-a"))
+        return jsonResponse({ error_code: "RESOURCE_NOT_FOUND", message: "gone" }, 404);
+      return jsonResponse({});
+    });
+    renderAt("/admin/company/employees/u-a");
+    await screen.findByText(/no longer in your team/i);
+
+    // Decorative only: drawn, but skipped by assistive tech. The message and
+    // the way back stay the first things read.
+    const stateRegion = screen.getByRole("region", { name: "Employee" });
+    const art = stateRegion.querySelector("svg");
+    expect(art).not.toBeNull();
+    expect(art?.getAttribute("aria-hidden")).toBe("true");
+    expect(art?.getAttribute("focusable")).toBe("false");
+    expect(art?.getAttribute("viewBox")).toBe("0 0 340 300");
+    const back = screen.getByRole("link", { name: "Back to All Employees" });
+    expect(
+      back.compareDocumentPosition(art as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("draws the same scene when the read failed, so both dead ends look alike", async () => {
+    installFetchMock();
+    setRespond((url) => {
+      const path = new URL(url, "http://localhost").pathname;
+      if (path.endsWith("/users/me")) return jsonResponse(OWNER);
+      if (path.endsWith("/members/u-a"))
+        return jsonResponse({ error_code: "INTERNAL_ERROR", message: "boom" }, 500);
+      return jsonResponse({});
+    });
+    renderAt("/admin/company/employees/u-a");
+    await screen.findByText(/could not load this page/i);
+
+    const art = screen.getByRole("region", { name: "Employee" }).querySelector("svg");
+    expect(art).not.toBeNull();
+    expect(art?.getAttribute("aria-hidden")).toBe("true");
+    expect(art?.getAttribute("viewBox")).toBe("0 0 340 300");
+    expect(screen.getByRole("button", { name: "Try Again" })).toBeTruthy();
+  });
 });
 
 describe("Employee profile: moving between employees", () => {

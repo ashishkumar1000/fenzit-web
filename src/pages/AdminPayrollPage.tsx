@@ -1,4 +1,9 @@
-import { Link, useLoaderData, useLocation, useNavigation } from "react-router";
+import { Link, useLoaderData, useLocation, useNavigation, useRevalidator } from "react-router";
+// Focus handoff after a successful retry is UI lifecycle only; no data is
+// read or synced here — the router loader still owns every read.
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- UI focus lifecycle only
+import { useEffect, useRef } from "react";
+import { RefreshCw } from "lucide-react";
 import type { adminPayrollLoader } from "../features/admin/payrollLoaders";
 import { RegionTableSkeleton } from "../features/admin/components/RegionSkeleton";
 import { Tabs } from "../features/admin/components/Tabs";
@@ -11,6 +16,8 @@ import { StatutoryPanel } from "../features/admin/components/payroll/StatutoryPa
 import { RunsPanel } from "../features/admin/components/payroll/RunsPanel";
 import { ExtrasPanel } from "../features/admin/components/payroll/ExtrasPanel";
 import { AuditPanel } from "../features/admin/components/payroll/AuditPanel";
+import { PayrollUnavailableArt } from "../features/admin/components/PayrollUnavailableArt";
+import { Button } from "../components/ui/Button";
 import styles from "./AdminPayrollPage.module.css";
 
 /**
@@ -36,6 +43,17 @@ export function AdminPayrollPage() {
   const data = useLoaderData<typeof adminPayrollLoader>();
   const location = useLocation();
   const navigation = useNavigation();
+  const revalidator = useRevalidator();
+  const retrying = revalidator.state !== "idle";
+  // A retry that succeeds replaces this card with the page; the clicked
+  // button vanishes, so focus must land on the page heading instead of
+  // falling back to <body>.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const wasFailed = useRef(data.state === "failed");
+  useEffect(() => {
+    if (wasFailed.current && data.state !== "failed") headingRef.current?.focus();
+    wasFailed.current = data.state === "failed";
+  }, [data.state]);
   // The panel region's load: every address change on this page (tab, month)
   // is a genuine refetch — while it persists past the delay the panel below
   // the tab strip stands in. A different page's navigation is the shell's
@@ -52,9 +70,26 @@ export function AdminPayrollPage() {
   if (data.state === "failed") {
     return (
       <div className={styles.card}>
-        <p className={styles.failed} role="alert">
-          This page could not load. Try opening it again from the menu.
-        </p>
+        <div className={styles.failedLayout}>
+          <div className={styles.failedArt}>
+            <PayrollUnavailableArt />
+          </div>
+          <div className={styles.failedBody}>
+            <p className={styles.failed} role="alert">
+              This page could not load.
+            </p>
+            <Button onClick={() => revalidator.revalidate()} disabled={retrying}>
+              {retrying ? (
+                "Trying…"
+              ) : (
+                <>
+                  <RefreshCw size={16} aria-hidden="true" />
+                  Try again
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -64,7 +99,7 @@ export function AdminPayrollPage() {
       <TopBar />
       <header className={styles.pageHead}>
         <div>
-          <h1 className={styles.heading}>
+          <h1 className={styles.heading} ref={headingRef} tabIndex={-1}>
             Salary
             <RolePill role="company_admin" isOwner={data.isOwner} size="heading" />
           </h1>

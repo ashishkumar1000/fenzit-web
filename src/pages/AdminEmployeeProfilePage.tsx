@@ -31,6 +31,7 @@ import { ProfileAttendancePanel } from "../features/admin/components/employee/Pr
 import { ProfileLeavePanel } from "../features/admin/components/employee/ProfileLeavePanel";
 import { ProfilePayrollPanel } from "../features/admin/components/employee/ProfilePayrollPanel";
 import { ProfileAppAccessPanel } from "../features/admin/components/employee/ProfileAppAccessPanel";
+import { EmployeeGoneArt } from "../features/admin/components/EmployeeGoneArt";
 import {
   RegionFormSkeleton,
   RegionTableSkeleton,
@@ -85,30 +86,47 @@ export function AdminEmployeeProfilePage() {
   if (data.state === "not-found") {
     return (
       <section className={styles.main} aria-labelledby="employee-state-title">
-        <h1 id="employee-state-title" className={styles.heading}>
-          Employee
-        </h1>
-        <p className={styles.error} role="alert">
-          This person is no longer in your team, or the link may be incorrect.
-        </p>
-        <LinkButton to="/admin/company/employees" variant="secondary">
-          Back to All Employees
-        </LinkButton>
+        <div className={styles.deadEnd}>
+          <div className={styles.deadEndCopy}>
+            <h1 id="employee-state-title" className={styles.heading}>
+              Employee
+            </h1>
+            <p className={styles.error} role="alert">
+              This person is no longer in your team, or the link may be incorrect.
+            </p>
+            <LinkButton to="/admin/company/employees" variant="secondary">
+              Back to All Employees
+            </LinkButton>
+          </div>
+          <div className={styles.deadEndArt}>
+            <EmployeeGoneArt />
+          </div>
+        </div>
       </section>
     );
   }
   if (data.state === "failed") {
     return (
       <section className={styles.main} aria-labelledby="employee-state-title">
-        <h1 id="employee-state-title" className={styles.heading}>
-          Employee
-        </h1>
-        <p className={styles.error} role="alert">
-          We could not load this page. Please check your internet connection and try again.
-        </p>
-        <Button onClick={() => revalidator.revalidate()} disabled={revalidator.state !== "idle"}>
-          {revalidator.state !== "idle" ? "Loading…" : "Try Again"}
-        </Button>
+        <div className={styles.deadEnd}>
+          <div className={styles.deadEndCopy}>
+            <h1 id="employee-state-title" className={styles.heading}>
+              Employee
+            </h1>
+            <p className={styles.error} role="alert">
+              We could not load this page. Please check your internet connection and try again.
+            </p>
+            <Button
+              onClick={() => revalidator.revalidate()}
+              disabled={revalidator.state !== "idle"}
+            >
+              {revalidator.state !== "idle" ? "Loading…" : "Try Again"}
+            </Button>
+          </div>
+          <div className={styles.deadEndArt}>
+            <EmployeeGoneArt />
+          </div>
+        </div>
       </section>
     );
   }

@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { routes } from "../app/routes";
 import { clearSession, readSession, writeSession } from "../services/session";
@@ -150,6 +150,12 @@ describe("AdminEmployeeBatchPage: a stopped import", () => {
 });
 
 describe("AdminEmployeeBatchPage: a loader that cannot show the batch", () => {
+  function art(): SVGElement {
+    const drawing = document.querySelector('svg[focusable="false"]');
+    if (!(drawing instanceof SVGElement)) throw new Error("the import batch drawing is missing");
+    return drawing;
+  }
+
   it("a malformed id is not found without asking the server", async () => {
     start();
     serveBatch(() => jsonResponse(batch()));
@@ -160,6 +166,24 @@ describe("AdminEmployeeBatchPage: a loader that cannot show the batch", () => {
     expect(batchCalls()).toBe(0);
   });
 
+  it("a missing batch is drawn, quietly, above the sentence it explains", async () => {
+    start();
+    serveBatch(() => jsonResponse(batch()));
+    renderBatch("not-a-batch-id");
+    const message = await screen.findByText(/We could not find this import/);
+
+    // Decorative only: drawn, but skipped by assistive tech. The sentence
+    // stays the first thing read, and there is no retry for a bad address.
+    const drawing = art();
+    expect(drawing).not.toBeNull();
+    expect(drawing.getAttribute("aria-hidden")).toBe("true");
+    expect(drawing.getAttribute("focusable")).toBe("false");
+    expect(
+      drawing.compareDocumentPosition(message) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /try again/i })).toBeNull();
+  });
+
   it("a failed read says so and offers the way back", async () => {
     start();
     serveBatch(() => apiError(500, "INTERNAL_ERROR"));
@@ -167,6 +191,47 @@ describe("AdminEmployeeBatchPage: a loader that cannot show the batch", () => {
 
     expect(await screen.findByText(/We could not load the import details/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to import" })).toBeInTheDocument();
+  });
+
+  it("a failed read draws the same scene, decorative, with an in-place retry", async () => {
+    start();
+    serveBatch(() => apiError(500, "INTERNAL_ERROR"));
+    renderBatch();
+    await screen.findByText(/We could not load the import details/);
+
+    const drawing = art();
+    expect(drawing).not.toBeNull();
+    expect(drawing.getAttribute("aria-hidden")).toBe("true");
+    expect(drawing.getAttribute("focusable")).toBe("false");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+  });
+
+  it("Try again re-runs the loader and brings the batch back without a reload", async () => {
+    start();
+    serveBatch((call) =>
+      call === 1
+        ? apiError(500, "INTERNAL_ERROR")
+        : jsonResponse(
+            batch({
+              status: "done",
+              created: 1,
+              total: 1,
+              finishedAt: "2026-11-30T10:00:00.000Z",
+              rows: [batchRow(2, "created")],
+            }),
+          ),
+    );
+    renderBatch();
+    await screen.findByText(/We could not load the import details/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Employees added successfully" }),
+    ).toBeInTheDocument();
+    expect(batchCalls()).toBe(2);
+    // The retry button unmounted; focus lands on the batch heading.
+    expect(document.activeElement?.id).toBe("import-batch-title");
   });
 });
 

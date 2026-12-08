@@ -1,6 +1,12 @@
-import { useState } from "react";
-import { Link, Navigate, useLoaderData } from "react-router";
+// Focus handoff after a successful retry is UI lifecycle only; no data is
+// read or synced here.
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- UI focus lifecycle only
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, Navigate, useLoaderData, useRevalidator } from "react-router";
 import { Clock } from "lucide-react";
+import { Button } from "../components/ui/Button";
+import { LinkButton } from "../components/ui/LinkButton";
+import { ImportBatchGoneArt } from "../features/admin/components/ImportBatchGoneArt";
 import type { batchLoader } from "../features/admin/employeeImport/batchLoader";
 import { useBatchPolling } from "../features/admin/employeeImport/useBatchPolling";
 import { BatchProgress } from "../features/admin/employeeImport/BatchProgress";
@@ -24,29 +30,41 @@ import styles from "./AdminEmployeeBatchPage.module.css";
  */
 export function AdminEmployeeBatchPage() {
   const data = useLoaderData<typeof batchLoader>();
+  const revalidator = useRevalidator();
+  const retrying = revalidator.state !== "idle";
+  // A successful retry replaces the card (and the clicked button) with the
+  // batch view; move focus to the new page heading instead of losing it.
+  const gone = data.state === "not_found" || data.state === "failed";
+  const hadGone = useRef(false);
+  useEffect(() => {
+    if (gone) {
+      hadGone.current = true;
+      return;
+    }
+    if (hadGone.current) {
+      document.getElementById("import-batch-title")?.focus();
+      hadGone.current = false;
+    }
+  }, [gone]);
   if (data.state === "not_found") {
     return (
-      <div className={styles.page}>
-        <p className={styles.notice} role="alert">
-          We could not find this import. It may belong to another company, or the link may be
-          incorrect.
-        </p>
-        <Link to="/admin/company/employees/import" className={styles.secondaryLink}>
+      <BatchGoneCard message="We could not find this import. It may belong to another company, or the link may be incorrect.">
+        <LinkButton to="/admin/company/employees/import" variant="secondary">
           Back to import
-        </Link>
-      </div>
+        </LinkButton>
+      </BatchGoneCard>
     );
   }
   if (data.state === "failed") {
     return (
-      <div className={styles.page}>
-        <p className={styles.notice} role="alert">
-          We could not load the import details. Please try again.
-        </p>
-        <Link to="/admin/company/employees/import" className={styles.secondaryLink}>
+      <BatchGoneCard message="We could not load the import details. Please try again.">
+        <Button onClick={() => revalidator.revalidate()} disabled={retrying}>
+          {retrying ? "Trying…" : "Try again"}
+        </Button>
+        <LinkButton to="/admin/company/employees/import" variant="secondary">
           Back to import
-        </Link>
-      </div>
+        </LinkButton>
+      </BatchGoneCard>
     );
   }
   // Keyed by the batch, so a different id starts clean (own timer and state).
@@ -57,6 +75,32 @@ export function AdminEmployeeBatchPage() {
       batchId={data.batchId}
       initial={data.initial}
     />
+  );
+}
+
+/**
+ * The page when the batch itself cannot be shown: one calm card, the drawing
+ * of a sheet still in hand, then the sentence and the way forward. It is
+ * centred and quiet because the owner opens this page wondering whether the
+ * employees were added, and a wall of red answers a question they did not ask.
+ */
+function BatchGoneCard({ message, children }: { message: string; children: ReactNode }) {
+  return (
+    <div className={styles.page}>
+      <section className={styles.stateCard}>
+        <div className={styles.stateLayout}>
+          <div className={styles.stateArt}>
+            <ImportBatchGoneArt />
+          </div>
+          <div className={styles.stateBody}>
+            <p className={styles.stateMessage} role="alert">
+              {message}
+            </p>
+            <div className={styles.stateActions}>{children}</div>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -135,7 +179,9 @@ function BatchView({
       <ImportBreadcrumb current="Bulk import" />
       <header className={styles.head}>
         <div className={styles.titles}>
-          <h1 className={styles.heading}>{title}</h1>
+          <h1 id="import-batch-title" className={styles.heading} tabIndex={-1}>
+            {title}
+          </h1>
           <p className={styles.lede}>
             {batch.fileName}
             {running

@@ -325,6 +325,41 @@
   color: var(--color-text-body);
 }
 
+/* The page's two dead ends (a stale id, a failed read): one drawing for both,
+   placed beside the message once there is room for it. The copy comes first in
+   reading order and the sketch second — the message and its one way out never
+   wait on the picture. */
+.deadEnd {
+  display: grid;
+  width: 100%;
+  gap: var(--space-5);
+}
+
+.deadEndCopy {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.deadEndArt {
+  display: grid;
+  place-items: center;
+  width: min(100%, 240px);
+  justify-self: start;
+}
+
+@media (min-width: 720px) {
+  .deadEnd {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    align-items: center;
+    gap: var(--space-6);
+  }
+
+  .deadEndArt {
+    justify-self: end;
+  }
+}
+
 /* A plain fact (the owner is not tracked), not a failure. */
 .note {
   margin: 0;

@@ -10,6 +10,7 @@ import {
 } from "react-router";
 import { Button } from "../components/ui/Button";
 import { pushToast } from "../components/ui/toastStore";
+import { ConfigLockedArt } from "../features/admin/components/ConfigLockedArt";
 import { ConfigForm } from "../features/admin/config/ConfigForm";
 import { ConfigTabs } from "../features/admin/config/ConfigTabs";
 import { ConfigSkeleton } from "../features/admin/config/ConfigSkeleton";
@@ -51,13 +52,20 @@ export function AdminConfigPage() {
   if (data.state === "forbidden") {
     return (
       <section className={styles.page} aria-labelledby="config-forbidden-title">
-        <h1 id="config-forbidden-title" className={styles.title}>
-          You do not have access to this page
-        </h1>
-        <p className={styles.helper}>Only Fenzit staff can change app settings.</p>
-        <Link to="/admin" className={styles.backLink}>
-          Back to overview
-        </Link>
+        <div className={styles.forbidden}>
+          <div className={styles.forbiddenArt}>
+            <ConfigLockedArt />
+          </div>
+          <div className={styles.forbiddenBody}>
+            <h1 id="config-forbidden-title" className={styles.forbiddenTitle}>
+              You do not have access to this page
+            </h1>
+            <p className={styles.helper}>Only Fenzit staff can change app settings.</p>
+            <Link to="/admin" className={styles.backLink}>
+              Back to overview
+            </Link>
+          </div>
+        </div>
       </section>
     );
   }

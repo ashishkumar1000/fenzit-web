@@ -1,0 +1,40 @@
+/* One colour: the primary blue. Lines and solid parts use it; cut-outs use
+ * the pale tint of the same hue. The scene sits directly on the card's own
+ * surface. Its column sizes it; here it only caps the width. */
+.art {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+/* Solid shapes */
+.solid {
+  fill: var(--color-primary);
+  stroke: var(--color-primary);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+/* Cut-outs: the pale tint, outlined in the primary colour */
+.tint {
+  fill: var(--color-primary-soft);
+  stroke: var(--color-primary);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.thin {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+@media (min-width: 768px) {
+  .art {
+    max-width: 280px;
+  }
+}

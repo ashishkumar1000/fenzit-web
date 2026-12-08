@@ -75,7 +75,42 @@
   color: var(--color-text-body);
 }
 
-/* The forbidden state offers a way back, like every other console refusal. */
+/* The forbidden state offers a way back, like every other console refusal. It
+   sits in one calm card: the locked staff door explains the refusal, then the
+   heading, the reason and the way back. */
+.forbidden {
+  display: grid;
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.forbiddenArt {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+
+.forbiddenBody {
+  display: grid;
+  gap: var(--space-3);
+  align-content: center;
+  min-width: 0;
+}
+
+.forbiddenTitle {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
 .backLink {
   justify-self: start;
   display: inline-flex;
@@ -119,6 +154,13 @@
 
   .title {
     font-size: var(--font-size-3xl);
+  }
+
+  .forbidden {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    align-items: center;
+    gap: var(--space-6);
+    padding: var(--space-6);
   }
 }
 

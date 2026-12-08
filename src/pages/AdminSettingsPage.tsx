@@ -1,4 +1,5 @@
 import { Link, useLoaderData, useRevalidator } from "react-router";
+import { SettingsUnavailableArt } from "../features/admin/components/SettingsUnavailableArt";
 import { Tabs } from "../features/admin/components/Tabs";
 import { EmployeeAppTab } from "../features/admin/settings/EmployeeAppTab";
 import { OverrideSheet } from "../features/admin/settings/OverrideSheet";
@@ -55,21 +56,26 @@ export function AdminSettingsPage() {
 
       {data.state === "failed" ? (
         <section className={styles.failed} role="alert">
-          <h2 className={styles.failedTitle}>We could not load these settings.</h2>
-          <p className={styles.failedHelp}>
-            {data.reason === "unavailable"
-              ? "These settings are not available on the server yet. Please try again after the server is updated."
-              : "We could not connect to the server. Please try again. No changes were made."}
-          </p>
-          <button
-            type="button"
-            className={styles.retry}
-            onClick={() => {
-              void revalidator.revalidate();
-            }}
-          >
-            {revalidator.state === "loading" ? "Trying…" : "Try again"}
-          </button>
+          <div className={styles.failedArt}>
+            <SettingsUnavailableArt />
+          </div>
+          <div className={styles.failedBody}>
+            <h2 className={styles.failedTitle}>We could not load these settings.</h2>
+            <p className={styles.failedHelp}>
+              {data.reason === "unavailable"
+                ? "These settings are not available on the server yet. Please try again after the server is updated."
+                : "We could not connect to the server. Please try again. No changes were made."}
+            </p>
+            <button
+              type="button"
+              className={styles.retry}
+              onClick={() => {
+                void revalidator.revalidate();
+              }}
+            >
+              {revalidator.state === "loading" ? "Trying…" : "Try again"}
+            </button>
+          </div>
         </section>
       ) : (
         <>

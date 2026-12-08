@@ -57,6 +57,8 @@
   color: var(--color-text-muted);
 }
 
+/* The failure card: a sketched panel above the reason on a phone, beside it
+   from a tablet up, so the copy keeps the first line at every width. */
 .failed {
   display: flex;
   flex-direction: column;
@@ -67,6 +69,41 @@
   border-radius: var(--radius-lg);
   background: var(--color-surface-card);
   box-shadow: var(--shadow-sm);
+}
+
+/* Decorative, and sized to sit inside the card rather than lead the page. */
+.failedArt {
+  align-self: center;
+  width: 100%;
+  max-width: 176px;
+  margin-bottom: var(--space-1);
+}
+
+.failedBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+@media (min-width: 720px) {
+  .failed {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-5);
+    padding: var(--space-5);
+  }
+
+  .failedArt {
+    flex: 0 0 200px;
+    align-self: auto;
+    max-width: 200px;
+    margin-bottom: 0;
+  }
+
+  .failedBody {
+    flex: 1 1 auto;
+  }
 }
 
 .failedTitle {

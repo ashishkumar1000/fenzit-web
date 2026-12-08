@@ -48,6 +48,12 @@
   gap: var(--space-3);
 }
 
+/* Focused only after a successful retry lands the page back; a heading is
+ * a landing point, not a control, so it draws no ring. */
+.heading:focus {
+  outline: none;
+}
+
 .lede {
   margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
@@ -62,7 +68,48 @@
   padding: var(--space-6);
 }
 
+/* The failed load: art, the pinned sentence, then the retry. Art above the
+   words on a phone; beside them once there is room. */
+.failedLayout {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+  max-width: 600px;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.failedArt {
+  width: 100%;
+  max-width: 220px;
+}
+
+.failedBody {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+}
+
 .failed {
   margin: 0;
   color: var(--color-text-body);
+  text-wrap: pretty;
+}
+
+@media (min-width: 720px) {
+  .failedLayout {
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-6);
+    justify-items: start;
+    text-align: left;
+  }
+
+  .failedArt {
+    max-width: none;
+  }
+
+  .failedBody {
+    justify-items: start;
+  }
 }
