@@ -265,12 +265,32 @@ describe("Console: access", () => {
 
     expect(
       await screen.findByText(
-        "We could not check your access. Please check your internet connection and try again.",
+        "We couldn't connect to our server. Please check your internet connection and try again.",
       ),
     ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "We couldn't check your account",
+    );
     expect(screen.getByRole("button", { name: "Try Again" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "+91 92792 30451" })).toHaveAttribute(
+      "href",
+      "tel:+919279230451",
+    );
     // The sign-in is kept: a connection failure is not a signed-out state.
     expect(window.localStorage.getItem(SESSION_KEY)).not.toBeNull();
+  });
+
+  it("lets a stuck person sign in again from the failure card", async () => {
+    writeSession({ token: "tok-1", name: null });
+    meAnswers.push(() => {
+      throw new TypeError("network down");
+    });
+
+    renderAdmin();
+    fireEvent.click(await screen.findByRole("button", { name: "Log In Again" }));
+
+    expect(await screen.findByRole("heading", { name: "Log in to Fenzit" })).toBeInTheDocument();
+    expect(window.localStorage.getItem(SESSION_KEY)).toBeNull();
   });
 
   it("recovers on Try Again without a fresh sign-in", async () => {

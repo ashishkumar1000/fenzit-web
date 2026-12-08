@@ -19,6 +19,7 @@ import {
 // eslint-disable-next-line no-restricted-imports -- UI navigation/visibility sync only; no data fetched here
 import { useEffect, useRef, useState } from "react";
 import {
+  ArrowRight,
   CircleQuestionMark,
   Flag,
   LogOut,
@@ -26,9 +27,12 @@ import {
   Palmtree,
   PanelLeftClose,
   PanelLeftOpen,
+  Phone,
+  RefreshCw,
   Settings,
   X,
 } from "lucide-react";
+import { SALES_PHONE_DISPLAY, SALES_PHONE_HREF } from "../config/contact";
 import { CLIENT_ONLY_TITLES } from "../app/pageMeta";
 import { Button } from "../components/ui/Button";
 import { Container } from "../components/ui/Container";
@@ -46,6 +50,7 @@ import {
   RegionRowsSkeleton,
   RegionTilesSkeleton,
 } from "../features/admin/components/RegionSkeleton";
+import { AccessCheckArt } from "../features/admin/components/AccessCheckArt";
 import type { adminLoader, ConsoleRole } from "../features/admin/adminLoader";
 import {
   ConsoleArt,
@@ -410,6 +415,14 @@ export function AdminLayout() {
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, [ownerOrBlocked, revalidator]);
 
+  // The failure card replaces the checking screen in place (same route), so
+  // focus would stay on a removed element. Put it on the heading that says
+  // what happened; it is programmatic focus, so no ring is drawn.
+  const errorHeadingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (data.status === "failed") errorHeadingRef.current?.focus();
+  }, [data.status]);
+
   // A different console page is loading (a route navigation — includes the
   // target page's first lazy chunk and both loader levels): the content
   // region stands in with the target page's archetype while the load
@@ -451,18 +464,70 @@ export function AdminLayout() {
 
   if (data.status === "failed") {
     return (
-      <div className={styles.page}>
-        <Container>
-          <main className={styles.main}>
-            <h1 className={styles.heading}>Console</h1>
-            <p className={styles.error} role="alert">
-              We could not check your access. Please check your internet connection and try again.
-            </p>
-            <Button onClick={() => revalidator.revalidate()} disabled={busy}>
-              {busy ? "Checking…" : "Try Again"}
-            </Button>
-          </main>
-        </Container>
+      <div className={styles.accessPage}>
+        <title>{CLIENT_ONLY_TITLES["/admin"]}</title>
+        <header className={styles.accessBar}>
+          <Container>
+            <BrandMark />
+          </Container>
+        </header>
+        <main className={styles.accessMain}>
+          <div className={styles.accessCard}>
+            <div className={styles.accessArt}>
+              <AccessCheckArt />
+            </div>
+            <div className={styles.accessBody}>
+              <h1
+                id="access-error-title"
+                className={styles.accessTitle}
+                tabIndex={-1}
+                ref={errorHeadingRef}
+              >
+                We couldn&apos;t check your account
+              </h1>
+              <p className={styles.accessLead} role="alert">
+                We couldn&apos;t connect to our server. Please check your internet connection and
+                try again.
+              </p>
+              <div className={styles.accessActions}>
+                <Button
+                  onClick={() => revalidator.revalidate()}
+                  disabled={busy}
+                  className={styles.accessPrimary}
+                >
+                  {busy ? (
+                    "Checking…"
+                  ) : (
+                    <>
+                      <RefreshCw size={16} aria-hidden="true" />
+                      Try Again
+                    </>
+                  )}
+                </Button>
+                <button type="button" className={styles.accessSecondary} onClick={logOut}>
+                  Log In Again
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>
+              </div>
+              <hr className={styles.accessRule} />
+              <div className={styles.accessSupport}>
+                <p className={styles.accessHelp}>
+                  <Phone size={15} aria-hidden="true" />
+                  <span>
+                    Still having trouble? Call us at{" "}
+                    <a className={styles.accessPhone} href={SALES_PHONE_HREF}>
+                      {SALES_PHONE_DISPLAY}
+                    </a>
+                    .
+                  </span>
+                </p>
+                <p className={styles.accessNote}>
+                  You&apos;re still logged in. Nothing has changed.
+                </p>
+              </div>
+            </div>
+          </div>
+        </main>
       </div>
     );
   }

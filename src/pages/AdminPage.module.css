@@ -510,6 +510,210 @@
   color: var(--color-danger);
 }
 
+/* ── The access check could not run ──────────────────────────────────
+   Shown when the loader cannot ask the server who the person is
+   (offline, or the server is unreachable). The console shell is not
+   loaded yet, so this is a self-contained recovery page under the brand
+   bar: one friendly doodle — the same sketch style as the 404 — says
+   what happened at a glance, then the card offers a retry, a fresh
+   sign-in, and the way out if it keeps failing. Flat surfaces, tokens
+   only, and the illustration sits directly on the card with no tinted
+   block behind it. */
+
+.accessPage {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--color-surface-page);
+}
+
+.accessBar {
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-card);
+}
+
+.accessMain {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6) var(--space-4);
+  padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+}
+
+.accessCard {
+  display: grid;
+  width: min(100%, 760px);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  animation: accessRise var(--motion-duration-base) var(--motion-ease-out) both;
+}
+
+@keyframes accessRise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accessCard {
+    animation: none;
+  }
+}
+
+.accessArt {
+  display: grid;
+  place-items: center;
+  padding: var(--space-6) var(--space-6) 0;
+}
+
+.accessArt svg {
+  max-width: 220px;
+}
+
+.accessBody {
+  padding: var(--space-2) var(--space-6) var(--space-6);
+}
+
+@media (min-width: 960px) {
+  .accessCard {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: center;
+  }
+
+  .accessArt {
+    padding: var(--space-8);
+  }
+
+  .accessArt svg {
+    max-width: 300px;
+  }
+
+  .accessBody {
+    padding: var(--space-8) var(--space-8) var(--space-8) 0;
+  }
+}
+
+.accessTitle {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-extra);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--color-text-strong);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* Focused only by the move to the failure card, never by Tab: the heading
+ * is a landing point, not a control, so it draws no ring. */
+.accessTitle:focus {
+  outline: none;
+}
+
+.accessLead {
+  max-width: 44ch;
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+.accessActions {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.accessPrimary {
+  width: 100%;
+}
+
+.accessSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--touch-comfort);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.accessSecondary:hover {
+  background: var(--color-surface-sunken);
+  color: var(--color-primary);
+}
+
+.accessSecondary:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.accessRule {
+  margin: var(--space-5) 0 var(--space-3);
+  border: 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.accessSupport {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.accessHelp {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.accessHelp svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.accessPhone {
+  color: var(--color-text-strong);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.accessPhone:hover {
+  text-decoration: underline;
+}
+
+.accessNote {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
 /* ── Wide screens: sidebar console ──────────────────────────────────── */
 
 @media (min-width: 960px) {
