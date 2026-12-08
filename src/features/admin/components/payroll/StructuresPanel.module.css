@@ -3,6 +3,9 @@
 
 .stack {
   display: grid;
+  /* One column that can always shrink to the card's own width: a fixed-width
+     control inside a card must never widen the page on a phone. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
 }
 
@@ -23,27 +26,82 @@
   white-space: pre-line;
 }
 
-.panelLede {
-  composes: panelLede from "./panelChrome.module.css";
-  white-space: pre-line;
-}
-
 .panelTitle {
   margin: 0;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-xl);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-strong);
 }
 
-.panelHead {
+/* The card's head: a tinted chip, then the title and its paragraph on the
+   title's own left edge. */
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.iconChip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.headText {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+/* The title and its explanation trigger sit on one line, the tip flush with
+   the words it explains. */
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The employee's name and the one action that adds a revision. */
+.employeeRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
+  flex-wrap: wrap;
 }
 
+.employeeName {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
+/* The picker, at the width a name and its code need to read comfortably. */
 .pickerRow {
-  max-width: 420px;
+  display: flex;
+}
+
+.picker {
+  display: grid;
+  inline-size: 100%;
+  max-inline-size: 420px;
+}
+
+.divider {
+  block-size: 1px;
+  background: var(--color-border-subtle);
+}
+
+/* The editor lands below the revisions; when a click brings it into view it
+   stops a comfortable distance under the top edge. */
+.editorSlot {
+  scroll-margin-block-start: var(--space-6);
 }
 
 /* The tab's card-level action: one height, one radius, one label step on
@@ -53,9 +111,9 @@
   align-items: center;
   min-height: var(--touch-min);
   border: 1px solid var(--color-border-default);
-  background: var(--color-surface-page);
+  background: var(--color-surface-card);
   color: var(--color-text-strong);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   padding: 0 var(--space-4);
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
@@ -92,9 +150,9 @@
 .revision {
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-md);
-  padding: var(--space-4);
+  overflow: hidden;
   display: grid;
-  gap: var(--space-3);
+  gap: 0;
 }
 
 .revisionHead {
@@ -102,8 +160,14 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-border-subtle);
   font-size: var(--font-size-sm);
   color: var(--color-text-body);
+}
+
+.tableWrap {
+  overflow-x: auto;
 }
 
 .revisionDate {
@@ -120,17 +184,27 @@
   text-align: left;
   color: var(--color-text-muted);
   font-weight: var(--font-weight-medium);
-  padding: var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--color-border-subtle);
+  padding: var(--space-2) var(--space-4);
+  border-block-end: 1px solid var(--color-border-subtle);
 }
 
 .linesTable td {
-  padding: var(--space-2);
-  border-bottom: 1px solid var(--color-border-subtle);
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-border-subtle);
   color: var(--color-text-body);
 }
 
+.linesTable tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+/* Money reads on the right edge, where its digits line up column-wise. */
+.moneyCell {
+  text-align: end;
+}
+
 .computedCell {
+  text-align: end;
   color: var(--color-text-strong);
   font-variant-numeric: tabular-nums;
 }

@@ -3,7 +3,10 @@ import { useId } from "react";
 import type { adminPayrollAction } from "../../payrollAction";
 import { normalizeMoney, normalizePercent } from "../../payrollFormat";
 import type { FormulaNode, SalaryComponentView, SalaryStructureView } from "../../payrollViews";
+import { fmtDay } from "../../format";
+import { Dropdown } from "../Dropdown";
 import { describeFormula } from "./StructuresPanel";
+import { InfoTip } from "./InfoTip";
 import { Spinner } from "../../../../components/ui/Spinner";
 import { TextInput } from "../../../../components/ui/TextInput";
 import styles from "./StructureEditor.module.css";
@@ -164,13 +167,6 @@ export function StructureEditorCard({
 
   const usedIds = new Set(editor.lines.map((line) => line.componentId));
   const addable = activeComponents.filter((c) => !usedIds.has(c.id));
-  const basicInactive = library.some((c) => c.isBasic && !c.active);
-  // The BE requires the basic component's line in every structure even when
-  // that component is inactive — the hint must survive exactly the state
-  // where the save will certainly be refused.
-  const missingBasic =
-    library.some((c) => c.isBasic) &&
-    !editor.lines.some((line) => library.find((c) => c.id === line.componentId)?.isBasic === true);
 
   const update = (index: number, patch: Partial<EditorLine>): void => {
     setEditor({
@@ -253,15 +249,40 @@ export function StructureEditorCard({
   };
 
   const json = linesJson();
-  const ready =
-    /^\d{4}-\d{2}-\d{2}$/.test(editor.effectiveFrom) && editor.lines.length > 0 && json !== null;
+  const dateValid = /^\d{4}-\d{2}-\d{2}$/.test(editor.effectiveFrom);
+  const startLabel = dateValid ? fmtDay(editor.effectiveFrom) : "the date you pick";
+  const ready = dateValid && editor.lines.length > 0 && json !== null;
+
+  // Why Save is disabled, named per component: a generic sentence sends the
+  // reader hunting through the lines for the one that is empty.
+  const unfinished = editor.lines
+    .filter((line) => {
+      if (line.mode === "pinned") return line.original === undefined;
+      if (line.mode === "amount") {
+        return normalizeMoney(line.amount) === null && line.storedFormula === undefined;
+      }
+      return (
+        normalizePercent(line.percent) === null ||
+        line.ofComponentId === "" ||
+        (line.adjust !== "" && normalizeMoney(line.adjustValue) === null)
+      );
+    })
+    .map((line) => names.get(line.componentId) ?? line.componentName ?? "a component");
+  const saveReason =
+    editor.lines.length === 0
+      ? "Add at least one salary component before saving."
+      : !dateValid
+        ? "Pick a start date before saving."
+        : unfinished.length > 0
+          ? `Enter an amount or percentage for ${listOf(unfinished)} before saving.`
+          : "";
 
   if (saved) {
     return (
-      <div className={styles.card}>
-        <h2 className={styles.panelTitle}>Salary Structure Saved</h2>
+      <div className={styles.editorBody}>
+        <h3 className={styles.panelTitle}>Salary Structure Saved</h3>
         <p className={styles.savedMark} role="status">
-          {`${employeeName}'s new salary structure will start from ${editor.effectiveFrom}.\nYou can see it in the salary structure list above.`}
+          {`${employeeName}'s new salary structure will start from ${startLabel}.\nClose this form to see it in the salary structure list.`}
         </p>
         <div className={styles.editorActions}>
           <button type="button" className={styles.saveButton} onClick={() => setEditor(null)}>
@@ -273,30 +294,68 @@ export function StructureEditorCard({
   }
 
   return (
-    <div className={styles.card}>
-      <h2 className={styles.panelTitle}>Salary Details for {employeeName}</h2>
-      <p className={styles.panelLede}>
-        {`This salary structure will apply from ${editor.effectiveFrom}.\nIf you save it again with the same date, the old details for that date will be replaced.\nIf you choose a different date, a new salary structure will be created.`}
-      </p>
+    <div className={styles.editorBody}>
+      {/* The card's heading and the picker already name the employee on screen,
+          so the region's own heading is for screen readers and names whose
+          salary it is; the summary line leads it visually. */}
+      <h3 className={styles.srOnly}>{employeeName}&rsquo;s salary details</h3>
+      <div className={styles.effectiveNote}>
+        <ul className={styles.effectiveCopy}>
+          <li className={styles.point}>
+            Starts from <strong className={styles.emphasis}>{startLabel}</strong>.
+          </li>
+          <li className={styles.point}>
+            Saving again with the same date will{" "}
+            <strong className={styles.emphasis}>replace the old details</strong>.
+          </li>
+          <li className={styles.point}>
+            A different date will <strong className={styles.emphasis}>add new details</strong>.
+          </li>
+        </ul>
+      </div>
       <div className={styles.editorGrid}>
-        <TextInput
-          id={`${titleId}-date`}
-          label="Applies From"
-          type="date"
-          value={editor.effectiveFrom}
-          onChange={(value) => setEditor({ ...editor, effectiveFrom: value })}
-          hint={
-            "Choose the date from which this salary structure should start.\nTo use it from the beginning of a month, select the 1st.\nIf you select a date after the 1st, the new salary structure will start from the next month."
-          }
-        />
-        {missingBasic ? (
-          <p className={styles.hint} role="status">
-            Basic Salary is required. Please add it before saving this salary structure.
-            {basicInactive
-              ? " Basic Salary is currently turned off. Please turn it on before saving this salary structure."
-              : ""}
-          </p>
-        ) : null}
+        <div className={styles.formRow}>
+          <div className={styles.dateRow}>
+            <TextInput
+              id={`${titleId}-date`}
+              label="Start Date"
+              variant="floating"
+              type="date"
+              value={editor.effectiveFrom}
+              onChange={(value) => setEditor({ ...editor, effectiveFrom: value })}
+            />
+            <InfoTip label="When does the salary start?" title="Start Date">
+              <span>
+                Choose when the new salary should start. Select the 1st to start this month. Any
+                later date means it starts next month.
+              </span>
+            </InfoTip>
+          </div>
+          {addable.length > 0 ? (
+            <div className={styles.addRow}>
+              <Dropdown
+                label="Add a component"
+                hideLabel
+                controlWidth="full"
+                placeholder="Add a component…"
+                searchPlaceholder="Search components…"
+                options={addable.map((component) => ({
+                  value: component.id,
+                  // The flag names which one is Basic; a component whose own
+                  // name already says it does not need to say it twice.
+                  label:
+                    component.isBasic && !/basic/i.test(component.name)
+                      ? `${component.name} (Basic Salary)`
+                      : component.name,
+                }))}
+                value=""
+                onChange={(value) => {
+                  if (value !== "") addLine(value);
+                }}
+              />
+            </div>
+          ) : null}
+        </div>
         <div className={styles.lineList}>
           {editor.lines.map((line, index) => {
             const component = library.find((c) => c.id === line.componentId);
@@ -305,11 +364,10 @@ export function StructureEditorCard({
             const others = editor.lines.filter(
               (_, i) => i !== index && editor.lines[i].mode !== "pinned",
             );
+            const lineLabel = component?.name ?? line.componentName ?? "Component";
             return (
               <div key={line.componentId} className={styles.lineRow}>
-                <span className={styles.lineName}>
-                  {component?.name ?? line.componentName ?? "Component"}
-                </span>
+                <span className={styles.lineName}>{lineLabel}</span>
                 {line.mode === "pinned" ? (
                   <span className={styles.pinnedNote}>
                     {
@@ -322,50 +380,62 @@ export function StructureEditorCard({
                   </span>
                 ) : (
                   <span className={styles.lineControls}>
-                    <label className={styles.modeLabel}>
-                      <input
-                        type="radio"
-                        name={`${titleId}-mode-${index}`}
-                        checked={line.mode === "amount"}
-                        onChange={() => update(index, { mode: "amount" })}
-                      />
-                      Fixed Amount
-                    </label>
-                    <label className={styles.modeLabel}>
-                      <input
-                        type="radio"
-                        name={`${titleId}-mode-${index}`}
-                        checked={line.mode === "formula"}
-                        onChange={() => update(index, { mode: "formula" })}
-                      />
-                      Percentage
-                    </label>
+                    <span
+                      className={styles.modes}
+                      role="radiogroup"
+                      aria-label={`${lineLabel} calculation`}
+                    >
+                      <label className={styles.modeLabel}>
+                        <input
+                          className={styles.modeRadio}
+                          type="radio"
+                          name={`${titleId}-mode-${index}`}
+                          checked={line.mode === "amount"}
+                          onChange={() => update(index, { mode: "amount" })}
+                        />
+                        Fixed amount
+                      </label>
+                      <label className={styles.modeLabel}>
+                        <input
+                          className={styles.modeRadio}
+                          type="radio"
+                          name={`${titleId}-mode-${index}`}
+                          checked={line.mode === "formula"}
+                          onChange={() => update(index, { mode: "formula" })}
+                        />
+                        Percentage
+                      </label>
+                    </span>
                     {line.mode === "amount" ? (
-                      <TextInput
-                        id={`${titleId}-amount-${index}`}
-                        label="Amount"
-                        hideLabel
-                        inputMode="decimal"
-                        value={line.amount}
-                        onChange={(value) => update(index, { amount: value })}
-                        placeholder="20000.00"
-                        maxLength={16}
-                      />
-                    ) : (
-                      <span className={styles.formulaControls}>
+                      <span className={styles.amountField}>
                         <TextInput
-                          id={`${titleId}-pct-${index}`}
-                          label="Percent"
+                          id={`${titleId}-amount-${index}`}
+                          label={`${lineLabel} amount`}
                           hideLabel
                           inputMode="decimal"
-                          value={line.percent}
-                          onChange={(value) => update(index, { percent: value })}
-                          placeholder="40"
-                          maxLength={6}
+                          value={line.amount}
+                          onChange={(value) => update(index, { amount: value })}
+                          placeholder="20000.00"
+                          maxLength={16}
                         />
+                      </span>
+                    ) : (
+                      <span className={styles.formulaControls}>
+                        <span className={styles.percentField}>
+                          <TextInput
+                            id={`${titleId}-pct-${index}`}
+                            label={`${lineLabel} percentage`}
+                            hideLabel
+                            inputMode="decimal"
+                            value={line.percent}
+                            onChange={(value) => update(index, { percent: value })}
+                            placeholder="40"
+                            maxLength={6}
+                          />
+                        </span>
                         <span className={styles.formulaWord}>% of</span>
                         <select
-                          aria-label="Percent of component"
+                          aria-label={`Percent of component for ${lineLabel}`}
                           className={styles.ofSelect}
                           value={line.ofComponentId}
                           onChange={(event) => update(index, { ofComponentId: event.target.value })}
@@ -378,7 +448,7 @@ export function StructureEditorCard({
                           ))}
                         </select>
                         <select
-                          aria-label="Adjustment"
+                          aria-label={`Adjustment for ${lineLabel}`}
                           className={styles.adjustSelect}
                           value={line.adjust}
                           onChange={(event) =>
@@ -392,7 +462,7 @@ export function StructureEditorCard({
                         {line.adjust !== "" ? (
                           <TextInput
                             id={`${titleId}-adj-${index}`}
-                            label="Extra Amount"
+                            label={`${lineLabel} extra amount`}
                             hideLabel
                             inputMode="decimal"
                             value={line.adjustValue}
@@ -408,6 +478,7 @@ export function StructureEditorCard({
                 <button
                   type="button"
                   className={styles.removeButton}
+                  aria-label={`Remove ${lineLabel}`}
                   onClick={() => removeLine(index)}
                 >
                   Remove
@@ -416,29 +487,16 @@ export function StructureEditorCard({
             );
           })}
         </div>
-        {addable.length > 0 ? (
-          <div className={styles.addRow}>
-            <select
-              aria-label="Add a component"
-              className={styles.ofSelect}
-              value=""
-              onChange={(event) => addLine(event.target.value)}
-            >
-              <option value="">Add Salary Component...</option>
-              {addable.map((component) => (
-                <option key={component.id} value={component.id}>
-                  {component.name}
-                  {component.isBasic ? " (Basic Salary)" : ""}
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : null}
         {error !== "" ? (
           <p className={styles.errorLine} role="alert">
             {error}
           </p>
         ) : null}
+        {/* Always mounted: a live region that appears with its message is not
+            announced. It is empty whenever Save is enabled. */}
+        <p className={styles.saveBlocked} id={`${titleId}-blocked`} role="status">
+          {saveReason}
+        </p>
         <div className={styles.editorActions}>
           <button
             type="button"
@@ -448,17 +506,17 @@ export function StructureEditorCard({
           >
             Cancel
           </button>
-          {json === null ? (
-            <p className={styles.hint}>
-              Please enter an amount or percentage for every salary component before saving.
-            </p>
-          ) : null}
           <fetcher.Form method="post" className={styles.saveForm}>
             <input type="hidden" name="intent" value="structure-save" />
             <input type="hidden" name="userId" value={employeeId} />
             <input type="hidden" name="effectiveFrom" value={editor.effectiveFrom} />
             <input type="hidden" name="lines" value={json ?? ""} />
-            <button type="submit" className={styles.saveButton} disabled={busy || !ready}>
+            <button
+              type="submit"
+              className={styles.saveButton}
+              disabled={busy || !ready}
+              aria-describedby={saveReason !== "" ? `${titleId}-blocked` : undefined}
+            >
               {busy ? <Spinner size={13} /> : null}
               {busy ? "Saving…" : "Save Salary Structure"}
             </button>
@@ -467,4 +525,10 @@ export function StructureEditorCard({
       </div>
     </div>
   );
+}
+
+/** "A", "A and B", "A, B and C" — the house voice, not a comma splice. */
+function listOf(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }

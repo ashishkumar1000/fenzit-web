@@ -74,77 +74,79 @@ export function RunsHistoryCard({
     <div className={styles.card}>
       <h2 className={styles.panelTitle}>Salary History</h2>
       <p className={styles.panelLede}>See the salary calculations that have been done earlier.</p>
-      <table className={styles.historyTable}>
-        <thead>
-          <tr>
-            <th scope="col">Month</th>
-            <th scope="col">Status</th>
-            <th scope="col">Salary Slips</th>
-            <th scope="col">Started On</th>
-          </tr>
-        </thead>
-        <tbody>
-          {[...byMonth.entries()].flatMap(([month, runs]) => {
-            const [run, ...earlier] = runs;
-            const expanded = open.has(month);
-            const rows = [
-              <tr key={run.id}>
-                <td>
-                  {month === chosenMonth ? (
-                    <strong>{fmtMonthHead(month)}</strong>
-                  ) : month === salaryMonth ? (
-                    // The salary month's own row opens the plain Runs page —
-                    // `?month=` there would read as a past-month view (D15).
-                    <Link to="/admin/company/payroll?tab=runs" className={styles.monthLink}>
-                      {fmtMonthHead(month)}
-                    </Link>
-                  ) : (
-                    <Link
-                      to={`/admin/company/payroll?tab=runs&month=${month}`}
-                      className={styles.monthLink}
-                    >
-                      {fmtMonthHead(month)}
-                    </Link>
-                  )}
-                  {run.monthLocked ? (
-                    <span className={styles.lockChip}>
-                      <Lock size={12} aria-hidden="true" />
-                      Locked
-                    </span>
-                  ) : null}
-                  {earlier.length > 0 ? (
-                    <button
-                      type="button"
-                      className={styles.toggle}
-                      aria-expanded={expanded}
-                      aria-label={`${expanded ? "Hide earlier runs" : `Show ${earlier.length} earlier ${earlier.length === 1 ? "run" : "runs"}`} for ${fmtMonthHead(month)}`}
-                      onClick={() => toggle(month)}
-                    >
-                      {expanded
-                        ? "Hide earlier runs"
-                        : `Show ${earlier.length} earlier ${earlier.length === 1 ? "run" : "runs"}`}
-                    </button>
-                  ) : null}
-                </td>
-                {runCells(run)}
-              </tr>,
-            ];
-            if (expanded) {
-              for (const old of earlier) {
-                rows.push(
-                  <tr key={old.id} className={styles.earlierRow}>
-                    <td>
-                      <span className={styles.earlierNote}>Earlier run</span>
-                    </td>
-                    {runCells(old)}
-                  </tr>,
-                );
+      <div className={styles.tableWrap}>
+        <table className={styles.historyTable}>
+          <thead>
+            <tr>
+              <th scope="col">Month</th>
+              <th scope="col">Status</th>
+              <th scope="col">Salary Slips</th>
+              <th scope="col">Started On</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...byMonth.entries()].flatMap(([month, runs]) => {
+              const [run, ...earlier] = runs;
+              const expanded = open.has(month);
+              const rows = [
+                <tr key={run.id}>
+                  <td>
+                    {month === chosenMonth ? (
+                      <strong>{fmtMonthHead(month)}</strong>
+                    ) : month === salaryMonth ? (
+                      // The salary month's own row opens the plain Runs page —
+                      // `?month=` there would read as a past-month view (D15).
+                      <Link to="/admin/company/payroll?tab=runs" className={styles.monthLink}>
+                        {fmtMonthHead(month)}
+                      </Link>
+                    ) : (
+                      <Link
+                        to={`/admin/company/payroll?tab=runs&month=${month}`}
+                        className={styles.monthLink}
+                      >
+                        {fmtMonthHead(month)}
+                      </Link>
+                    )}
+                    {run.monthLocked ? (
+                      <span className={styles.lockChip}>
+                        <Lock size={12} aria-hidden="true" />
+                        Locked
+                      </span>
+                    ) : null}
+                    {earlier.length > 0 ? (
+                      <button
+                        type="button"
+                        className={styles.toggle}
+                        aria-expanded={expanded}
+                        aria-label={`${expanded ? "Hide earlier runs" : `Show ${earlier.length} earlier ${earlier.length === 1 ? "run" : "runs"}`} for ${fmtMonthHead(month)}`}
+                        onClick={() => toggle(month)}
+                      >
+                        {expanded
+                          ? "Hide earlier runs"
+                          : `Show ${earlier.length} earlier ${earlier.length === 1 ? "run" : "runs"}`}
+                      </button>
+                    ) : null}
+                  </td>
+                  {runCells(run)}
+                </tr>,
+              ];
+              if (expanded) {
+                for (const old of earlier) {
+                  rows.push(
+                    <tr key={old.id} className={styles.earlierRow}>
+                      <td>
+                        <span className={styles.earlierNote}>Earlier run</span>
+                      </td>
+                      {runCells(old)}
+                    </tr>,
+                  );
+                }
               }
-            }
-            return rows;
-          })}
-        </tbody>
-      </table>
+              return rows;
+            })}
+          </tbody>
+        </table>
+      </div>
       <p className={styles.hint}>Showing the latest 50 salary calculations.</p>
     </div>
   );

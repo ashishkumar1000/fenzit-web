@@ -56,9 +56,23 @@ export function Dropdown({
   onChange,
   searchPlaceholder,
   noMatchText,
+  hideLabel = false,
+  controlWidth = "auto",
+  placeholder = "",
 }: {
-  /** The visible field label, rendered above the control. */
+  /** The field label, rendered above the control (or screen-reader only, with
+   *  `hideLabel`). */
   label: string;
+  /** Keep the label for screen readers only — for a field whose placeholder
+   *  already names the pick ("Choose an employee…"), where a visible caption
+   *  would repeat it. The accessible name is unchanged. */
+  hideLabel?: boolean;
+  /** `auto` (the default) keeps the field at its natural, capped width; `full`
+   *  fills the column it is given, for a form field that pairs with a wider
+   *  input. */
+  controlWidth?: "auto" | "full";
+  /** Shown, muted, while nothing is picked. */
+  placeholder?: string;
   options: DropdownOption[];
   value: string;
   onChange: (value: string) => void;
@@ -162,7 +176,10 @@ export function Dropdown({
         }
       }}
     >
-      <span className={styles.label} id={`${listId}-label`}>
+      <span
+        className={hideLabel ? `${styles.label} ${styles.labelHidden}` : styles.label}
+        id={`${listId}-label`}
+      >
         {label}
       </span>
       <button
@@ -170,14 +187,27 @@ export function Dropdown({
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-labelledby={`${listId}-label ${listId}-value`}
-        className={styles.control}
+        // The value span names the control only when it holds a real pick; a
+        // placeholder is a hint, not the field's name.
+        aria-labelledby={
+          current === null && value === "" ? `${listId}-label` : `${listId}-label ${listId}-value`
+        }
+        className={
+          controlWidth === "full" ? `${styles.control} ${styles.controlFull}` : styles.control
+        }
         onClick={() => (open ? close(true) : openAndFocus())}
       >
-        <span className={styles.value} id={`${listId}-value`}>
+        <span
+          className={
+            current === null && value === ""
+              ? `${styles.value} ${styles.placeholder}`
+              : styles.value
+          }
+          id={`${listId}-value`}
+        >
           {/* A value no option carries (a stale edit form, mostly) still
               shows itself — an empty toggle reads as "the pick is lost". */}
-          {current?.label ?? value}
+          {current?.label ?? (value === "" ? placeholder : value)}
         </span>
         <ChevronDown className={styles.chevron} aria-hidden="true" size={16} />
       </button>

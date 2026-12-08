@@ -28,6 +28,40 @@ function openPopup(): void {
   fireEvent.click(screen.getByRole("button", { name: /Select Employee/ }));
 }
 
+describe("Dropdown: the empty state and its name", () => {
+  it("shows the placeholder while nothing is picked and drops it once a pick exists", () => {
+    const { rerender } = render(
+      <Dropdown
+        label="Select Employee"
+        hideLabel
+        placeholder="Choose an employee…"
+        options={OPTIONS}
+        value=""
+        onChange={() => {}}
+      />,
+    );
+    expect(screen.getByRole("button")).toHaveTextContent("Choose an employee…");
+
+    rerender(<Dropdown label="Select Employee" options={OPTIONS} value="e1" onChange={() => {}} />);
+    expect(screen.getByRole("button")).not.toHaveTextContent("Choose an employee…");
+  });
+
+  it("keeps the placeholder out of the control's accessible name", () => {
+    render(
+      <Dropdown
+        label="Select Employee"
+        hideLabel
+        placeholder="Choose an employee…"
+        options={OPTIONS}
+        value=""
+        onChange={() => {}}
+      />,
+    );
+    // The name is the label alone; the placeholder is a hint, not a name.
+    expect(screen.getByRole("button", { name: "Select Employee" })).toBeInTheDocument();
+  });
+});
+
 describe("Dropdown: the popup's search line", () => {
   it("derives the search placeholder from the label by default", () => {
     renderDropdown({});

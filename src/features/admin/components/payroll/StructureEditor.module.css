@@ -2,13 +2,22 @@
    builder controls, and the save row. Shared card/button vocabulary with
    the Structures panel's own css. */
 
-.card {
-  background: var(--color-surface-card);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
-  padding: var(--space-6);
+/* The editor shares the structure card's surface: it is that card's body, not
+   a card of its own, so it draws no chrome. */
+.editorBody {
   display: grid;
   gap: var(--space-4);
+}
+
+/* Names the editing region for screen readers; the card's title, the picker
+   and the summary line name it for everyone else. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .panelTitle {
@@ -25,11 +34,6 @@
   white-space: pre-line;
 }
 
-.panelLede {
-  composes: panelLede from "./panelChrome.module.css";
-  white-space: pre-line;
-}
-
 .savedMark {
   margin: 0;
   color: var(--color-success);
@@ -37,15 +41,56 @@
   font-weight: var(--font-weight-medium);
 }
 
-.editorGrid {
-  display: grid;
-  gap: var(--space-4);
+/* What a save does: three facts that decide whether this date replaces the
+   old details or adds a new revision, boxed so they are read before the date
+   is touched rather than skimmed as a caption. */
+.effectiveNote {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-text-body);
+  font-size: var(--font-size-sm);
 }
 
-.hint {
+.effectiveCopy {
+  display: grid;
+  gap: var(--space-1);
   margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  padding-inline-start: var(--space-4);
+  max-inline-size: 80ch;
+}
+
+/* One fact each, marked in the brand blue so the three read as a set. */
+.point::marker {
+  color: var(--color-primary);
+}
+
+.emphasis {
+  color: var(--color-text-strong);
+  font-weight: var(--font-weight-semibold);
+}
+
+.editorGrid {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* The date and the add control share one line: two short controls, one row.
+   Below the card's comfortable width the second wraps under the first. */
+.formRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+/* The date and its explanation trigger: the field keeps a form's width and
+   the tip sits on its line, so the form has no paragraph of hint under it. */
+.dateRow {
+  display: grid;
+  grid-template-columns: minmax(0, 20rem) auto;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .lineList {
@@ -53,20 +98,40 @@
   gap: var(--space-3);
 }
 
+/* Phone: the component and its Remove share the first line, and the controls
+   take the width below — four stacked lines read as four separate rows. */
 .lineRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name remove"
+    "body body";
   align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-md);
   padding: var(--space-3);
 }
 
+/* Tablet up: one line — name, how it is set, how much, remove. */
+@media (min-width: 768px) {
+  .lineRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+}
+
 .lineName {
+  grid-area: name;
   min-width: 140px;
   font-weight: var(--font-weight-medium);
   color: var(--color-text-strong);
+}
+
+.lineControls,
+.pinnedNote {
+  grid-area: body;
 }
 
 .lineControls {
@@ -76,12 +141,39 @@
   flex-wrap: wrap;
 }
 
+.modes {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .modeLabel {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   font-size: var(--font-size-sm);
   color: var(--color-text-body);
+}
+
+.modeRadio {
+  inline-size: 16px;
+  block-size: 16px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+/* An amount is short: the field keeps to that width so the row reads as
+   name, how it is set, how much — not as three equal weights. */
+.amountField {
+  display: inline-flex;
+  inline-size: 11rem;
+  max-inline-size: 100%;
+}
+
+.percentField {
+  display: inline-flex;
+  inline-size: 6.5rem;
+  max-inline-size: 100%;
 }
 
 .formulaControls {
@@ -96,12 +188,15 @@
   color: var(--color-text-muted);
 }
 
+/* A picker inside a line: the same height as every other control, and 16px
+   text so iOS does not zoom the page when it takes focus. */
 .ofSelect,
 .adjustSelect {
+  min-block-size: var(--touch-min);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-sm);
   padding: var(--space-2);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
   background: var(--color-surface-page);
   color: var(--color-text-strong);
 }
@@ -111,21 +206,52 @@
   color: var(--color-warning);
 }
 
+/* Quiet until chosen: two red words per row would shout louder than the
+   amounts they sit beside. */
 .removeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--touch-min);
   border: none;
   background: none;
-  color: var(--color-danger);
+  color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   cursor: pointer;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  grid-area: remove;
 }
 
+/* No hover on touch: the word has to carry the action on its own. */
+@media (hover: none) {
+  .removeButton {
+    color: var(--color-danger);
+  }
+}
+
+.removeButton:hover {
+  color: var(--color-danger);
+}
+
+.removeButton:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+/* Adding a line uses the house picker, so the list it opens looks like every
+   other list in the app instead of the browser's own menu. */
 .addRow {
-  display: flex;
+  inline-size: 15rem;
+  max-inline-size: 100%;
 }
 
-.addRow .ofSelect {
-  max-width: 320px;
+/* Why Save is disabled, sitting over the button it blocks. */
+.saveBlocked {
+  margin: 0;
+  text-align: end;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
 }
 
 .editorActions {
@@ -133,10 +259,6 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-3);
-}
-
-.editorActions .hint {
-  margin: 0;
 }
 
 .saveForm {
@@ -150,6 +272,16 @@
   font-size: var(--font-size-sm);
   cursor: pointer;
   padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.quietButton:hover {
+  color: var(--color-text-strong);
+}
+
+.quietButton:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 .saveButton {

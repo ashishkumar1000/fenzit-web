@@ -1,5 +1,6 @@
+import { Layers } from "lucide-react";
 import { useNavigate } from "react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { fmtMoney } from "../../payrollFormat";
 import type {
   FormulaNode,
@@ -12,6 +13,7 @@ import { istToday } from "../../format";
 import type { MemberRow } from "../../companyApi";
 import { payOption, payRoster, useCallerId } from "../../payPickers";
 import { Dropdown } from "../Dropdown";
+import { InfoTip } from "./InfoTip";
 import { DivisorCard } from "./DivisorCard";
 import { editorFrom, StructureEditorCard, type EditorState } from "./StructureEditor";
 import styles from "./StructuresPanel.module.css";
@@ -20,9 +22,9 @@ import { EmptyState } from "../EmptyState";
 
 /**
  * The Structures tab: the company's one divisor setting, then one employee's
- * effective-dated salary revisions and the editor that saves a new one. The
- * newest revision at or before a month's first day governs that month's run.
- * The editor card itself lives in StructureEditor.tsx.
+ * effective-dated salary revisions — and, inside the same card, the editor
+ * that saves or replaces one. The newest revision at or before a month's first
+ * day governs that month's run. The editor body lives in StructureEditor.tsx.
  */
 
 type SliceOf<T> = { ok: true; data: T } | { ok: false };
@@ -43,10 +45,33 @@ export function StructuresPanel({
   const navigate = useNavigate();
   const callerId = useCallerId();
   const [editor, setEditor] = useState<EditorState | null>(null);
+  const editorRef = useRef<HTMLDivElement | null>(null);
+
+  /** Open the editor inside the card and bring it into view: it replaces the
+   *  revision list, which on a long list has scrolled the button far down the
+   *  page. Requested twice so the scroll waits for that first paint. */
+  const openEditor = (next: EditorState): void => {
+    setEditor(next);
+    const reduce =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        editorRef.current?.scrollIntoView?.({
+          behavior: reduce ? "auto" : "smooth",
+          block: "start",
+        });
+      });
+    });
+  };
   const roster = members.ok ? payRoster(members.data, callerId, (s) => s === "active") : [];
   const library = components.ok ? components.data : [];
   const activeComponents = library.filter((c) => c.active);
   const revisions = structures.ok ? structures.data : [];
+  // The editor takes over the card's body. The picker stays: switching
+  // employees is still one control away, and it discards the draft exactly as
+  // it did when the editor was a card of its own.
+  const editing = employee !== null && editor !== null && editor.employeeId === employee.userId;
 
   if (!members.ok || !components.ok) {
     return (
@@ -60,24 +85,40 @@ export function StructuresPanel({
     <div className={styles.stack}>
       <DivisorCard settings={settings} />
       <div className={styles.card}>
-        <h2 className={styles.panelTitle}>Salary structure</h2>
-        <p className={styles.panelLede}>
-          {
-            "A salary structure shows how much salary an employee will receive under each salary component.\nYou can create or update an employee's salary structure from a particular date.\nThe latest saved salary structure will be used when calculating that month's salary."
-          }
-        </p>
-        <div className={styles.pickerRow}>
-          <Dropdown
-            label="Select Employee"
-            searchPlaceholder="Search employee…"
-            options={roster.map((m) => payOption(m, m.userId))}
-            value={employee?.userId ?? ""}
-            onChange={(value) => {
-              setEditor(null);
-              navigate(`/admin/company/payroll?tab=structures&employee=${value}`);
-            }}
-          />
+        <div className={styles.head}>
+          <span className={styles.iconChip} aria-hidden="true">
+            <Layers size={20} strokeWidth={1.75} />
+          </span>
+          <div className={styles.headText}>
+            <div className={styles.titleRow}>
+              <h2 className={styles.panelTitle}>Salary structure</h2>
+              <InfoTip label="What does salary structure mean?" title="Salary structure">
+                <span>
+                  Set an employee's salary details and when they start. These details will be used
+                  to calculate their monthly salary.
+                </span>
+              </InfoTip>
+            </div>
+          </div>
         </div>
+        <div className={styles.pickerRow}>
+          <div className={styles.picker}>
+            <Dropdown
+              label="Select Employee"
+              hideLabel
+              controlWidth="full"
+              placeholder="Choose an employee…"
+              searchPlaceholder="Search employee…"
+              options={roster.map((m) => payOption(m, m.userId))}
+              value={employee?.userId ?? ""}
+              onChange={(value) => {
+                setEditor(null);
+                navigate(`/admin/company/payroll?tab=structures&employee=${value}`);
+              }}
+            />
+          </div>
+        </div>
+        <div className={styles.divider} aria-hidden="true" />
         {employee === null ? (
           <EmptyState
             art="setup"
@@ -87,17 +128,29 @@ export function StructuresPanel({
           />
         ) : !structures.ok ? (
           <LoadFailed>{`We could not load the salary details for ${employee.name ?? "This employee"}.`}</LoadFailed>
+        ) : editing ? (
+          <div ref={editorRef} className={styles.editorSlot}>
+            <StructureEditorCard
+              key={employee.userId}
+              editor={editor}
+              setEditor={setEditor}
+              employeeId={employee.userId}
+              employeeName={employee.name ?? "No Name"}
+              activeComponents={activeComponents}
+              library={library}
+            />
+          </div>
         ) : (
           <>
-            <div className={styles.panelHead}>
-              <h2 className={styles.panelTitle}>
+            <div className={styles.employeeRow}>
+              <h3 className={styles.employeeName}>
                 {employee.name ?? "No Name"} · {employee.employeeCode}
-              </h2>
+              </h3>
               <button
                 type="button"
                 className={styles.addButton}
                 onClick={() =>
-                  setEditor({
+                  openEditor({
                     employeeId: employee.userId,
                     effectiveFrom: istToday(),
                     lines: [],
@@ -107,7 +160,7 @@ export function StructuresPanel({
                 Add Salary Structure
               </button>
             </div>
-            {revisions.length === 0 && editor === null ? (
+            {revisions.length === 0 ? (
               <EmptyState
                 art="setup"
                 headingLevel={3}
@@ -126,7 +179,7 @@ export function StructuresPanel({
                     <button
                       type="button"
                       className={styles.editButton}
-                      onClick={() => setEditor(editorFrom(revision, library, employee.userId))}
+                      onClick={() => openEditor(editorFrom(revision, library, employee.userId))}
                     >
                       Edit
                     </button>
@@ -138,17 +191,6 @@ export function StructuresPanel({
           </>
         )}
       </div>
-      {employee !== null && editor !== null && editor.employeeId === employee.userId ? (
-        <StructureEditorCard
-          key={employee.userId}
-          editor={editor}
-          setEditor={setEditor}
-          employeeId={employee.userId}
-          employeeName={employee.name ?? "No Name"}
-          activeComponents={activeComponents}
-          library={library}
-        />
-      ) : null}
     </div>
   );
 }
@@ -165,31 +207,44 @@ function RevisionLines({
 }) {
   const names = new Map(library.map((c) => [c.id, c.name] as const));
   return (
-    <table className={styles.linesTable}>
-      <thead>
-        <tr>
-          <th scope="col">Salary Component</th>
-          <th scope="col">Amount</th>
-          <th scope="col">How It Is Calculated</th>
-        </tr>
-      </thead>
-      <tbody>
-        {revision.lines.map((line) => (
-          <tr key={line.componentId}>
-            <td>{line.componentName}</td>
-            <td>{lineDescription(line, names)}</td>
-            <td className={styles.computedCell}>
-              {line.computedAmount !== undefined ? fmtMoney(line.computedAmount) : "—"}
-            </td>
+    <div className={styles.tableWrap}>
+      <table className={styles.linesTable}>
+        <thead>
+          <tr>
+            <th scope="col">Salary component</th>
+            <th scope="col">How it is calculated</th>
+            <th scope="col" className={styles.moneyCell}>
+              Amount
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {revision.lines.map((line) => (
+            <tr key={line.componentId}>
+              <td>{line.componentName}</td>
+              <td>{lineDescription(line, names)}</td>
+              <td className={styles.computedCell}>{lineMoney(line)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
-function lineDescription(line: SalaryStructureLineView, names: Map<string, string>): string {
+/** The money the row shows: the computed value when the BE sent one, else the
+ *  stored fixed amount — a line that no longer evaluates still says how much
+ *  it is worth. */
+function lineMoney(line: SalaryStructureLineView): string {
+  if (line.computedAmount !== undefined) return fmtMoney(line.computedAmount);
   if (typeof line.amount === "string") return fmtMoney(line.amount);
+  return "—";
+}
+
+function lineDescription(line: SalaryStructureLineView, names: Map<string, string>): string {
+  // A fixed line's "calculation" is its own amount: naming the method here
+  // keeps the money in the Amount column only, where the eye looks for it.
+  if (typeof line.amount === "string") return "Fixed amount";
   if (line.formula !== undefined && line.formula !== null) {
     return describeFormula(line.formula, names);
   }

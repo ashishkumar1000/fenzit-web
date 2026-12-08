@@ -14,7 +14,11 @@ import {
 
 setUpPayrollPageTests();
 
-const LINE_SELECT = "Add a component";
+/** Picks a component from the add list — the same house picker as the rest. */
+function addComponent(name: RegExp): void {
+  fireEvent.click(screen.getByRole("button", { name: /Add a component/ }));
+  fireEvent.click(screen.getByRole("option", { name }));
+}
 
 describe("Payroll: the structures tab", () => {
   it("renders the picker-only state on the bare tab", async () => {
@@ -46,7 +50,9 @@ describe("Payroll: the structures tab", () => {
     ];
     renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
     await screen.findByText(/Starts From/);
-    expect(screen.getAllByText("₹20,000.00").length).toBe(2);
+    // The amount appears once: the middle column names the method, not the money.
+    expect(screen.getAllByText("₹20,000.00").length).toBe(1);
+    expect(screen.getByText("Fixed amount")).toBeTruthy();
     expect(screen.getByText("40% of Basic salary")).toBeTruthy();
     expect(screen.getAllByText("₹8,000.00").length).toBe(1);
   });
@@ -55,8 +61,8 @@ describe("Payroll: the structures tab", () => {
     renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
     await screen.findByText("Add Salary Structure");
     fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
-    fireEvent.change(screen.getByLabelText("Applies From"), { target: { value: "2026-12-01" } });
-    fireEvent.change(screen.getByLabelText(LINE_SELECT), { target: { value: BASIC_ID } });
+    fireEvent.change(screen.getByLabelText("Start Date"), { target: { value: "2026-12-01" } });
+    addComponent(/^Basic salary$/);
     fireEvent.change(screen.getByPlaceholderText("20000.00"), { target: { value: "20000" } });
     fireEvent.click(screen.getByRole("button", { name: "Save Salary Structure" }));
     await screen.findByText("Salary Structure Saved");
@@ -71,17 +77,24 @@ describe("Payroll: the structures tab", () => {
     renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
     await screen.findByText("Add Salary Structure");
     fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
-    fireEvent.change(screen.getByLabelText(LINE_SELECT), { target: { value: BASIC_ID } });
+    addComponent(/^Basic salary$/);
     fireEvent.change(screen.getByPlaceholderText("20000.00"), { target: { value: "20000.00" } });
-    fireEvent.change(screen.getByLabelText(LINE_SELECT), { target: { value: HRA_ID } });
+    addComponent(/^House rent allowance$/);
     const dialogLine = screen.getByText("House rent allowance").closest("div")!;
     fireEvent.click(within(dialogLine).getByLabelText("Percentage"));
-    fireEvent.change(within(dialogLine).getByLabelText("Percent"), { target: { value: "40" } });
-    fireEvent.change(within(dialogLine).getByLabelText("Percent of component"), {
-      target: { value: BASIC_ID },
+    fireEvent.change(within(dialogLine).getByLabelText("House rent allowance percentage"), {
+      target: { value: "40" },
     });
-    fireEvent.change(within(dialogLine).getByLabelText("Adjustment"), { target: { value: "+" } });
-    fireEvent.change(within(dialogLine).getByLabelText("Extra Amount"), {
+    fireEvent.change(
+      within(dialogLine).getByLabelText("Percent of component for House rent allowance"),
+      {
+        target: { value: BASIC_ID },
+      },
+    );
+    fireEvent.change(within(dialogLine).getByLabelText("Adjustment for House rent allowance"), {
+      target: { value: "+" },
+    });
+    fireEvent.change(within(dialogLine).getByLabelText("House rent allowance extra amount"), {
       target: { value: "1000" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save Salary Structure" }));
@@ -122,7 +135,7 @@ describe("Payroll: the structures tab", () => {
     renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
     await screen.findByText("Add Salary Structure");
     fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
-    fireEvent.change(screen.getByLabelText(LINE_SELECT), { target: { value: BASIC_ID } });
+    addComponent(/^Basic salary$/);
     fireEvent.change(screen.getByPlaceholderText("20000.00"), { target: { value: "20000.00" } });
     fireEvent.click(screen.getByRole("button", { name: "Save Salary Structure" }));
     await screen.findByText(/circles back on itself/);
@@ -154,13 +167,12 @@ describe("Payroll: the structures tab", () => {
     });
   });
 
-  it("shows the advisory hint when Basic is missing, and still saves", async () => {
+  it("lets the save through when Basic is missing — the BE is the judge", async () => {
     renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
     await screen.findByText("Add Salary Structure");
     fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
-    fireEvent.change(screen.getByLabelText(LINE_SELECT), { target: { value: HRA_ID } });
+    addComponent(/^House rent allowance$/);
     fireEvent.change(screen.getByPlaceholderText("20000.00"), { target: { value: "8000.00" } });
-    expect(screen.getByText(/Basic Salary is required/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save Salary Structure" }));
     await waitFor(() => {
       expect(sentCount("/salary-structures", "PUT")).toBe(1);

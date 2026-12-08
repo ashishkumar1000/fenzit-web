@@ -12,6 +12,18 @@ import {
 import { istToday } from "./format";
 import { settle, type Slice } from "./slice";
 
+/** Keep a slice only when the body actually carries what the page reads. A
+ *  body that throws on inspection fails the slice too: one wrong section must
+ *  not take the whole page down. */
+function shaped<T>(slice: Slice<T>, carries: (data: T) => boolean): Slice<T> {
+  if (!slice.ok) return slice;
+  try {
+    return carries(slice.data) ? slice : { ok: false };
+  } catch {
+    return { ok: false };
+  }
+}
+
 /** The Me section's profile line — the caller's own /users/me row, which the
  *  loader already fetched for the role gate. No members read here: GET
  *  /members needs member.read, which employees and viewers do not hold. */
@@ -55,11 +67,19 @@ export async function adminMeLoader({ request }: LoaderFunctionArgs): Promise<Me
     const { token, me } = await requireConsoleRole(request, ["member"]);
     const today = istToday();
     const from = `${today.slice(0, 7)}-01`;
-    const [summary, month, leave] = await Promise.all([
+    const [summary, monthRead, leaveRead] = await Promise.all([
       settle(() => fetchMySummary(token, request.signal)),
       settle(() => fetchMyMonthly(token, from, today, request.signal)),
       settle(async () => (await fetchMyLeave(token, request.signal)).data),
     ]);
+    // An empty 200 is an error, not an empty month or an empty list: without
+    // the field the page reads, the section cannot be drawn, so the slice
+    // reads as failed rather than rendering zeros or crashing on undefined.
+    const month = shaped(
+      monthRead,
+      (data) => data.summary != null && typeof data.summary.daysWorked === "number",
+    );
+    const leave = shaped(leaveRead, (data) => Array.isArray(data));
     return {
       state: "ok",
       me: {

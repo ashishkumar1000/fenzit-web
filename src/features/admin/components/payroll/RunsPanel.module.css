@@ -4,6 +4,8 @@
 
 .stack {
   display: grid;
+  /* Shrinkable: a wide table inside a card must scroll, never widen the page. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
 }
 

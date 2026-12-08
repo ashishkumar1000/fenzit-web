@@ -1,10 +1,20 @@
-/* The divisor card at the top of Salary Structure: three native radios and
-   one Save. Brand-consistent forms keep the native control and tint it with
-   the palette (accent-color), so keyboard and screen-reader behaviour is the
-   platform's own. */
+/* The divisor card at the top of Salary Structure: three convention cards and
+   one Save. The dotted ground and the two faint diagonals are the card's own
+   stationery — decoration only, so they are painted, never announced. */
 
 .card {
-  background: var(--color-surface-card);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: var(--color-surface-card);
+  /* Stationery: the design's dotted paper, in the brand's blue rather than a
+     grey, so it reads as part of the card and not as a printing artefact. */
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in srgb, var(--color-primary) 26%, transparent) 1.3px,
+    transparent 0
+  );
+  background-size: 22px 22px;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
   padding: var(--space-6);
@@ -12,46 +22,116 @@
   gap: var(--space-4);
 }
 
+/* Two hairline diagonals in the top-right corner, as in the design. */
+.card::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: 320px;
+  block-size: 150px;
+  background-image:
+    linear-gradient(
+      118deg,
+      transparent calc(50% - 0.5px),
+      color-mix(in srgb, var(--color-primary) 22%, transparent) calc(50% - 0.5px),
+      color-mix(in srgb, var(--color-primary) 22%, transparent) calc(50% + 0.5px),
+      transparent calc(50% + 0.5px)
+    ),
+    linear-gradient(
+      118deg,
+      transparent calc(24% - 0.5px),
+      color-mix(in srgb, var(--color-primary) 22%, transparent) calc(24% - 0.5px),
+      color-mix(in srgb, var(--color-primary) 22%, transparent) calc(24% + 0.5px),
+      transparent calc(24% + 0.5px)
+    );
+  opacity: 0.6;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.iconChip {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
 .panelTitle {
   margin: 0;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-xl);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-strong);
 }
 
+/* This card's lede is one sentence and reads best on one line beside the
+   conventions, so it keeps the shared type and colour but not the 66ch cap.
+   Two classes deep because a composed class's own rule may come later in the
+   bundle and would otherwise win on equal specificity. */
 .panelLede {
   composes: panelLede from "./panelChrome.module.css";
+}
+
+.card .panelLede {
+  max-width: none;
+}
+
+/* "Effective from October 2026": a quiet pill at the end of the head row. */
+.effective {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-2xl); /* clamps to a pill at these heights */
+  background: var(--color-surface-sunken);
+  color: var(--color-text-body);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
 }
 
 .fieldset {
   margin: 0;
   padding: 0;
   border: 0;
-  display: grid;
-  gap: var(--space-3);
 }
 
-.legend {
-  padding: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .options {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
+/* Phone first: one convention per row. */
 .option {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--touch-comfort);
-  padding: var(--space-2) var(--space-3);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: var(--space-1) var(--space-3);
+  align-content: start;
+  padding: var(--space-3) var(--space-3) var(--space-4);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-md);
-  font-size: 16px;
+  background: var(--color-surface-card);
   color: var(--color-text-strong);
   cursor: pointer;
 }
@@ -61,11 +141,65 @@
   background: var(--color-primary-soft);
 }
 
-.option input {
-  width: 18px;
-  height: 18px;
+/* The picked convention's own mark goes blue with it, so the choice reads at
+   a glance without relying on the border alone. */
+.option:has(input:checked) svg {
+  color: var(--color-primary);
+}
+
+/* The picked card is already the soft blue: the chip needs its own surface to
+   stay visible on it. */
+.option:has(input:checked) .badge {
+  background: var(--color-surface-card);
+}
+
+/* The platform radio, tinted with the palette, so keyboard behaviour is its
+   own. The hit area is the whole card. */
+/* The radio takes the first column of the head row only and centres inside
+   it, so it sits on the same optical line as the icon, label and badge. */
+.radio {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  inline-size: 18px;
+  block-size: 18px;
   margin: 0;
   accent-color: var(--color-primary);
+}
+
+.optionHead {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.optionLabel {
+  min-inline-size: 0;
+}
+
+.badge {
+  margin-inline-start: auto;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-2xl); /* clamps to a pill at these heights */
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+/* The description starts under the icon, not under the radio. */
+.optionDetail {
+  grid-column: 2;
+  grid-row: 2;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
 }
 
 .errorLine {
@@ -80,18 +214,43 @@
   font-size: var(--font-size-sm);
 }
 
-.saveRow {
+.divider {
+  block-size: 1px;
+  background: var(--color-border-subtle);
+}
+
+.footer {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* The worked example, as a quiet pill on the left of the save. */
+.example {
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-2xl); /* clamps to a pill at these heights */
+  background: var(--color-surface-sunken);
+  color: var(--color-text-body);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .saveButton {
   composes: footerSave from "./panelChrome.module.css";
 }
 
-/* The heading with its "i" beside it. */
-.titleRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
+/* Tablet and up: the three conventions side by side, as in the design. */
+@media (min-width: 900px) {
+  .options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .option {
+    align-content: start;
+    padding: var(--space-4) var(--space-3) var(--space-5);
+  }
 }

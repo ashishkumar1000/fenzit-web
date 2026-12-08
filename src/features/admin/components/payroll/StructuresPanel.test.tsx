@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { StructuresPanel } from "./StructuresPanel";
 import {
   defaultComponents,
@@ -68,11 +68,65 @@ describe("Structures panel: an employee with no revision yet", () => {
     expect(screen.getByText(FIRST_GUIDANCE)).toBeInTheDocument();
   });
 
+  it("scrolls the editor into view when Add Salary Structure is clicked", async () => {
+    const scrolled: Element[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
+      scrolled.push(this);
+    };
+    try {
+      renderRouted(panel({ employee }));
+      fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
+      // Two frames, then the scroll (the editor must exist first).
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      expect(scrolled).toHaveLength(1);
+      expect(scrolled[0].textContent).toContain("Start Date");
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
   it("leaves the add control as the only way forward — no duplicate CTA", () => {
     renderRouted(panel({ employee }));
     expect(screen.getByRole("button", { name: "Add Salary Structure" })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /Add Salary Structure/ })).toHaveLength(1);
     expect(screen.queryByText(SELECT_TITLE)).toBeNull();
+  });
+
+  it("opens the editor in place and keeps the employee picker", () => {
+    renderRouted(panel({ employee }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
+    expect(screen.getByLabelText("Start Date")).toBeInTheDocument();
+    // Switching employees is still one control away: the edit is discarded and
+    // the new employee loads, same as before the merge.
+    expect(screen.getByRole("button", { name: /Select Employee/ })).toBeInTheDocument();
+    // The list's own CTA steps aside while its form is open.
+    expect(screen.queryByRole("button", { name: "Add Salary Structure" })).toBeNull();
+  });
+
+  it("says why Save is blocked and ties the reason to the button", () => {
+    renderRouted(panel({ employee }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
+    fireEvent.click(screen.getByRole("button", { name: /Add a component/ }));
+    fireEvent.click(screen.getByRole("option", { name: "Basic salary" }));
+
+    const blocked = screen.getByText(/Enter an amount or percentage for Basic salary/);
+    const save = screen.getByRole("button", { name: "Save Salary Structure" });
+    expect(blocked.id).not.toBe("");
+    expect(save).toHaveAttribute("aria-describedby", blocked.id);
+    expect(save).toBeDisabled();
+
+    fireEvent.change(screen.getByPlaceholderText("20000.00"), { target: { value: "20000" } });
+    expect(screen.queryByText(/Enter an amount or percentage/)).toBeNull();
+    expect(save).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("brings the list back when the edit is cancelled", () => {
+    renderRouted(panel({ employee }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByLabelText("Start Date")).toBeNull();
+    expect(screen.getByRole("button", { name: "Add Salary Structure" })).toBeInTheDocument();
   });
 
   it("drops the setup state once a revision exists", () => {

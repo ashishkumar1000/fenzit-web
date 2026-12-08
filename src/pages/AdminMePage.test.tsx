@@ -132,6 +132,24 @@ describe("AdminMePage: what stays on Me after the job panels moved", () => {
     expect(screen.queryByText("My jobs")).toBeNull();
   });
 
+  it("keeps the readable cards when a 200 carries no month or leave body", async () => {
+    // An empty 200 is an error, not an empty month: the profile and the
+    // attendance facts stay, and the two hollow sections are hidden rather
+    // than drawn from undefined.
+    setRespond((url) => {
+      if (url.includes("/attendance/me/monthly") || url.includes("/attendance/me/leave")) {
+        return jsonResponse({});
+      }
+      return respondDefault(url);
+    });
+    writeSession({ token: "tok-1", name: "Priya" });
+    renderMe();
+    expect((await screen.findAllByText("Priya Nair")).length).toBeGreaterThanOrEqual(1);
+    expect((await screen.findAllByText("Attendance")).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText("This month")).toBeNull();
+    expect(screen.queryByText("My leave")).toBeNull();
+  });
+
   it("degrades per card, not to a blank screen, when the endpoints fail", async () => {
     // The layout's /users/me keeps working so the section itself mounts;
     // every slice fails on its own and the attendance card shows its alert.

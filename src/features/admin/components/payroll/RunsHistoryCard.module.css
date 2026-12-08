@@ -69,6 +69,12 @@
   color: var(--color-status-progress-fg);
 }
 
+/* On a phone the four columns are wider than the card: they scroll under it
+   rather than pushing the whole page sideways. */
+.tableWrap {
+  overflow-x: auto;
+}
+
 .historyTable {
   width: 100%;
   border-collapse: collapse;

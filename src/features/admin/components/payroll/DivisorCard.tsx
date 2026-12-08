@@ -1,6 +1,8 @@
+import { CalendarCheck, CalendarDays, Clock } from "lucide-react";
+import { useId, useState } from "react";
 import { Form, useActionData, useNavigation } from "react-router";
 import type { adminPayrollAction } from "../../payrollAction";
-import { DIVISOR_WORDS, fmtMonthHead } from "../../payrollFormat";
+import { DIVISOR_WORDS, fmtMoney, fmtMonthHead } from "../../payrollFormat";
 import type { DivisorConvention, PayrollSettingsView } from "../../payrollViews";
 import type { Slice } from "../../slice";
 import { Spinner } from "../../../../components/ui/Spinner";
@@ -15,9 +17,43 @@ import styles from "./DivisorCard.module.css";
  * Save button — never a save on change, because a money setting must not move
  * on a stray click. The backend audits a real change old → new; saving the
  * current value changes nothing.
+ *
+ * The three conventions are cards rather than a list, each with what it means
+ * and a worked example of the day rate it produces.
  */
 
 const OPTIONS: DivisorConvention[] = ["fixed-26", "fixed-30", "calendar"];
+
+const OPTION_TEXT: Record<
+  DivisorConvention,
+  { label: string; detail: string; Icon: typeof Clock }
+> = {
+  "fixed-26": {
+    label: "26 days",
+    detail: "Monthly salary ÷ 26 (excludes weekly offs)",
+    Icon: CalendarCheck,
+  },
+  "fixed-30": {
+    label: "30 days",
+    detail: "Monthly salary ÷ 30 (fixed 30-day month)",
+    Icon: Clock,
+  },
+  calendar: {
+    label: "Actual days in the month",
+    detail: "Monthly salary ÷ 28–31 (calendar days)",
+    Icon: CalendarDays,
+  },
+};
+
+/** The example line: one salary, divided the way the picked convention says. */
+const EXAMPLE_SALARY = 30000;
+
+function exampleFor(value: DivisorConvention): string {
+  const perDay = (days: number) => fmtMoney((EXAMPLE_SALARY / days).toFixed(2));
+  if (value === "fixed-26") return `Example: ₹30,000/mo → ${perDay(26)}/day`;
+  if (value === "fixed-30") return `Example: ₹30,000/mo → ${perDay(30)}/day`;
+  return `Example: ₹30,000/mo → ${perDay(31)}–${perDay(28)}/day`;
+}
 
 type DivisorResult =
   | { kind: "divisor-save"; state: "done" }
@@ -45,9 +81,14 @@ export function DivisorCard({ settings }: { settings: Slice<PayrollSettingsView>
   const errorMessage = result !== null && result.state === "error" ? result.message : null;
   const saved = result !== null && result.state === "done";
   const current = settings.data.divisorConvention;
+  const firstMonth = settings.data.firstSalaryMonth;
   return (
     <Form method="post" className={styles.card}>
-      <div className={styles.titleRow}>
+      <input type="hidden" name="intent" value="divisor-save" />
+      <div className={styles.head}>
+        <span className={styles.iconChip} aria-hidden="true">
+          <CalendarDays size={20} strokeWidth={1.75} />
+        </span>
         <h2 className={styles.panelTitle}>How a day&rsquo;s pay is worked out</h2>
         <InfoTip label="What does this setting mean?" title="What is this setting?">
           <span>
@@ -92,34 +133,82 @@ export function DivisorCard({ settings }: { settings: Slice<PayrollSettingsView>
             same rule is used for all employees.
           </small>
         </InfoTip>
+        {/* O4 (ledger 1810): the first salary month, once the BE knows it. */}
+        {firstMonth !== null && firstMonth !== "" ? (
+          <span className={styles.effective}>
+            <CalendarDays size={16} strokeWidth={1.75} aria-hidden="true" />
+            Effective from {fmtMonthHead(firstMonth)}
+          </span>
+        ) : null}
       </div>
       <p className={styles.panelLede}>
-        This decides how much one day of salary is worth when pay is cut for leave without pay or a
-        part month.
+        Decides how much one day of salary is worth when pay is cut for leave without pay or a part
+        month.
       </p>
-      {/* O4 (ledger 1810): the first salary month, once the BE knows it. */}
-      {settings.data.firstSalaryMonth ? (
-        <p className={styles.panelLede}>
-          Salary in Fenzit starts from {fmtMonthHead(settings.data.firstSalaryMonth)}.
-        </p>
-      ) : null}
-      <input type="hidden" name="intent" value="divisor-save" />
-      {/* Keyed on the saved value so a save moves the checked radio — the
-          server value is the default, never copied into local state (D6). */}
-      <fieldset key={current} className={styles.fieldset}>
-        <legend className={styles.legend}>Pick how a day&rsquo;s pay is worked out</legend>
+      {/* Keyed on the saved value so a save moves the checked radio and the
+          example with it — the server value is the default, never copied into
+          local state (D6). */}
+      <Choices
+        key={current}
+        current={current}
+        busy={busy}
+        errorMessage={errorMessage}
+        saved={saved}
+      />
+    </Form>
+  );
+}
+
+/** The three conventions, the example they produce, and the save. Local state
+ *  is only the picked radio; the saved value stays the server's. */
+function Choices({
+  current,
+  busy,
+  errorMessage,
+  saved,
+}: {
+  current: DivisorConvention;
+  busy: boolean;
+  errorMessage: string | null;
+  saved: boolean;
+}) {
+  const [picked, setPicked] = useState<DivisorConvention>(current);
+  const hintId = useId();
+  // Nothing to save until the pick differs from what the server already has,
+  // so the button stays disabled and says why (a disabled control always does).
+  const unchanged = picked === current;
+  return (
+    <>
+      <fieldset className={styles.fieldset}>
+        <legend className={styles.srOnly}>Pick how a day&rsquo;s pay is worked out</legend>
         <div className={styles.options}>
-          {OPTIONS.map((value) => (
-            <label key={value} className={styles.option}>
-              <input
-                type="radio"
-                name="divisorConvention"
-                value={value}
-                defaultChecked={value === current}
-              />
-              <span>{DIVISOR_WORDS[value].radio}</span>
-            </label>
-          ))}
+          {OPTIONS.map((value) => {
+            const { label, detail, Icon } = OPTION_TEXT[value];
+            return (
+              <label key={value} className={styles.option}>
+                {/* The radio is the first column, aligned with the head row
+                    only, so the label keeps the whole second column. */}
+                <input
+                  type="radio"
+                  name="divisorConvention"
+                  value={value}
+                  defaultChecked={value === current}
+                  onChange={() => setPicked(value)}
+                  aria-label={DIVISOR_WORDS[value].radio}
+                  aria-describedby={`${hintId}-${value}-detail`}
+                  className={styles.radio}
+                />
+                <span className={styles.optionHead}>
+                  <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <span className={styles.optionLabel}>{label}</span>
+                  {value === "fixed-26" ? <span className={styles.badge}>Default</span> : null}
+                </span>
+                <span className={styles.optionDetail} id={`${hintId}-${value}-detail`}>
+                  {detail}
+                </span>
+              </label>
+            );
+          })}
         </div>
       </fieldset>
       {errorMessage !== null ? (
@@ -132,17 +221,23 @@ export function DivisorCard({ settings }: { settings: Slice<PayrollSettingsView>
           Saved. The next salary run for the open month uses this.
         </p>
       ) : null}
-      <div className={styles.saveRow}>
+      <div className={styles.divider} aria-hidden="true" />
+      <div className={styles.footer}>
+        <span className={styles.example}>{exampleFor(picked)}</span>
         <button
           type="submit"
           className={styles.saveButton}
-          disabled={busy}
+          disabled={busy || unchanged}
           aria-busy={busy ? true : undefined}
+          aria-describedby={unchanged && !busy ? hintId : undefined}
         >
           {busy ? <Spinner size={13} /> : null}
           {busy ? "Saving…" : "Save"}
         </button>
+        <span id={hintId} className={styles.srOnly}>
+          Save is disabled until you pick a different option.
+        </span>
       </div>
-    </Form>
+    </>
   );
 }
