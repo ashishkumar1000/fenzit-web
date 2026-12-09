@@ -1,0 +1,111 @@
+/* The ESIC monthly file card on the Runs tab: one download and the result
+   notice. The card chrome matches the run summary and lock cards. */
+
+.card {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.panelLede {
+  composes: panelLede from "./panelChrome.module.css";
+}
+
+.actionRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.button {
+  composes: footerSave from "./panelChrome.module.css";
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+/* The result stays on screen: the owner must read who was left out before
+   filing, so this is an inline notice, not a toast. The empty container is
+   kept in the tree (no box) so the live region exists before the result. */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+.notice[data-show="true"] {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-inline-start: 3px solid var(--color-success);
+  background: var(--color-surface-sunken);
+}
+
+/* People were left out: the note is a warning, not a second success mark. */
+.notice[data-warning="true"] {
+  border-inline-start-color: var(--color-warning);
+}
+
+.noticeText {
+  flex: 1;
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.saved {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.warnings {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-text-body);
+  font-size: var(--font-size-sm);
+}
+
+.dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.dismiss:hover {
+  background: var(--color-surface-card);
+  color: var(--color-text-strong);
+}

@@ -10,6 +10,7 @@ import { RunsApprovalCard } from "./RunsApprovalCard";
 import { RunsLockCard } from "./RunsLockCard";
 import { LooseEnds, MonthCard, RunCard } from "./RunsMonthCard";
 import { RunsSummaryCard } from "./RunsSummaryCard";
+import { RunsEsiExportCard } from "./RunsEsiExportCard";
 import { RunsHistoryCard } from "./RunsHistoryCard";
 import { StagedExtrasNotice } from "./StagedExtrasNotice";
 import styles from "./RunsPanel.module.css";
@@ -146,6 +147,13 @@ export function RunsPanel({
         </div>
       ) : null}
       {run !== null && run.status === "completed" ? <RunsSummaryCard run={run} /> : null}
+      <RunsEsiExportCard
+        key={month}
+        month={month}
+        run={run}
+        runStale={runStale}
+        viewingOther={viewingOther}
+      />
       {run !== null && run.status === "failed" && run.errorMessage !== null ? (
         <div className={styles.card}>
           <div className={styles.failedLayout}>
