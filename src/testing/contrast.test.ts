@@ -59,6 +59,9 @@ const TEXT_ON_SURFACES: Array<[string, string, string]> = [
   ["textLink on surfacePage", colors.textLink, colors.surfacePage],
   ["textOnColor on primary", colors.textOnColor, colors.primary],
   ["onPrimary on primary", colors.onPrimary, colors.primary],
+  // The picked option's label and pills sit primary-on-soft in the divisor
+  // card and the leave-type cards.
+  ["primary on primarySoft", colors.primary, colors.primarySoft],
   ["onPrimary on primaryHover", colors.onPrimary, colors.primaryHover],
   ["onPrimary on primaryActive", colors.onPrimary, colors.primaryActive],
 ];

@@ -1,6 +1,6 @@
-import { Layers } from "lucide-react";
+import { Layers, Plus } from "lucide-react";
 import { useNavigate } from "react-router";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { fmtMoney } from "../../payrollFormat";
 import type {
   FormulaNode,
@@ -9,13 +9,19 @@ import type {
   SalaryStructureLineView,
   SalaryStructureView,
 } from "../../payrollViews";
-import { istToday } from "../../format";
+import { fmtDay, istFirstOfMonth, istToday } from "../../format";
 import type { MemberRow } from "../../companyApi";
 import { payOption, payRoster, useCallerId } from "../../payPickers";
 import { Dropdown } from "../Dropdown";
+import { TextInput } from "../../../../components/ui/TextInput";
 import { InfoTip } from "./InfoTip";
 import { DivisorCard } from "./DivisorCard";
-import { editorFrom, StructureEditorCard, type EditorState } from "./StructureEditor";
+import {
+  editorFrom,
+  StructureEditorCard,
+  type EditorSaveState,
+  type EditorState,
+} from "./StructureEditor";
 import styles from "./StructuresPanel.module.css";
 import { LoadFailed } from "../LoadFailed";
 import { EmptyState } from "../EmptyState";
@@ -45,13 +51,17 @@ export function StructuresPanel({
   const navigate = useNavigate();
   const callerId = useCallerId();
   const [editor, setEditor] = useState<EditorState | null>(null);
+  const [saveState, setSaveState] = useState<EditorSaveState>("idle");
   const editorRef = useRef<HTMLDivElement | null>(null);
+  const dateId = useId();
 
-  /** Open the editor inside the card and bring it into view: it replaces the
-   *  revision list, which on a long list has scrolled the button far down the
-   *  page. Requested twice so the scroll waits for that first paint. */
+  /** Open the editor inside the card and bring the card's head into view: on a
+   *  long revision list the button that opened it sits far down the page, and
+   *  the picker row is the first thing the editor needs. Requested twice so
+   *  the scroll waits for that first paint. */
   const openEditor = (next: EditorState): void => {
     setEditor(next);
+    setSaveState("idle");
     const reduce =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -68,6 +78,13 @@ export function StructuresPanel({
   const library = components.ok ? components.data : [];
   const activeComponents = library.filter((c) => c.active);
   const revisions = structures.ok ? structures.data : [];
+  // The BE resolves the revision in force from the month's first day: a
+  // revision dated the 5th is first used by the next run, so "Current" and
+  // "Scheduled" are anchored there, not to the day the owner happens to look.
+  const firstOfThisMonth = istFirstOfMonth();
+  const byDate = [...revisions].sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+  const currentRevision = byDate.filter((r) => r.effectiveFrom <= firstOfThisMonth).at(-1) ?? null;
+  const revisionTemplate = currentRevision ?? byDate.at(-1) ?? null;
   // The editor takes over the card's body. The picker stays: switching
   // employees is still one control away, and it discards the draft exactly as
   // it did when the editor was a card of its own.
@@ -101,7 +118,7 @@ export function StructuresPanel({
             </div>
           </div>
         </div>
-        <div className={styles.pickerRow}>
+        <div ref={editorRef} className={styles.pickerRow}>
           <div className={styles.picker}>
             <Dropdown
               label="Select Employee"
@@ -117,6 +134,29 @@ export function StructuresPanel({
               }}
             />
           </div>
+          {/* Who, and from when, on one line: the date is part of the edit,
+              so it appears beside the picker only while the editor is open.
+              Mid-save it is frozen (the request already carries it), and
+              once saved the confirmation owns the date. */}
+          {editing && structures.ok && editor && saveState !== "saved" ? (
+            <div className={styles.startDate}>
+              <TextInput
+                id={dateId}
+                label="Start Date"
+                variant="floating"
+                type="date"
+                value={editor.effectiveFrom}
+                disabled={saveState === "busy"}
+                onChange={(value) => setEditor({ ...editor, effectiveFrom: value })}
+              />
+              <InfoTip label="When does the salary start?" title="Start Date">
+                <span>
+                  Choose when the new salary should start. Select the 1st to start this month. Any
+                  later date means it starts next month.
+                </span>
+              </InfoTip>
+            </div>
+          ) : null}
         </div>
         <div className={styles.divider} aria-hidden="true" />
         {employee === null ? (
@@ -129,36 +169,39 @@ export function StructuresPanel({
         ) : !structures.ok ? (
           <LoadFailed>{`We could not load the salary details for ${employee.name ?? "This employee"}.`}</LoadFailed>
         ) : editing ? (
-          <div ref={editorRef} className={styles.editorSlot}>
-            <StructureEditorCard
-              key={employee.userId}
-              editor={editor}
-              setEditor={setEditor}
-              employeeId={employee.userId}
-              employeeName={employee.name ?? "No Name"}
-              activeComponents={activeComponents}
-              library={library}
-            />
-          </div>
+          <StructureEditorCard
+            key={employee.userId}
+            editor={editor}
+            setEditor={setEditor}
+            employeeId={employee.userId}
+            employeeName={employee.name ?? "No Name"}
+            activeComponents={activeComponents}
+            library={library}
+            onSaveState={setSaveState}
+          />
         ) : (
           <>
             <div className={styles.employeeRow}>
               <h3 className={styles.employeeName}>
                 {employee.name ?? "No Name"} · {employee.employeeCode}
               </h3>
-              <button
-                type="button"
-                className={styles.addButton}
-                onClick={() =>
-                  openEditor({
-                    employeeId: employee.userId,
-                    effectiveFrom: istToday(),
-                    lines: [],
-                  })
-                }
-              >
-                Add Salary Structure
-              </button>
+              {/* Once a structure exists, "add" is no longer the way in: the
+                  salary is edited, or a later-dated revision is scheduled. */}
+              {revisions.length === 0 ? (
+                <button
+                  type="button"
+                  className={styles.addButton}
+                  onClick={() =>
+                    openEditor({
+                      employeeId: employee.userId,
+                      effectiveFrom: istToday(),
+                      lines: [],
+                    })
+                  }
+                >
+                  Add Salary Structure
+                </button>
+              ) : null}
             </div>
             {revisions.length === 0 ? (
               <EmptyState
@@ -167,27 +210,74 @@ export function StructuresPanel({
                 title="No salary structure has been added for this employee yet."
                 description="Please add the first salary structure to start calculating their salary."
               />
-            ) : null}
-            <ul className={styles.revisions}>
-              {[...revisions].reverse().map((revision) => (
-                <li key={revision.effectiveFrom} className={styles.revision}>
-                  <div className={styles.revisionHead}>
-                    <span>
-                      Starts From{" "}
-                      <strong className={styles.revisionDate}>{revision.effectiveFrom}</strong>
-                    </span>
-                    <button
-                      type="button"
-                      className={styles.editButton}
-                      onClick={() => openEditor(editorFrom(revision, library, employee.userId))}
-                    >
-                      Edit
-                    </button>
-                  </div>
-                  <RevisionLines revision={revision} library={library} />
-                </li>
-              ))}
-            </ul>
+            ) : (
+              <div className={styles.revisionsSection}>
+                <div className={styles.revisionsHead}>
+                  <h4 className={styles.revisionsTitle}>Salary revisions</h4>
+                  <button
+                    type="button"
+                    className={styles.addRevisionButton}
+                    onClick={() => {
+                      // A raise starts from what is paid now: copy the lines
+                      // and let the owner change only what moved, from the
+                      // next month the BE can first use.
+                      const base =
+                        revisionTemplate === null
+                          ? null
+                          : editorFrom(revisionTemplate, library, employee.userId);
+                      openEditor({
+                        employeeId: employee.userId,
+                        effectiveFrom: istFirstOfMonth(1),
+                        lines: base?.lines ?? [],
+                      });
+                    }}
+                  >
+                    <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+                    Add revision
+                  </button>
+                </div>
+                <p className={styles.revisionsHint}>
+                  {currentRevision === null
+                    ? `No salary is in force yet. The first revision starts on ${fmtDay(
+                        byDate[0]?.effectiveFrom ?? istFirstOfMonth(1),
+                      )}.`
+                    : "Change the salary from a chosen month. Earlier revisions stay in the list."}
+                </p>
+                <ul className={styles.revisions}>
+                  {[...byDate].reverse().map((revision) => (
+                    <li key={revision.effectiveFrom} className={styles.revision}>
+                      <div className={styles.revisionHead}>
+                        <span>
+                          Starts From{" "}
+                          {/* Date and status break as one unit, so a phone
+                              never splits the date at a hyphen. */}
+                          <span className={styles.revisionWhen}>
+                            <strong className={styles.revisionDate}>
+                              {fmtDay(revision.effectiveFrom)}
+                            </strong>
+                            {revision === currentRevision ? (
+                              <span className={styles.revisionTag}>Current</span>
+                            ) : revision.effectiveFrom > firstOfThisMonth ? (
+                              <span className={`${styles.revisionTag} ${styles.revisionTagLater}`}>
+                                Scheduled
+                              </span>
+                            ) : null}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          className={styles.editButton}
+                          onClick={() => openEditor(editorFrom(revision, library, employee.userId))}
+                        >
+                          Edit
+                        </button>
+                      </div>
+                      <RevisionLines revision={revision} library={library} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </>
         )}
       </div>

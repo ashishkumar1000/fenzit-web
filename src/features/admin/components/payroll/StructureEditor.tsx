@@ -1,7 +1,7 @@
 import { useFetcher } from "react-router";
-// Focus handoff after a deleted row is UI lifecycle only; no data is read or
-// synced here.
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- UI focus lifecycle only
+// Two UI-lifecycle effects: the focus handoff after a deleted row, and the
+// save state the panel's start date follows. No data is read or synced here.
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- UI lifecycle only
 import { useEffect, useId, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import type { adminPayrollAction } from "../../payrollAction";
@@ -10,7 +10,6 @@ import type { FormulaNode, SalaryComponentView, SalaryStructureView } from "../.
 import { fmtDay } from "../../format";
 import { Dropdown } from "../Dropdown";
 import { describeFormula } from "./StructuresPanel";
-import { InfoTip } from "./InfoTip";
 import { Spinner } from "../../../../components/ui/Spinner";
 import { TextInput } from "../../../../components/ui/TextInput";
 import styles from "./StructureEditor.module.css";
@@ -146,6 +145,11 @@ function trimPercentOf(percent: number): string {
   return String(Number(percent.toFixed(2)));
 }
 
+/** What the editor's save is doing, for the panel that now renders the start
+ *  date beside the picker: mid-save the date must not change, and once saved
+ *  the confirmation owns the date, so the input goes away. */
+export type EditorSaveState = "idle" | "busy" | "saved";
+
 export function StructureEditorCard({
   editor,
   setEditor,
@@ -153,6 +157,7 @@ export function StructureEditorCard({
   employeeName,
   activeComponents,
   library,
+  onSaveState,
 }: {
   editor: EditorState;
   setEditor: (next: EditorState | null) => void;
@@ -160,6 +165,7 @@ export function StructureEditorCard({
   employeeName: string;
   activeComponents: SalaryComponentView[];
   library: SalaryComponentView[];
+  onSaveState?: (state: EditorSaveState) => void;
 }) {
   const fetcher = useFetcher<typeof adminPayrollAction>();
   const titleId = useId();
@@ -182,6 +188,13 @@ export function StructureEditorCard({
   const saved = result?.state === "done";
   const error = result?.state === "error" ? (result.message ?? "") : "";
   const names = new Map(library.map((c) => [c.id, c.name] as const));
+
+  const saveState: EditorSaveState = saved ? "saved" : busy ? "busy" : "idle";
+  // Told, not inferred: the start date lives in the panel now, and it must
+  // follow what this form is doing.
+  useEffect(() => {
+    onSaveState?.(saveState);
+  }, [saveState, onSaveState]);
 
   const usedIds = new Set(editor.lines.map((line) => line.componentId));
   const addable = activeComponents.filter((c) => !usedIds.has(c.id));
@@ -352,7 +365,7 @@ export function StructureEditorCard({
       <div className={styles.editorBody}>
         <h3 className={styles.panelTitle}>Salary Structure Saved</h3>
         <p className={styles.savedMark} role="status">
-          {`${employeeName}'s new salary structure will start from ${startLabel}.\nClose this form to see it in the salary structure list.`}
+          {`${employeeName}'s new salary structure will start from ${startLabel}.\nClose this form to see it in the revisions list.`}
         </p>
         <div className={styles.editorActions}>
           <button type="button" className={styles.saveButton} onClick={() => setEditor(null)}>
@@ -369,24 +382,6 @@ export function StructureEditorCard({
           so the region's own heading is for screen readers and names whose
           salary it is; the summary line leads it visually. */}
       <h3 className={styles.srOnly}>{employeeName}&rsquo;s salary details</h3>
-      {/* When, right after who: the date sits under the employee picker,
-          and the note under it explains what saving that date will do. */}
-      <div className={styles.dateRow}>
-        <TextInput
-          id={`${titleId}-date`}
-          label="Start Date"
-          variant="floating"
-          type="date"
-          value={editor.effectiveFrom}
-          onChange={(value) => setEditor({ ...editor, effectiveFrom: value })}
-        />
-        <InfoTip label="When does the salary start?" title="Start Date">
-          <span>
-            Choose when the new salary should start. Select the 1st to start this month. Any later
-            date means it starts next month.
-          </span>
-        </InfoTip>
-      </div>
       <div className={styles.effectiveNote}>
         <ul className={styles.effectiveCopy}>
           <li className={styles.point}>
@@ -511,31 +506,48 @@ export function StructureEditorCard({
                           />
                         </span>
                         <span className={styles.formulaWord}>% of</span>
-                        <select
-                          aria-label={`Percent of component for ${lineLabel}`}
-                          className={styles.ofSelect}
-                          value={line.ofComponentId}
-                          onChange={(event) => update(index, { ofComponentId: event.target.value })}
-                        >
-                          <option value="">Choose salary component...</option>
-                          {others.map((other) => (
-                            <option key={other.componentId} value={other.componentId}>
-                              {names.get(other.componentId) ?? "Component"}
-                            </option>
-                          ))}
-                        </select>
-                        <select
-                          aria-label={`Adjustment for ${lineLabel}`}
-                          className={styles.adjustSelect}
-                          value={line.adjust}
-                          onChange={(event) =>
-                            update(index, { adjust: event.target.value as "" | "+" | "-" })
-                          }
-                        >
-                          <option value="">No change</option>
-                          <option value="+">Add a fixed amount</option>
-                          <option value="-">Subtract a fixed amount</option>
-                        </select>
+                        <span className={styles.baseField}>
+                          <Dropdown
+                            label={`Percent of component for ${lineLabel}`}
+                            hideLabel
+                            controlWidth="full"
+                            placeholder="Choose component…"
+                            searchPlaceholder="Search components…"
+                            options={[
+                              // The native select this replaced carried an
+                              // empty option, which was the only way to take
+                              // back a base picked by mistake.
+                              ...(line.ofComponentId === ""
+                                ? []
+                                : [{ value: "", label: "Clear the base" }]),
+                              ...others.map((other) => ({
+                                value: other.componentId,
+                                label: names.get(other.componentId) ?? "Component",
+                              })),
+                            ]}
+                            noMatchText={() =>
+                              others.length === 0
+                                ? "Add another component above to use as a base."
+                                : "No matching component."
+                            }
+                            value={line.ofComponentId}
+                            onChange={(value) => update(index, { ofComponentId: value })}
+                          />
+                        </span>
+                        <span className={styles.adjustField}>
+                          <Dropdown
+                            label={`Adjustment for ${lineLabel}`}
+                            hideLabel
+                            controlWidth="full"
+                            options={[
+                              { value: "", label: "No change" },
+                              { value: "+", label: "Add a fixed amount" },
+                              { value: "-", label: "Subtract a fixed amount" },
+                            ]}
+                            value={line.adjust}
+                            onChange={(value) => update(index, { adjust: value as "" | "+" | "-" })}
+                          />
+                        </span>
                         {line.adjust !== "" ? (
                           <TextInput
                             id={`${titleId}-adj-${index}`}

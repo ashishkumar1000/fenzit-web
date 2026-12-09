@@ -1166,14 +1166,19 @@
   color: var(--color-text-strong);
 }
 
-.sidebar[data-collapsed="true"] .workspace {
-  justify-content: center;
-  margin-inline: var(--space-2);
-  padding: var(--space-1);
-  border-color: transparent;
-  background: transparent;
-}
+/* The logo-only workspace chip belongs to the 72px rail. Below 960 the
+   sidebar is a full-width bar (phones and portrait tablets), so the chip
+   keeps its name and border there whatever the saved rail preference is. */
+@media (min-width: 960px) {
+  .sidebar[data-collapsed="true"] .workspace {
+    justify-content: center;
+    margin-inline: var(--space-2);
+    padding: var(--space-1);
+    border-color: transparent;
+    background: transparent;
+  }
 
-.sidebar[data-collapsed="true"] .workspaceName {
-  display: none;
+  .sidebar[data-collapsed="true"] .workspaceName {
+    display: none;
+  }
 }

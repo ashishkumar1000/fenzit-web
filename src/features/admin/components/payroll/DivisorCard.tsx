@@ -199,7 +199,9 @@ function Choices({
                   className={styles.radio}
                 />
                 <span className={styles.optionHead}>
-                  <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <span className={styles.optionIcon} aria-hidden="true">
+                    <Icon size={18} strokeWidth={1.75} />
+                  </span>
                   <span className={styles.optionLabel}>{label}</span>
                   {value === "fixed-26" ? <span className={styles.badge}>Default</span> : null}
                 </span>

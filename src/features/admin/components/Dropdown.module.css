@@ -31,9 +31,12 @@
   gap: var(--space-2);
   min-width: 10rem;
   max-width: 15rem;
-  padding: var(--space-2);
+  /* One height and radius with the text field it sits beside: a picker and
+     an input in the same row must read as the same control family. */
+  min-block-size: var(--touch-comfort);
+  padding: 0 var(--space-4);
   border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-surface-card);
   color: var(--color-text-strong);
   font-size: var(--font-size-base);

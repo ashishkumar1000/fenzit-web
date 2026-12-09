@@ -68,6 +68,10 @@ describe("Payroll: the structures tab", () => {
     fireEvent.change(screen.getByPlaceholderText("20000.00"), { target: { value: "20000" } });
     fireEvent.click(screen.getByRole("button", { name: "Save Salary Structure" }));
     await screen.findByText("Salary Structure Saved");
+    // The confirmation owns the date once the save lands: the input above it
+    // would otherwise rewrite the sentence with a date the request never
+    // carried, while there is no Save left to send it.
+    await waitFor(() => expect(screen.queryByLabelText("Start Date")).toBeNull());
     const sent = lastSent("/members/u-a/salary-structures", "PUT");
     expect(sent.body).toEqual({
       effectiveFrom: "2026-12-01",
@@ -87,15 +91,19 @@ describe("Payroll: the structures tab", () => {
     fireEvent.change(within(dialogLine).getByLabelText("House rent allowance percentage"), {
       target: { value: "40" },
     });
-    fireEvent.change(
-      within(dialogLine).getByLabelText("Percent of component for House rent allowance"),
-      {
-        target: { value: BASIC_ID },
-      },
+    fireEvent.click(
+      within(dialogLine).getByRole("button", {
+        name: /Percent of component for House rent allowance/,
+      }),
     );
-    fireEvent.change(within(dialogLine).getByLabelText("Adjustment for House rent allowance"), {
-      target: { value: "+" },
-    });
+    fireEvent.click(screen.getByRole("option", { name: "Basic salary" }));
+    fireEvent.click(
+      within(dialogLine).getByRole("button", { name: /Adjustment for House rent allowance/ }),
+    );
+    fireEvent.click(screen.getByRole("option", { name: "Add a fixed amount" }));
+    expect(
+      within(dialogLine).getByRole("button", { name: /Adjustment for House rent allowance/ }),
+    ).toHaveTextContent("Add a fixed amount");
     fireEvent.change(within(dialogLine).getByLabelText("House rent allowance extra amount"), {
       target: { value: "1000" },
     });
@@ -159,6 +167,8 @@ describe("Payroll: the structures tab", () => {
     await screen.findByRole("button", { name: "Edit" });
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     await screen.findByText(/This salary component is turned off/);
+    // The editor opens on the revision's own date, which the save reuses.
+    expect(screen.getByLabelText("Start Date")).toHaveValue("2026-09-01");
     fireEvent.click(screen.getByRole("button", { name: "Save Salary Structure" }));
     await waitFor(() => {
       const sent = lastSent("/members/u-a/salary-structures", "PUT");
@@ -290,25 +300,66 @@ describe("Payroll: the structures tab", () => {
     addComponent(/^House rent allowance$/);
 
     fireEvent.click(screen.getAllByRole("radio", { name: "Percentage" })[1]);
-    const base = screen.getByLabelText("Percent of component for House rent allowance");
-    fireEvent.change(base, { target: { value: BASIC_ID } });
     fireEvent.change(screen.getByLabelText("House rent allowance percentage"), {
       target: { value: "40" },
     });
-    expect(base).toHaveValue(BASIC_ID);
+    const base = () =>
+      screen.getByRole("button", { name: /Percent of component for House rent allowance/ });
+    fireEvent.click(base());
+    fireEvent.click(screen.getByRole("option", { name: "Basic salary" }));
+    expect(base()).toHaveTextContent("Basic salary");
 
     fireEvent.click(screen.getByRole("button", { name: "Remove Basic salary" }));
 
     // The base is gone from the structure, so the line asks for it again
     // instead of saving a formula that names a component nobody can see.
-    expect(screen.getByLabelText("Percent of component for House rent allowance")).toHaveValue("");
+    expect(base()).toHaveTextContent("Choose component…");
     expect(screen.getByRole("button", { name: "Save Salary Structure" })).toBeDisabled();
     expect(
       screen.getByText("Choose a base for House rent allowance before saving."),
     ).toBeInTheDocument();
   });
 
-  it("freezes each row's delete while the save is on the wire", async () => {
+  it("lets a percentage base be cleared by hand", async () => {
+    renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
+    await screen.findByText("Add Salary Structure");
+    fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
+    addComponent(/^Basic salary$/);
+    addComponent(/^House rent allowance$/);
+
+    fireEvent.click(screen.getAllByRole("radio", { name: "Percentage" })[1]);
+    const base = () =>
+      screen.getByRole("button", { name: /Percent of component for House rent allowance/ });
+    fireEvent.click(base());
+    fireEvent.click(screen.getByRole("option", { name: "Basic salary" }));
+    expect(base()).toHaveTextContent("Basic salary");
+
+    // The native select had an empty option; the house dropdown needs the
+    // same way back, or a base picked by mistake can only be undone by
+    // deleting the row.
+    fireEvent.click(base());
+    fireEvent.click(screen.getByRole("option", { name: "Clear the base" }));
+
+    expect(base()).toHaveTextContent("Choose component…");
+    expect(screen.getByRole("button", { name: "Save Salary Structure" })).toBeDisabled();
+  });
+
+  it("tells the owner to add another component when a percentage has no base to pick", async () => {
+    renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
+    await screen.findByText("Add Salary Structure");
+    fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
+    addComponent(/^Basic salary$/);
+    fireEvent.click(screen.getByRole("radio", { name: "Percentage" }));
+
+    fireEvent.click(screen.getByRole("button", { name: /Percent of component for Basic salary/ }));
+
+    // The only line cannot be its own base. Say what to do instead of the
+    // generic "No match" for a search nobody typed.
+    expect(screen.getByText("Add another component above to use as a base.")).toBeInTheDocument();
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("freezes the controls the in-flight save would not carry", async () => {
     // The PUT is held open, so the row's control must not take a click that
     // the in-flight save would not carry.
     const held = new Promise<Response>(() => {});
@@ -330,6 +381,10 @@ describe("Payroll: the structures tab", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Save Salary Structure" }));
     await screen.findByRole("button", { name: "Saving…" });
+
+    // The date above the form writes the same draft the request already
+    // carried, so it freezes with the rest of the controls.
+    expect(screen.getByLabelText("Start Date")).toBeDisabled();
 
     const remove = screen.getByRole("button", { name: "Remove Basic salary" });
     expect(remove).toBeDisabled();

@@ -75,16 +75,6 @@
   gap: var(--space-3);
 }
 
-/* The date and its explanation trigger: the field keeps a form's width and
-   the tip sits on its line, so the form has no paragraph of hint under it.
-   It follows the employee picker, above the note that explains the date. */
-.dateRow {
-  display: grid;
-  grid-template-columns: minmax(0, 20rem) auto;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .lineList {
   display: grid;
   gap: var(--space-3);
@@ -191,17 +181,19 @@
   color: var(--color-text-muted);
 }
 
-/* A picker inside a line: the same height as every other control, and 16px
-   text so iOS does not zoom the page when it takes focus. */
-.ofSelect,
-.adjustSelect {
-  min-block-size: var(--touch-min);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-sm);
-  padding: var(--space-2);
-  font-size: var(--font-size-base);
-  background: var(--color-surface-page);
-  color: var(--color-text-strong);
+/* The formula's two picks use the house dropdown, so their lists look like
+   every other list in the app. Fixed widths keep the row from shifting as
+   different component names are chosen. */
+.baseField {
+  inline-size: 14rem;
+  max-inline-size: 100%;
+}
+
+.adjustField {
+  /* Roomy enough for "Subtract a fixed amount" plus the chevron at 16px in
+     the shipped fonts, so the chosen adjustment does not ellipsize here. */
+  inline-size: 16rem;
+  max-inline-size: 100%;
 }
 
 .pinnedNote {

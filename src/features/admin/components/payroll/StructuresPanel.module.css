@@ -82,26 +82,85 @@
   color: var(--color-text-strong);
 }
 
-/* The picker, at the width a name and its code need to read comfortably. */
+/* The revision archive: a heading, one quiet way to schedule a raise, and the
+   dated rows. Grouped tighter than the card's own gap so it reads as one
+   block rather than three loose paragraphs. */
+.revisionsSection {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.revisionsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.revisionsTitle {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
+/* Secondary by design: adding a revision is the rarer act next to editing
+   the salary that is in force now. */
+.addRevisionButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-2);
+  border: none;
+  background: none;
+  color: var(--color-text-link);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.addRevisionButton:hover {
+  text-decoration: underline;
+}
+
+.revisionsHint {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* The employee picker and, while the editor is open, the start date: who
+   and from when, side by side. They wrap on a phone, where a 358px row
+   cannot hold both fields honestly. */
 .pickerRow {
   display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3) var(--space-4);
+  scroll-margin-block-start: var(--space-6);
 }
 
 .picker {
   display: grid;
-  inline-size: 100%;
+  flex: 1 1 18rem;
+  min-inline-size: 14rem;
   max-inline-size: 420px;
+}
+
+.startDate {
+  display: grid;
+  /* The date input needs room for "dd/mm/yyyy" and its picker icon; below
+     that the column wraps to its own line instead of squeezing the field. */
+  grid-template-columns: minmax(10.5rem, 20rem) auto;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .divider {
   block-size: 1px;
   background: var(--color-border-subtle);
-}
-
-/* The editor lands below the revisions; when a click brings it into view it
-   stops a comfortable distance under the top edge. */
-.editorSlot {
-  scroll-margin-block-start: var(--space-6);
 }
 
 /* The tab's card-level action: one height, one radius, one label step on
@@ -126,6 +185,7 @@
 }
 
 .editButton {
+  position: relative;
   border: none;
   background: none;
   color: var(--color-text-link);
@@ -133,6 +193,14 @@
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   padding: var(--space-1) var(--space-2);
+}
+
+/* The link keeps its small look but takes the 44px tap target a thumb needs:
+   the extra area is transparent and sits inside the row's own gap. */
+.editButton::after {
+  content: "";
+  position: absolute;
+  inset: -9px -8px;
 }
 
 .editButton:hover {
@@ -172,6 +240,28 @@
 
 .revisionDate {
   color: var(--color-text-strong);
+}
+
+/* The date and its status wrap together, under "Starts From" on a phone. */
+.revisionWhen {
+  white-space: nowrap;
+}
+
+/* Which pay is in force now, and which one is a scheduled raise. */
+.revisionTag {
+  margin-inline-start: var(--space-2);
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.revisionTagLater {
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
 }
 
 .linesTable {

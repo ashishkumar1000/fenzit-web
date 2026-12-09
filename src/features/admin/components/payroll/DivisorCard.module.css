@@ -141,9 +141,15 @@
   background: var(--color-primary-soft);
 }
 
-/* The picked convention's own mark goes blue with it, so the choice reads at
-   a glance without relying on the border alone. */
-.option:has(input:checked) svg {
+/* The picked convention wears the leave policy's blue: its glyph sits on a
+   solid primary tile and its name goes primary, so the choice reads at a
+   glance rather than by the border alone. */
+.option:has(input:checked) .optionIcon {
+  background: var(--color-primary);
+  color: var(--color-text-on-color);
+}
+
+.option:has(input:checked) .optionLabel {
   color: var(--color-primary);
 }
 
@@ -151,6 +157,19 @@
    stay visible on it. */
 .option:has(input:checked) .badge {
   background: var(--color-surface-card);
+}
+
+/* The convention's glyph on its own tile, as the leave policy cards carry
+   theirs: soft while it is only an option, solid when it is picked. */
+.optionIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
 }
 
 /* The platform radio, tinted with the palette, so keyboard behaviour is its
