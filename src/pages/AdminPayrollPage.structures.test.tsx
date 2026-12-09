@@ -1,12 +1,14 @@
 import { describe, expect, it } from "bun:test";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { sentRequests } from "../testing/fetchMock";
+import { sentRequests, setRespond } from "../testing/fetchMock";
 import {
   BASIC_ID,
   HRA_ID,
   OLD_ID,
+  defaultComponents,
   lastSent,
   payroll,
+  payrollStandard,
   renderPayrollAt,
   setUpPayrollPageTests,
   structureRow,
@@ -207,7 +209,7 @@ describe("Payroll: the structures tab", () => {
     });
   });
 
-  it("deleting the last line keeps focus in the list and says the structure is empty", async () => {
+  it("deleting the last line sends focus to the add control and says what left", async () => {
     renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
     await screen.findByText("Add Salary Structure");
     fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
@@ -215,14 +217,139 @@ describe("Payroll: the structures tab", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Remove Basic salary" }));
 
-    expect(document.activeElement).toBe(screen.getByRole("group", { name: "Salary components" }));
-    expect(
-      screen.getByText("Basic salary removed. This structure has no components now."),
-    ).toBeInTheDocument();
-    // The save is blocked again, and says why in the same place as before.
+    // The next action is adding one back, so focus goes there — not to an
+    // empty list that would need Shift+Tab to leave.
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /Add a component/ }));
+    expect(screen.getByText("Basic salary removed.")).toBeInTheDocument();
+    // The consequence belongs to the save hint, which already says it.
     expect(
       screen.getByText("Add at least one salary component before saving."),
     ).toBeInTheDocument();
+  });
+
+  it("deleting the tail hands focus to the row above it", async () => {
+    payroll.structures["u-a"] = [
+      structureRow("2026-09-01", [
+        {
+          componentId: BASIC_ID,
+          componentName: "Basic salary",
+          amount: "20000.00",
+          computedAmount: "20000.00",
+        },
+        {
+          componentId: HRA_ID,
+          componentName: "House rent allowance",
+          amount: "8000.00",
+          computedAmount: "8000.00",
+        },
+        {
+          componentId: OLD_ID,
+          componentName: "Old allowance",
+          amount: "500.00",
+          computedAmount: "500.00",
+        },
+      ]),
+    ];
+    renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
+    await screen.findByRole("button", { name: "Edit" });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    await screen.findByText(/This salary component is turned off/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Old allowance" }));
+
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Remove House rent allowance" }),
+    );
+    expect(screen.getByText("Old allowance removed. 2 left.")).toBeInTheDocument();
+  });
+
+  it("announces the same component twice by replacing the live-region node", async () => {
+    renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
+    await screen.findByText("Add Salary Structure");
+    fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
+    addComponent(/^Basic salary$/);
+    addComponent(/^House rent allowance$/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Basic salary" }));
+    const first = screen.getByText("Basic salary removed. 1 left.");
+
+    // Add it back and remove it again: the sentence is identical, so only a
+    // fresh node makes a screen reader say it a second time.
+    addComponent(/^Basic salary$/);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Basic salary" }));
+    const second = screen.getByText("Basic salary removed. 1 left.");
+
+    expect(second).not.toBe(first);
+  });
+
+  it("clears a percentage base when the component it pointed at is deleted", async () => {
+    renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
+    await screen.findByText("Add Salary Structure");
+    fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
+    addComponent(/^Basic salary$/);
+    addComponent(/^House rent allowance$/);
+
+    fireEvent.click(screen.getAllByRole("radio", { name: "Percentage" })[1]);
+    const base = screen.getByLabelText("Percent of component for House rent allowance");
+    fireEvent.change(base, { target: { value: BASIC_ID } });
+    fireEvent.change(screen.getByLabelText("House rent allowance percentage"), {
+      target: { value: "40" },
+    });
+    expect(base).toHaveValue(BASIC_ID);
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Basic salary" }));
+
+    // The base is gone from the structure, so the line asks for it again
+    // instead of saving a formula that names a component nobody can see.
+    expect(screen.getByLabelText("Percent of component for House rent allowance")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Save Salary Structure" })).toBeDisabled();
+    expect(
+      screen.getByText("Choose a base for House rent allowance before saving."),
+    ).toBeInTheDocument();
+  });
+
+  it("freezes each row's delete while the save is on the wire", async () => {
+    // The PUT is held open, so the row's control must not take a click that
+    // the in-flight save would not carry.
+    const held = new Promise<Response>(() => {});
+    setRespond((url) => {
+      if (url.includes("/members/u-a/salary-structures")) {
+        const calls = sentRequests().filter((request) => request.url === url);
+        if (calls[calls.length - 1]?.method === "PUT") return held;
+      }
+      return payrollStandard(url);
+    });
+    renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
+    await screen.findByText("Add Salary Structure");
+    fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
+    fireEvent.change(screen.getByLabelText("Start Date"), { target: { value: "2026-12-01" } });
+    addComponent(/^Basic salary$/);
+    fireEvent.change(screen.getByLabelText("Basic salary amount"), {
+      target: { value: "20000" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save Salary Structure" }));
+    await screen.findByRole("button", { name: "Saving…" });
+
+    const remove = screen.getByRole("button", { name: "Remove Basic salary" });
+    expect(remove).toBeDisabled();
+    fireEvent.click(remove);
+    expect(screen.getByLabelText("Basic salary amount")).toBeInTheDocument();
+  });
+
+  it("focuses the add control when the removal mounts it", async () => {
+    // One active component: adding it empties the picker, so deleting the
+    // line mounts that picker in the very commit that takes focus.
+    payroll.components = defaultComponents().filter((component) => component.id === BASIC_ID);
+    renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
+    await screen.findByText("Add Salary Structure");
+    fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
+    addComponent(/^Basic salary$/);
+    expect(screen.queryByRole("button", { name: /Add a component/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Basic salary" }));
+
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /Add a component/ }));
   });
 
   it("lets the save through when Basic is missing — the BE is the judge", async () => {

@@ -86,6 +86,20 @@ describe("Structures panel: an employee with no revision yet", () => {
     }
   });
 
+  it("puts the start date under the employee picker, before the note it explains", () => {
+    renderRouted(panel({ employee }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
+
+    const picker = screen.getByRole("button", { name: /Select Employee/ });
+    const date = screen.getByLabelText("Start Date");
+    const note = screen.getByText(/Starts from/);
+    const follows = (first: Element, second: Element) =>
+      first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING;
+
+    expect(follows(picker, date)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(date, note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("leaves the add control as the only way forward — no duplicate CTA", () => {
     renderRouted(panel({ employee }));
     expect(screen.getByRole("button", { name: "Add Salary Structure" })).toBeInTheDocument();
@@ -110,14 +124,14 @@ describe("Structures panel: an employee with no revision yet", () => {
     fireEvent.click(screen.getByRole("button", { name: /Add a component/ }));
     fireEvent.click(screen.getByRole("option", { name: "Basic salary" }));
 
-    const blocked = screen.getByText(/Enter an amount or percentage for Basic salary/);
+    const blocked = screen.getByText(/Enter an amount for Basic salary/);
     const save = screen.getByRole("button", { name: "Save Salary Structure" });
     expect(blocked.id).not.toBe("");
     expect(save).toHaveAttribute("aria-describedby", blocked.id);
     expect(save).toBeDisabled();
 
     fireEvent.change(screen.getByPlaceholderText("20000.00"), { target: { value: "20000" } });
-    expect(screen.queryByText(/Enter an amount or percentage/)).toBeNull();
+    expect(screen.queryByText(/Enter an amount/)).toBeNull();
     expect(save).not.toHaveAttribute("aria-describedby");
   });
 

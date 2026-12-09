@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState, type RefObject } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import styles from "./Dropdown.module.css";
 
@@ -59,6 +59,7 @@ export function Dropdown({
   hideLabel = false,
   controlWidth = "auto",
   placeholder = "",
+  buttonRef,
 }: {
   /** The field label, rendered above the control (or screen-reader only, with
    *  `hideLabel`). */
@@ -84,6 +85,10 @@ export function Dropdown({
    *  list; it receives the typed query so the line can still echo it
    *  ("No employee found for “Anil”."). Default: `No match for “{query}”.`. */
   noMatchText?: (query: string) => string;
+  /** The control's own button, for the caller that has to move focus back to
+   *  it (an editor whose last row was just deleted). Null whenever the
+   *  control is not rendered. */
+  buttonRef?: RefObject<HTMLButtonElement | null>;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -93,6 +98,15 @@ export function Dropdown({
   const inputRef = useRef<HTMLInputElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
+  // One stable callback: an inline one would detach and re-attach both the
+  // internal ref and the caller's on every render.
+  const attachToggle = useCallback(
+    (node: HTMLButtonElement | null) => {
+      toggleRef.current = node;
+      if (buttonRef) buttonRef.current = node;
+    },
+    [buttonRef],
+  );
 
   const current = options.find((option) => option.value === value) ?? null;
   const needle = query.trim().toLowerCase();
@@ -183,7 +197,7 @@ export function Dropdown({
         {label}
       </span>
       <button
-        ref={toggleRef}
+        ref={attachToggle}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}

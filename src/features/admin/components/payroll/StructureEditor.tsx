@@ -69,6 +69,7 @@ export function editorFrom(
       if (!activeIds.has(line.componentId)) {
         return {
           componentId: line.componentId,
+          componentName: line.componentName,
           mode: "pinned" as const,
           amount: "",
           percent: "",
@@ -85,6 +86,7 @@ export function editorFrom(
       if (built !== null) {
         return {
           componentId: line.componentId,
+          componentName: line.componentName,
           mode: "formula" as const,
           amount: "",
           percent: built.percent,
@@ -95,6 +97,7 @@ export function editorFrom(
       }
       return {
         componentId: line.componentId,
+        componentName: line.componentName,
         mode: "amount" as const,
         amount,
         percent: "",
@@ -165,12 +168,13 @@ export function StructureEditorCard({
    *  that takes its place instead of dropping it to the document. */
   const deleteButtons = useRef(new Map<string, HTMLButtonElement>());
   const [focusAfterRemove, setFocusAfterRemove] = useState<
-    { kind: "line"; componentId: string } | { kind: "list" } | null
+    { kind: "line"; componentId: string } | { kind: "add" } | null
   >(null);
   /** The sentence the live region reads, with a key so deleting the same
    *  component twice still produces a DOM change to announce. */
   const [removedNotice, setRemovedNotice] = useState({ key: 0, text: "" });
   const lineListRef = useRef<HTMLDivElement>(null);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
   const result =
     typeof fetcher.data === "object" && fetcher.data !== null && "kind" in fetcher.data
       ? (fetcher.data as { kind: string; state: string; message?: string })
@@ -190,37 +194,46 @@ export function StructureEditorCard({
   };
 
   /** Removing a row takes away the very control that was clicked, so focus
-   *  goes to the next row's delete button (or the last one's, when the tail
-   *  was removed) — never to `<body>`, where a keyboard user would have to
-   *  start again. The polite line says what left, because the surviving
-   *  button on its own does not. */
+   *  goes to the row that takes its place — never to `<body>`, where a
+   *  keyboard user would have to start again. The polite line says what
+   *  left, because the surviving button on its own does not. */
   const removeLine = (index: number): void => {
     const removed = editor.lines[index];
     if (removed === undefined) return;
     const remaining = editor.lines.filter((_, i) => i !== index);
-    const neighbour = remaining[index] ?? remaining[index - 1] ?? null;
+    // A builder formula can point at the removed component as its base; left
+    // alone its picker would blank while the save still carried the base.
+    // Clearing it makes the row ask again. A stored formula the builder
+    // cannot express is left untouched: the backend refuses a save that
+    // names a component outside the structure, and rewriting the owner's
+    // formula for them would be worse.
+    const detached = remaining.map((line) =>
+      line.ofComponentId === removed.componentId ? { ...line, ofComponentId: "" } : line,
+    );
+    const neighbour = detached[index] ?? detached[index - 1] ?? null;
     const label = names.get(removed.componentId) ?? removed.componentName ?? "Component";
     deleteButtons.current.delete(removed.componentId);
-    setEditor({ ...editor, lines: remaining });
+    setEditor({ ...editor, lines: detached });
     setFocusAfterRemove(
-      neighbour === null ? { kind: "list" } : { kind: "line", componentId: neighbour.componentId },
+      neighbour === null ? { kind: "add" } : { kind: "line", componentId: neighbour.componentId },
     );
+    // The save hint already reads "add a component before saving" when the
+    // list is empty, so the removal sentence leaves the consequence to it.
     setRemovedNotice((previous) => ({
       key: previous.key + 1,
       text:
-        remaining.length === 0
-          ? `${label} removed. This structure has no components now.`
-          : `${label} removed. ${remaining.length} left.`,
+        detached.length === 0 ? `${label} removed.` : `${label} removed. ${detached.length} left.`,
     }));
   };
 
-  // Runs after the list has re-rendered, so the surviving button is mounted.
+  // Focus handoff only (see the import for why it is disabled there). Runs
+  // after the list has re-rendered, so its target is mounted.
   useEffect(() => {
     if (focusAfterRemove === null) return;
     if (focusAfterRemove.kind === "line") {
-      deleteButtons.current.get(focusAfterRemove.componentId)?.focus();
+      (deleteButtons.current.get(focusAfterRemove.componentId) ?? lineListRef.current)?.focus();
     } else {
-      lineListRef.current?.focus();
+      (addButtonRef.current ?? lineListRef.current)?.focus();
     }
     setFocusAfterRemove(null);
   }, [focusAfterRemove]);
@@ -299,28 +312,39 @@ export function StructureEditorCard({
   const startLabel = dateValid ? fmtDay(editor.effectiveFrom) : "the date you pick";
   const ready = dateValid && editor.lines.length > 0 && json !== null;
 
-  // Why Save is disabled, named per component: a generic sentence sends the
-  // reader hunting through the lines for the one that is empty.
-  const unfinished = editor.lines
-    .filter((line) => {
-      if (line.mode === "pinned") return line.original === undefined;
-      if (line.mode === "amount") {
-        return normalizeMoney(line.amount) === null && line.storedFormula === undefined;
+  // Why Save is disabled, named per component and per gap: a generic sentence
+  // sends the reader hunting, and "enter an amount" is wrong when the piece
+  // that is missing is the component a percentage is taken of.
+  const gaps: Array<{ need: string; names: string[] }> = [];
+  const need = (gap: string, line: EditorLine): void => {
+    const name = names.get(line.componentId) ?? line.componentName ?? "a component";
+    const group = gaps.find((entry) => entry.need === gap);
+    if (group) group.names.push(name);
+    else gaps.push({ need: gap, names: [name] });
+  };
+  for (const line of editor.lines) {
+    if (line.mode === "pinned") {
+      if (line.original === undefined) need("restore the details for", line);
+    } else if (line.mode === "amount") {
+      if (normalizeMoney(line.amount) === null && line.storedFormula === undefined) {
+        need("enter an amount for", line);
       }
-      return (
-        normalizePercent(line.percent) === null ||
-        line.ofComponentId === "" ||
-        (line.adjust !== "" && normalizeMoney(line.adjustValue) === null)
-      );
-    })
-    .map((line) => names.get(line.componentId) ?? line.componentName ?? "a component");
+    } else if (normalizePercent(line.percent) === null) {
+      need("enter a percentage for", line);
+    } else if (line.ofComponentId === "") {
+      need("choose a base for", line);
+    } else if (line.adjust !== "" && normalizeMoney(line.adjustValue) === null) {
+      need("enter the adjustment amount for", line);
+    }
+  }
+  const gapClause = gaps.map(({ need: verb, names }) => `${verb} ${listOf(names)}`).join(", and ");
   const saveReason =
     editor.lines.length === 0
       ? "Add at least one salary component before saving."
       : !dateValid
         ? "Pick a start date before saving."
-        : unfinished.length > 0
-          ? `Enter an amount or percentage for ${listOf(unfinished)} before saving.`
+        : gaps.length > 0
+          ? `${gapClause.charAt(0).toUpperCase()}${gapClause.slice(1)} before saving.`
           : "";
 
   if (saved) {
@@ -345,6 +369,24 @@ export function StructureEditorCard({
           so the region's own heading is for screen readers and names whose
           salary it is; the summary line leads it visually. */}
       <h3 className={styles.srOnly}>{employeeName}&rsquo;s salary details</h3>
+      {/* When, right after who: the date sits under the employee picker,
+          and the note under it explains what saving that date will do. */}
+      <div className={styles.dateRow}>
+        <TextInput
+          id={`${titleId}-date`}
+          label="Start Date"
+          variant="floating"
+          type="date"
+          value={editor.effectiveFrom}
+          onChange={(value) => setEditor({ ...editor, effectiveFrom: value })}
+        />
+        <InfoTip label="When does the salary start?" title="Start Date">
+          <span>
+            Choose when the new salary should start. Select the 1st to start this month. Any later
+            date means it starts next month.
+          </span>
+        </InfoTip>
+      </div>
       <div className={styles.effectiveNote}>
         <ul className={styles.effectiveCopy}>
           <li className={styles.point}>
@@ -360,48 +402,31 @@ export function StructureEditorCard({
         </ul>
       </div>
       <div className={styles.editorGrid}>
-        <div className={styles.formRow}>
-          <div className={styles.dateRow}>
-            <TextInput
-              id={`${titleId}-date`}
-              label="Start Date"
-              variant="floating"
-              type="date"
-              value={editor.effectiveFrom}
-              onChange={(value) => setEditor({ ...editor, effectiveFrom: value })}
+        {addable.length > 0 ? (
+          <div className={styles.addRow}>
+            <Dropdown
+              label="Add a component"
+              hideLabel
+              controlWidth="full"
+              buttonRef={addButtonRef}
+              placeholder="Add a component…"
+              searchPlaceholder="Search components…"
+              options={addable.map((component) => ({
+                value: component.id,
+                // The flag names which one is Basic; a component whose own
+                // name already says it does not need to say it twice.
+                label:
+                  component.isBasic && !/basic/i.test(component.name)
+                    ? `${component.name} (Basic Salary)`
+                    : component.name,
+              }))}
+              value=""
+              onChange={(value) => {
+                if (value !== "") addLine(value);
+              }}
             />
-            <InfoTip label="When does the salary start?" title="Start Date">
-              <span>
-                Choose when the new salary should start. Select the 1st to start this month. Any
-                later date means it starts next month.
-              </span>
-            </InfoTip>
           </div>
-          {addable.length > 0 ? (
-            <div className={styles.addRow}>
-              <Dropdown
-                label="Add a component"
-                hideLabel
-                controlWidth="full"
-                placeholder="Add a component…"
-                searchPlaceholder="Search components…"
-                options={addable.map((component) => ({
-                  value: component.id,
-                  // The flag names which one is Basic; a component whose own
-                  // name already says it does not need to say it twice.
-                  label:
-                    component.isBasic && !/basic/i.test(component.name)
-                      ? `${component.name} (Basic Salary)`
-                      : component.name,
-                }))}
-                value=""
-                onChange={(value) => {
-                  if (value !== "") addLine(value);
-                }}
-              />
-            </div>
-          ) : null}
-        </div>
+        ) : null}
         <div
           ref={lineListRef}
           className={styles.lineList}
@@ -536,6 +561,9 @@ export function StructureEditorCard({
                   className={styles.deleteButton}
                   aria-label={`Remove ${lineLabel}`}
                   title={`Remove ${lineLabel}`}
+                  // The PUT already carries this row; removing it now would
+                  // save a line the owner no longer sees.
+                  disabled={busy}
                   onClick={() => removeLine(index)}
                 >
                   <Trash2 size={16} aria-hidden="true" />
@@ -546,7 +574,8 @@ export function StructureEditorCard({
         </div>
         {/* Always mounted, like the save hint: a live region that appears
             together with its sentence is not announced. Focus has moved to a
-            surviving delete button, so the sentence says what left. */}
+            surviving row (or the add control when the list emptied), so the
+            sentence says what left. */}
         <p className={styles.srOnly} role="status">
           <span key={removedNotice.key}>{removedNotice.text}</span>
         </p>

@@ -75,17 +75,9 @@
   gap: var(--space-3);
 }
 
-/* The date and the add control share one line: two short controls, one row.
-   Below the card's comfortable width the second wraps under the first. */
-.formRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-
 /* The date and its explanation trigger: the field keeps a form's width and
-   the tip sits on its line, so the form has no paragraph of hint under it. */
+   the tip sits on its line, so the form has no paragraph of hint under it.
+   It follows the employee picker, above the note that explains the date. */
 .dateRow {
   display: grid;
   grid-template-columns: minmax(0, 20rem) auto;
@@ -117,11 +109,12 @@
    row's edge rather than sitting wherever the controls happen to end. A
    grid keeps that edge at every width — the controls wrap inside their own
    column (a percentage line needs the room) instead of pushing the delete
-   onto a line of its own. One name column width also lines every row's
-   controls up, so the amounts are read down a column. */
+   onto a line of its own. The name column is a fixed width so every row's
+   controls start at the same x, and amounts are read down the list; a name
+   too long for it wraps rather than widening its own row. */
 @media (min-width: 768px) {
   .lineRow {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: 10rem minmax(0, 1fr) auto;
     grid-template-areas: "name body remove";
     /* Name and delete stay on the row's first line while the controls wrap
        under themselves, so a two-line formula reads as one entry. */
@@ -132,9 +125,11 @@
 
 .lineName {
   grid-area: name;
-  min-width: 140px;
   font-weight: var(--font-weight-medium);
   color: var(--color-text-strong);
+  /* A name is owner-written and may have no spaces; it wraps in its column
+     at every width rather than widening the row. */
+  overflow-wrap: anywhere;
 }
 
 .lineControls,
@@ -215,16 +210,15 @@
 }
 
 /* Delete is an icon, not a word: "Remove" beside every amount read as one
-   more piece of the data, and the row's only destructive act deserves a
-   verb the eye skips to instead. Quiet until reached — red, on a tinted
-   square, when it is. */
+   more piece of the row's data, while an icon at the row's edge reads as
+   the action it is. Quiet until reached — red, on the house's neutral
+   hover square, when it is. */
 .deleteButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   inline-size: var(--touch-min);
   block-size: var(--touch-min);
-  margin-inline-start: auto;
   border: none;
   border-radius: var(--radius-sm);
   background: none;
@@ -235,14 +229,14 @@
 
 /* No hover on touch: the icon has to carry the danger on its own. */
 @media (hover: none) {
-  .deleteButton {
+  .deleteButton:not(:disabled) {
     color: var(--color-danger);
   }
 }
 
-.deleteButton:hover,
-.deleteButton:focus-visible {
-  background: var(--color-status-cancelled-bg);
+.deleteButton:hover:not(:disabled),
+.deleteButton:focus-visible:not(:disabled) {
+  background: var(--color-surface-sunken);
   color: var(--color-danger);
 }
 
@@ -251,7 +245,13 @@
   outline-offset: 2px;
 }
 
-/* Only reached when the last row is deleted and focus lands on the group. */
+/* A save already on the wire owns the lines it carries. */
+.deleteButton:disabled {
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+/* Only reached by the focus fallback, when no add control exists to take it. */
 .lineList:focus-visible {
   outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
