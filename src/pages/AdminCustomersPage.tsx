@@ -2,6 +2,7 @@ import { Link, useLoaderData, useLocation, useNavigation } from "react-router";
 import type { ReactNode } from "react";
 import type { adminCustomersLoader } from "../features/admin/adminBrowseLoaders";
 import { BulkImportPanel } from "../features/admin/bulkImport/BulkImportPanel";
+import { PageHeader } from "../features/admin/components/PageHeader";
 import { Tabs } from "../features/admin/components/Tabs";
 import { CUSTOMERS_PATH } from "../features/admin/customersUrl";
 import { ConsoleTiles, type ConsoleTile } from "../features/admin/components/ConsoleTiles";
@@ -132,16 +133,18 @@ export function AdminCustomersPage() {
 
   return (
     <>
-      <TopBar />
-      <PageHead
-        selfName={selfName}
-        actions={
-          <>
-            <AddCustomerControl countries={countries} />
-            <ExportCustomersButton />
-          </>
-        }
-      />
+      <PageHeader>
+        <TopBar />
+        <PageHead
+          selfName={selfName}
+          actions={
+            <>
+              <AddCustomerControl countries={countries} />
+              <ExportCustomersButton />
+            </>
+          }
+        />
+      </PageHeader>
       <Tabs basePath={CUSTOMERS_PATH} tabs={TABS} current={data.tab} preserveSearch />
       <ConsoleTiles tiles={tiles} />
       <div className={styles.card}>

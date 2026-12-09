@@ -2,7 +2,7 @@
    draw (breadcrumb, then the page's own heading block). */
 
 .topBar {
-  padding-block: var(--space-4);
+  padding-block-start: var(--space-4);
 }
 
 .crumbs {

@@ -5,6 +5,7 @@ import { Link, useLoaderData, useLocation, useNavigation, useRevalidator } from 
 import { useEffect, useRef } from "react";
 import { RefreshCw } from "lucide-react";
 import type { adminPayrollLoader } from "../features/admin/payrollLoaders";
+import { PageHeader } from "../features/admin/components/PageHeader";
 import { RegionTableSkeleton } from "../features/admin/components/RegionSkeleton";
 import { Tabs } from "../features/admin/components/Tabs";
 import { SkeletonSlot } from "../components/ui/Skeleton";
@@ -98,19 +99,21 @@ export function AdminPayrollPage() {
 
   return (
     <>
-      <TopBar />
-      <header className={styles.pageHead}>
-        <div>
-          <h1 className={styles.heading} ref={headingRef} tabIndex={-1}>
-            Salary
-            <RolePill role="company_admin" isOwner={data.isOwner} size="heading" />
-          </h1>
-          <p className={styles.lede}>
-            Set up how employee salaries are calculated and paid. You can manage salary details,
-            deductions and extra payments from here.
-          </p>
-        </div>
-      </header>
+      <PageHeader>
+        <TopBar />
+        <header className={styles.pageHead}>
+          <div>
+            <h1 className={styles.heading} ref={headingRef} tabIndex={-1}>
+              Salary
+              <RolePill role="company_admin" isOwner={data.isOwner} size="heading" />
+            </h1>
+            <p className={styles.lede}>
+              Set up how employee salaries are calculated and paid. You can manage salary details,
+              deductions and extra payments from here.
+            </p>
+          </div>
+        </header>
+      </PageHeader>
       <Tabs
         basePath="/admin/company/payroll"
         tabs={TAB_LIST}

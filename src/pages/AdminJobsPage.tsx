@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLoaderData, useLocation, useNavigation, useRevalidator } from "react-router";
 import type { adminJobsLoader } from "../features/admin/adminBrowseLoaders";
 import { humanize } from "../features/admin/status";
+import { PageHeader } from "../features/admin/components/PageHeader";
 import { SectionCard } from "../features/admin/components/SectionCard";
 import { DataTable, TableSkeleton, type TableCell } from "../features/admin/components/Table";
 import { Tabs } from "../features/admin/components/Tabs";
@@ -339,17 +340,19 @@ export function AdminJobsPage() {
   if (data.role === "member") {
     return (
       <>
-        <TopBar />
-        <header className={styles.pageHead}>
-          <div>
-            <h1 className={styles.heading}>
-              {data.selfName === null ? "Hello" : `Hello, ${data.selfName}`}
-            </h1>
-            <p className={styles.lede}>
-              See the jobs assigned to you, upcoming work and jobs you have completed.
-            </p>
-          </div>
-        </header>
+        <PageHeader>
+          <TopBar />
+          <header className={styles.pageHead}>
+            <div>
+              <h1 className={styles.heading}>
+                {data.selfName === null ? "Hello" : `Hello, ${data.selfName}`}
+              </h1>
+              <p className={styles.lede}>
+                See the jobs assigned to you, upcoming work and jobs you have completed.
+              </p>
+            </div>
+          </header>
+        </PageHeader>
         <Tabs basePath={JOBS_PATH} tabs={tabs} current={data.tab} />
         <div className={styles.stack}>
           {data.tab === "jobs" ? (
@@ -468,8 +471,10 @@ export function AdminJobsPage() {
 
   return (
     <>
-      <TopBar />
-      <OwnerHeader selfName={data.selfName} />
+      <PageHeader>
+        <TopBar />
+        <OwnerHeader selfName={data.selfName} />
+      </PageHeader>
       <Tabs basePath={JOBS_PATH} tabs={tabs} current={data.tab} />
       <ConsoleTiles tiles={tiles} />
       <div className={styles.card}>

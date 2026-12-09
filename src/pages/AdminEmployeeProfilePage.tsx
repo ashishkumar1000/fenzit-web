@@ -18,6 +18,7 @@ import { EMPLOYMENT_RESOURCE_PATH } from "../features/admin/employmentResource";
 import type { EmploymentSection } from "../features/admin/employmentSections";
 import dialogStyles from "../features/admin/components/JobSettingsDialog.module.css";
 import employmentDialogStyles from "../features/admin/components/payroll/EmploymentDialog.module.css";
+import { PageHeader } from "../features/admin/components/PageHeader";
 import { Tabs } from "../features/admin/components/Tabs";
 import { Avatar } from "../features/admin/components/Avatar";
 import { Badge } from "../features/admin/components/Badge";
@@ -165,139 +166,149 @@ export function AdminEmployeeProfilePage() {
 
   return (
     <>
-      <TopBar name={member.name} tabLabel={tabLabel} />
-      <header className={styles.pageHead}>
-        <section className={styles.profileCard}>
-          <div className={styles.profileMain}>
-            <span className={styles.avatarWrap}>
-              <Avatar name={member.name} imageUrl={member.avatarUrl} size="large" />
-              {member.status === "active" ? (
-                <span className={styles.avatarDot} aria-hidden="true" />
-              ) : null}
-            </span>
-            <div className={styles.identityText}>
-              <div className={styles.identityLine}>
-                <h1 className={styles.heading}>{member.name ?? "No Name."}</h1>
-                <span className={styles.codeChip}>{member.employeeCode}</span>
-                <StatusBadge status={member.status} dot className={styles.statusChip} />
+      <PageHeader>
+        <TopBar name={member.name} tabLabel={tabLabel} />
+        <header className={styles.pageHead}>
+          <section className={styles.profileCard}>
+            <div className={styles.profileMain}>
+              <span className={styles.avatarWrap}>
+                <Avatar name={member.name} imageUrl={member.avatarUrl} size="large" />
+                {member.status === "active" ? (
+                  <span className={styles.avatarDot} aria-hidden="true" />
+                ) : null}
+              </span>
+              <div className={styles.identityText}>
+                <div className={styles.identityLine}>
+                  <h1 className={styles.heading}>{member.name ?? "No Name."}</h1>
+                  <span className={styles.codeChip}>{member.employeeCode}</span>
+                  <StatusBadge status={member.status} dot className={styles.statusChip} />
+                </div>
+                <p className={styles.meta}>
+                  <span className={styles.metaItem}>
+                    <Calendar className={styles.metaIcon} aria-hidden="true" />
+                    Added {fmtIstDay(member.createdAt)}
+                  </span>
+                  <span className={styles.metaSep} aria-hidden="true">
+                    •
+                  </span>
+                  <span className={`${styles.metaItem} ${styles.phone}`}>
+                    <Phone className={styles.metaIcon} aria-hidden="true" />
+                    {fmtPhone(member.countryCode, member.phoneNumber)}
+                  </span>
+                </p>
               </div>
-              <p className={styles.meta}>
-                <span className={styles.metaItem}>
-                  <Calendar className={styles.metaIcon} aria-hidden="true" />
-                  Added {fmtIstDay(member.createdAt)}
-                </span>
-                <span className={styles.metaSep} aria-hidden="true">
-                  •
-                </span>
-                <span className={`${styles.metaItem} ${styles.phone}`}>
-                  <Phone className={styles.metaIcon} aria-hidden="true" />
-                  {fmtPhone(member.countryCode, member.phoneNumber)}
-                </span>
-              </p>
             </div>
-          </div>
-          <div className={styles.subRow}>
-            <ReportingBlock
-              member={member}
-              directory={data.directory}
-              selfUserId={selfUserId}
-              retryRoster={() => {
-                if (revalidator.state === "idle") void revalidator.revalidate();
-              }}
-            />
-            <div className={styles.badges}>
-              {member.canCreateJobs ? (
-                <Badge label="Can Create Jobs" tone="primary" className={styles.profileBadge} />
-              ) : null}
-              {member.jobApprovalRequired ? (
-                <Badge
-                  label="Needs Approval for Jobs"
-                  tone="scheduled"
-                  className={styles.profileBadge}
-                  icon={<TriangleAlert size={14} />}
-                />
-              ) : null}
-              {member.role === "company_admin" ? (
-                <Badge
-                  label={member.isOwner === true ? "Owner" : "Admin"}
-                  tone="primary"
-                  className={styles.profileBadge}
-                />
-              ) : null}
-              {member.role === "viewer" ? (
-                <Badge label="Viewer" tone="neutral" className={styles.profileBadge} />
-              ) : null}
+            <div className={styles.subRow}>
+              <ReportingBlock
+                member={member}
+                directory={data.directory}
+                selfUserId={selfUserId}
+                retryRoster={() => {
+                  if (revalidator.state === "idle") void revalidator.revalidate();
+                }}
+              />
+              <div className={styles.badges}>
+                {member.canCreateJobs ? (
+                  <Badge label="Can Create Jobs" tone="primary" className={styles.profileBadge} />
+                ) : null}
+                {member.jobApprovalRequired ? (
+                  <Badge
+                    label="Needs Approval for Jobs"
+                    tone="scheduled"
+                    className={styles.profileBadge}
+                    icon={<TriangleAlert size={14} />}
+                  />
+                ) : null}
+                {member.role === "company_admin" ? (
+                  <Badge
+                    label={member.isOwner === true ? "Owner" : "Admin"}
+                    tone="primary"
+                    className={styles.profileBadge}
+                  />
+                ) : null}
+                {member.role === "viewer" ? (
+                  <Badge label="Viewer" tone="neutral" className={styles.profileBadge} />
+                ) : null}
+              </div>
             </div>
-          </div>
-          <div className={styles.actions}>
-            <LinkButton
-              to={`/admin/company/jobs/new?technician=${member.userId}`}
-              variant="primary"
-              className={styles.headerAction}
-            >
-              <Plus className={styles.actionIcon} aria-hidden="true" />
-              Assign Job
-            </LinkButton>
-            <Button
-              variant="secondary"
-              className={styles.headerAction}
-              onClick={() => openEmployment()}
-            >
-              <Pencil className={styles.actionIcon} aria-hidden="true" />
-              Edit Profile
-            </Button>
-            {member.userId !== selfUserId && member.status !== "invited" ? (
-              confirmDeactivate && member.status === "active" ? (
-                // The confirm pair only lives while the member is still active —
-                // once the action lands and the page reloads as deactivated, the
-                // reinstate state takes over without any state to reset.
-                // The confirm step posts the park through the route's own
-                // action — a form, never a JSON submit, so the action reads
-                // plain form fields (the ResendCell idiom).
-                <span className={styles.confirmPair}>
-                  <activate.Form method="post">
-                    <input type="hidden" name="intent" value="activate" />
-                    <input type="hidden" name="active" value="false" />
-                    <button type="submit" className={styles.confirmDanger} disabled={activateBusy}>
-                      {activateBusy ? "Working…" : "Confirm Deactivation"}
-                    </button>
-                  </activate.Form>
+            <div className={styles.actions}>
+              <LinkButton
+                to={`/admin/company/jobs/new?technician=${member.userId}`}
+                variant="primary"
+                className={styles.headerAction}
+              >
+                <Plus className={styles.actionIcon} aria-hidden="true" />
+                Assign Job
+              </LinkButton>
+              <Button
+                variant="secondary"
+                className={styles.headerAction}
+                onClick={() => openEmployment()}
+              >
+                <Pencil className={styles.actionIcon} aria-hidden="true" />
+                Edit Profile
+              </Button>
+              {member.userId !== selfUserId && member.status !== "invited" ? (
+                confirmDeactivate && member.status === "active" ? (
+                  // The confirm pair only lives while the member is still active —
+                  // once the action lands and the page reloads as deactivated, the
+                  // reinstate state takes over without any state to reset.
+                  // The confirm step posts the park through the route's own
+                  // action — a form, never a JSON submit, so the action reads
+                  // plain form fields (the ResendCell idiom).
+                  <span className={styles.confirmPair}>
+                    <activate.Form method="post">
+                      <input type="hidden" name="intent" value="activate" />
+                      <input type="hidden" name="active" value="false" />
+                      <button
+                        type="submit"
+                        className={styles.confirmDanger}
+                        disabled={activateBusy}
+                      >
+                        {activateBusy ? "Working…" : "Confirm Deactivation"}
+                      </button>
+                    </activate.Form>
+                    <Button
+                      variant="secondary"
+                      disabled={activateBusy}
+                      onClick={() => setConfirmDeactivate(false)}
+                    >
+                      Cancel
+                    </Button>
+                  </span>
+                ) : member.status === "active" ? (
                   <Button
                     variant="secondary"
+                    className={styles.headerAction}
                     disabled={activateBusy}
-                    onClick={() => setConfirmDeactivate(false)}
+                    onClick={() => setConfirmDeactivate(true)}
                   >
-                    Cancel
+                    <XCircle className={styles.actionIcon} aria-hidden="true" />
+                    Deactivate
                   </Button>
-                </span>
-              ) : member.status === "active" ? (
-                <Button
-                  variant="secondary"
-                  className={styles.headerAction}
-                  disabled={activateBusy}
-                  onClick={() => setConfirmDeactivate(true)}
-                >
-                  <XCircle className={styles.actionIcon} aria-hidden="true" />
-                  Deactivate
-                </Button>
-              ) : (
-                <activate.Form method="post">
-                  <input type="hidden" name="intent" value="activate" />
-                  <input type="hidden" name="active" value="true" />
-                  <button type="submit" className={styles.reinstateButton} disabled={activateBusy}>
-                    {activateBusy ? "Working…" : "Activate Again"}
-                  </button>
-                </activate.Form>
-              )
-            ) : null}
-          </div>
-        </section>
-        {activateError !== null ? (
-          <p className={styles.actionError} role="alert">
-            {activateError}
-          </p>
-        ) : null}
-      </header>
+                ) : (
+                  <activate.Form method="post">
+                    <input type="hidden" name="intent" value="activate" />
+                    <input type="hidden" name="active" value="true" />
+                    <button
+                      type="submit"
+                      className={styles.reinstateButton}
+                      disabled={activateBusy}
+                    >
+                      {activateBusy ? "Working…" : "Activate Again"}
+                    </button>
+                  </activate.Form>
+                )
+              ) : null}
+            </div>
+          </section>
+          {activateError !== null ? (
+            <p className={styles.actionError} role="alert">
+              {activateError}
+            </p>
+          ) : null}
+        </header>
+      </PageHeader>
       <Tabs
         basePath={basePath}
         tabs={[...EMPLOYEE_PROFILE_TABS]}

@@ -13,6 +13,7 @@ import type { AttendanceTrendDay, AttendanceTrendResponse } from "../features/ad
 import { SkeletonRow, SkeletonSlot } from "../components/ui/Skeleton";
 import { TrendChart } from "../features/admin/components/TrendChart";
 import { fmtDayMonth, fmtIstDay, istToday } from "../features/admin/format";
+import { PageHeader } from "../features/admin/components/PageHeader";
 import { RolePill } from "../features/admin/components/RolePill";
 import { FailedSplit } from "../features/admin/components/FailedSplit";
 import { useIsOwner } from "../features/admin/useIsOwner";
@@ -104,18 +105,20 @@ export function AdminCompanyPage() {
 
   return (
     <>
-      <TopBar />
-      <header className={styles.pageHead}>
-        <div>
-          <h1 className={styles.heading}>
-            {data.selfName === null ? "Hello" : `Hello, ${data.selfName}`}
-            <RolePill role="company_admin" isOwner={isOwner} size="heading" />
-          </h1>
-          <p className={styles.lede}>
-            See today's updates, work reports, and all company lists in one place.
-          </p>
-        </div>
-      </header>
+      <PageHeader>
+        <TopBar />
+        <header className={styles.pageHead}>
+          <div>
+            <h1 className={styles.heading}>
+              {data.selfName === null ? "Hello" : `Hello, ${data.selfName}`}
+              <RolePill role="company_admin" isOwner={isOwner} size="heading" />
+            </h1>
+            <p className={styles.lede}>
+              See today's updates, work reports, and all company lists in one place.
+            </p>
+          </div>
+        </header>
+      </PageHeader>
 
       <SubscriptionBanner subscription={data.subscription} />
 

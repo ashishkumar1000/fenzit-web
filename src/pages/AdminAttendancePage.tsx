@@ -11,6 +11,7 @@ import {
   RegionTableSkeleton,
   RegionTilesSkeleton,
 } from "../features/admin/components/RegionSkeleton";
+import { PageHeader } from "../features/admin/components/PageHeader";
 import { SectionCard } from "../features/admin/components/SectionCard";
 import { Tabs } from "../features/admin/components/Tabs";
 import { SkeletonSlot } from "../components/ui/Skeleton";
@@ -89,24 +90,26 @@ export function AdminAttendancePage() {
 
   return (
     <>
-      <TopBar />
-      <header className={styles.pageHead}>
-        <div>
-          <h1 className={styles.heading}>
-            {data.selfName === null ? "Hello" : `Hello, ${data.selfName}`}
-            <RolePill role="company_admin" isOwner={isOwner} size="heading" />
-          </h1>
-          <p className={styles.lede}>
-            See who worked, who came late and who was absent at each office, along with monthly
-            reports.
-          </p>
-        </div>
-        <div className={styles.pageActions}>
-          {data.state === "ok" && data.tab === "month" ? (
-            <ExportAttendanceButton rows={data.rows} />
-          ) : null}
-        </div>
-      </header>
+      <PageHeader>
+        <TopBar />
+        <header className={styles.pageHead}>
+          <div>
+            <h1 className={styles.heading}>
+              {data.selfName === null ? "Hello" : `Hello, ${data.selfName}`}
+              <RolePill role="company_admin" isOwner={isOwner} size="heading" />
+            </h1>
+            <p className={styles.lede}>
+              See who worked, who came late and who was absent at each office, along with monthly
+              reports.
+            </p>
+          </div>
+          <div className={styles.pageActions}>
+            {data.state === "ok" && data.tab === "month" ? (
+              <ExportAttendanceButton rows={data.rows} />
+            ) : null}
+          </div>
+        </header>
+      </PageHeader>
       <Tabs
         basePath={ATTENDANCE_PATH}
         tabs={ATTENDANCE_TABS}

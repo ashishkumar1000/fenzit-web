@@ -4,6 +4,7 @@ import { LEAVE_PATH } from "../features/admin/leaveUrl";
 import { LeaveTypesTab } from "../features/admin/components/LeaveTypesTab";
 import { LeaveRequestsTab } from "../features/admin/components/LeaveRequestsTab";
 import { LeaveCalendarTab } from "../features/admin/components/LeaveCalendarTab";
+import { PageHeader } from "../features/admin/components/PageHeader";
 import { RegionTableSkeleton } from "../features/admin/components/RegionSkeleton";
 import { SectionCard } from "../features/admin/components/SectionCard";
 import { Tabs } from "../features/admin/components/Tabs";
@@ -77,18 +78,21 @@ export function AdminLeavePage() {
 
   return (
     <>
-      <TopBar />
-      <header className={styles.pageHead}>
-        <div>
-          <h1 className={styles.heading}>
-            {data.selfName === null ? "Hello" : `Hello, ${data.selfName}`}
-            <RolePill role="company_admin" isOwner={isOwner} size="heading" />
-          </h1>
-          <p className={styles.lede}>
-            Decide how many days off employees can take and approve or reject their leave requests.
-          </p>
-        </div>
-      </header>
+      <PageHeader>
+        <TopBar />
+        <header className={styles.pageHead}>
+          <div>
+            <h1 className={styles.heading}>
+              {data.selfName === null ? "Hello" : `Hello, ${data.selfName}`}
+              <RolePill role="company_admin" isOwner={isOwner} size="heading" />
+            </h1>
+            <p className={styles.lede}>
+              Decide how many days off employees can take and approve or reject their leave
+              requests.
+            </p>
+          </div>
+        </header>
+      </PageHeader>
       <Tabs
         basePath={LEAVE_PATH}
         tabs={LEAVE_TABS}
