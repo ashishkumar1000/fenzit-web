@@ -1,0 +1,9 @@
+/* The breadcrumb bar and the page's heading block are one band: the console
+   main grid's section gap must not fall between the trail and the title it
+   names. --space-2 is the Settings page header's own rhythm. */
+.pageHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}

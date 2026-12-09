@@ -8,6 +8,7 @@ import {
   ESI_ROUNDING_WORDS,
   ESI_WAGE_BASE_WORDS,
   esiBodyFromValues,
+  esiEffectiveStart,
   esiPolicyForMonth,
   fmtRate,
 } from "../../esiForm";
@@ -88,6 +89,10 @@ export function EsiSection({
   if (pending !== null && coveredStored === pending) setPending(null);
   const covered = pending ?? coveredStored;
   const error = result?.state === "error" ? result.message : null;
+  // A stored day means "the first salary month whose first day is on or after
+  // it". Rows saved before that rule was enforced can carry a mid-month day,
+  // so the screen names the month the run actually applies.
+  const appliedFrom = (day: string): string => esiEffectiveStart(day) ?? day;
 
   const save = (next: boolean): void => {
     setPending(next);
@@ -163,7 +168,7 @@ export function EsiSection({
               term="Effective"
               value={
                 current !== null
-                  ? `In force from ${fmtDay(current.effectiveFrom)}`
+                  ? `In force from ${fmtDay(appliedFrom(current.effectiveFrom))}`
                   : "Not applied yet"
               }
             />
@@ -174,13 +179,15 @@ export function EsiSection({
           </p>
           {nextChange === null ? null : (
             <p className={styles.note}>
-              New rules are scheduled from {fmtDay(nextChange.effectiveFrom)}.
+              New rules are scheduled from {fmtDay(appliedFrom(nextChange.effectiveFrom))}.
             </p>
           )}
         </>
       ) : null}
       {!covered && current === null && nextChange !== null ? (
-        <p className={styles.note}>Rules are scheduled from {fmtDay(nextChange.effectiveFrom)}.</p>
+        <p className={styles.note}>
+          Rules are scheduled from {fmtDay(appliedFrom(nextChange.effectiveFrom))}.
+        </p>
       ) : null}
       <dialog
         ref={rulesRef}
@@ -218,8 +225,8 @@ export function EsiSection({
             values={values}
             defaults={defaults}
             covered={covered}
-            inForceFrom={current?.effectiveFrom ?? null}
-            scheduledFrom={nextChange?.effectiveFrom ?? null}
+            inForceFrom={current === null ? null : appliedFrom(current.effectiveFrom)}
+            scheduledFrom={nextChange === null ? null : appliedFrom(nextChange.effectiveFrom)}
             setLocked={setRulesBusy}
             close={() => rulesRef.current?.close()}
           />

@@ -96,6 +96,15 @@ describe("Payroll: the ESI card", () => {
     expect(screen.getByRole("heading", { name: "Exclusions" })).toBeInTheDocument();
   });
 
+  it("reads a legacy mid-month date as the month the run applies", async () => {
+    // Rows saved before month-start dating was enforced can carry a mid-month
+    // day; the engine applies them from the next month's first day.
+    payroll.esiRows = [esiRow({ effectiveFrom: "2026-11-19" })];
+    renderPayrollAt("/admin/company/payroll?tab=statutory");
+    await screen.findByText("ESI Deduction");
+    expect(esiCard()).toHaveTextContent(`In force from ${fmtDay("2026-12-01")}`);
+  });
+
   it("turns ESI off from this salary month, keeping its rules", async () => {
     payroll.esiRows = [esiRow()];
     renderPayrollAt("/admin/company/payroll?tab=statutory");
