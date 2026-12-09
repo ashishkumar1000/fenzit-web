@@ -1,0 +1,66 @@
+/* One colour, like the 404 and access-check scenes: primary blue lines, pale
+ * tint fills, no frame of its own — the card is the frame. */
+.art {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+/* Solid parts: eyes, hands, feet. */
+.solid {
+  fill: var(--color-primary);
+  stroke: var(--color-primary);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+/* The character's body and the sheets: pale tint, outlined. */
+.tint {
+  fill: var(--color-primary-soft);
+  stroke: var(--color-primary);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+/* Face and paper lines. */
+.thin {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+/* The retry loop matches the outline weight, so it never outshouts the character. */
+.curve {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* The family's arm weight: thicker than every outline, which is what says "limb". */
+.arm {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+
+/* The character group is scaled 0.5, which would halve every stroke. These
+ * set the pre-scale widths, so the character keeps the family's 3 / 2.5 / 12
+ * against the unscaled paper beside it. */
+.scaled .solid,
+.scaled .tint {
+  stroke-width: 6;
+}
+
+.scaled .thin {
+  stroke-width: 5;
+}
+
+.scaled .arm {
+  stroke-width: 24;
+}

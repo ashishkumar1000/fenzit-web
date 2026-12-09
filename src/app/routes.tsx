@@ -18,6 +18,18 @@ import { NotFoundPage } from "../pages/NotFoundPage";
 import { PrivacyPolicyPage, SecurityTrustPage, TermsOfServicePage } from "../pages/LegalPage";
 import { RootLayout } from "./RootLayout";
 import { AdminBootFallback } from "./AdminBootFallback";
+import { RouteError } from "./RouteError";
+
+/**
+ * One boundary per console section, so a crash inside a section keeps the
+ * sidebar and the section name on screen instead of blanking the whole shell.
+ * The parameter type is what keeps every child contextually typed, and a
+ * section's own boundary would be deliberately overridden: the console rule is
+ * one recovery surface, not a per-section variation.
+ */
+function withConsoleError(children: RouteObject[]): RouteObject[] {
+  return children.map((child) => ({ ...child, errorElement: <RouteError embedded /> }));
+}
 
 /**
  * Every route in the app. Kept free of browser-only code, so the build can render it on the
@@ -28,6 +40,9 @@ import { AdminBootFallback } from "./AdminBootFallback";
 export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
+    // The app-wide recovery surface: any route without its own boundary
+    // (every public page, and the console's own loader) lands here.
+    errorElement: <RouteError />,
     // The console's boot fallback lives at the root, eagerly: a fallback
     // declared inside the /admin route's own lazy module is unreachable on
     // boot (it cannot load before the module it waits for), which left the
@@ -91,6 +106,9 @@ export const routes: RouteObject[] = [
         // own chunk.
         path: "/admin",
         id: "admin",
+        // The console's own loader failing replaces the whole shell, inside the
+        // root layout, so the page still carries the wordmark bar.
+        errorElement: <RouteError />,
         lazy: async () => {
           const [{ AdminLayout, AdminChecking }, { adminLoader }] = await Promise.all([
             import("../pages/AdminPage"),
@@ -111,7 +129,7 @@ export const routes: RouteObject[] = [
               formMethod !== undefined || nextUrl.pathname === "/admin",
           };
         },
-        children: [
+        children: withConsoleError([
           {
             index: true,
             lazy: () => import("../pages/AdminPage").then((m) => ({ Component: m.AdminHome })),
@@ -517,7 +535,7 @@ export const routes: RouteObject[] = [
               };
             },
           },
-        ],
+        ]),
       },
       { path: "*", element: <NotFoundPage /> },
     ],
