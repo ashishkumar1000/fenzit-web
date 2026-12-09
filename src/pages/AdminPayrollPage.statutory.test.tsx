@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { fireEvent, screen } from "@testing-library/react";
+import { sentRequests } from "../testing/fetchMock";
 import {
   lastSent,
   payroll,
@@ -10,16 +11,16 @@ import {
 setUpPayrollPageTests();
 
 describe("Payroll: the statutory tab", () => {
-  it("renders the PF rows and the TDS constants", async () => {
+  it("renders the PF rows", async () => {
     payroll.pfRows = [
       { effectiveFrom: "2026-09-01", covered: true, updatedAt: "2026-01-01T00:00:00Z" },
     ];
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("Provident Fund (PF)");
     expect(screen.getByText("PF Enabled")).toBeTruthy();
-    expect(screen.getByText("₹75,000.00")).toBeTruthy();
-    expect(screen.getByText(/FY 2026-27/)).toBeTruthy();
-    expect(screen.getByText("5%")).toBeTruthy();
+    // The tax slabs are not a company setting and no longer render here.
+    expect(screen.queryByText("₹75,000.00")).toBeNull();
+    expect(screen.queryByText(/FY 2026-27/)).toBeNull();
   });
 
   it("saves the PF switch with the chosen date and coverage", async () => {
@@ -65,10 +66,13 @@ describe("Payroll: the statutory tab", () => {
     expect(screen.getByRole("alert")).toBeTruthy();
   });
 
-  it("reads the TDS card even when nothing else is configured", async () => {
+  it("leaves the government tax rates out of the tab", async () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
-    await screen.findByText("Income Tax Deduction (TDS) – FY 2026-27");
-    expect(screen.getByText("Above the highest income limit")).toBeTruthy();
-    expect(screen.getByText(/Section 157/)).toBeTruthy();
+    await screen.findByText(/Provident Fund/);
+    // The TDS slab table was removed: the law's rates are not a company
+    // setting, and the card invited edits it could not take.
+    expect(screen.queryByText(/Income Tax Deduction/)).toBeNull();
+    expect(screen.queryByText("Above the highest income limit")).toBeNull();
+    expect(sentRequests().some((r) => r.url.includes("/payroll/tds-config"))).toBe(false);
   });
 });

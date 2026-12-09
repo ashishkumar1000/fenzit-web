@@ -1,16 +1,17 @@
 import { Calendar, FileText, Wallet } from "lucide-react";
+import { useId } from "react";
 import { Link } from "react-router";
 import { LinkButton } from "../../../../components/ui/LinkButton";
 import { fmtMoney } from "../../payrollFormat";
 import type { PayslipRow } from "../../employeeProfileApi";
 import type { Slice } from "../../slice";
 import type { SalaryStructureLineView, SalaryStructureView } from "../../payrollViews";
-import { totalMonthly } from "../../extrasMath";
+import { salaryChange, structureInForce, totalMonthly } from "../../extrasMath";
 import type { ProfileExtras } from "../../employeeProfilePayrollLoader";
 import { ProfileExtrasCard } from "./ProfileExtrasCard";
 import { DataTable, type TableCell } from "../Table";
 import { SectionCard } from "../SectionCard";
-import { fmtDay } from "../../format";
+import { fmtDay, istFirstOfMonth } from "../../format";
 import styles from "./ProfilePayrollPanel.module.css";
 import { monthLabel } from "../../leaveDateMath";
 import { LoadFailed } from "../LoadFailed";
@@ -18,12 +19,13 @@ import { PayslipBreakupCard } from "./PayslipBreakupCard";
 import type { PayslipBreakup } from "../../payslipBreakup";
 
 /**
- * The profile's Payroll tab: the person's salary structure (read-only — the
- * editing lives on the payroll page's Structures tab, one editor per rule)
- * their extra payments for one month (28-16) and their recent payslips. The layout follows the Stitch salary screen:
+ * The profile's Payroll tab: the person's salary in force (read-only — the
+ * editing lives on the payroll page's Structures tab, one editor per rule),
+ * their dated salary history, their extra payments for one month (28-16)
+ * and their recent payslips. The layout follows the Stitch salary screen:
  * effective-dated card, one row per component, a computed monthly total, and
- * an honest payslip empty state. Editing, compensation letters and revision
- * history stay out — the profile has no API for the latter two.
+ * an honest payslip empty state. Compensation letters stay out — there is no
+ * API for them yet.
  */
 
 export function ProfilePayrollPanel({
@@ -43,11 +45,19 @@ export function ProfilePayrollPanel({
   extras: Slice<ProfileExtras>;
   breakup: Slice<PayslipBreakup | null>;
 }) {
-  const latest =
-    structures.ok && structures.data.length > 0
-      ? structures.data[structures.data.length - 1]
-      : null;
-  const total = latest === null ? null : totalMonthly(latest.lines);
+  const historyId = useId();
+  const revisions = structures.ok ? structures.data : [];
+  // The run reads the revision in force from the month's first day, not from
+  // today: a raise dated next month must not read as the salary being paid
+  // now, and the salary it replaces must not vanish from the profile.
+  const anchor = istFirstOfMonth();
+  const history = [...revisions].sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+  const inForce = structureInForce(history, anchor);
+  // With nothing in force yet, the card shows the first revision that will
+  // be paid — never the farthest-future one.
+  const upcoming = history[0] ?? null;
+  const shown = inForce ?? upcoming;
+  const total = shown === null ? null : totalMonthly(shown.lines);
   return (
     <div className={styles.stack}>
       <SectionCard
@@ -55,13 +65,13 @@ export function ProfilePayrollPanel({
         subtitle="Gross salary components and allowances."
         meta={
           <span className={styles.metaGroup}>
-            {latest ? (
+            {shown ? (
               <span className={styles.metaPill}>
                 <Calendar className={styles.metaIcon} aria-hidden="true" />
-                Effective from {fmtDay(latest.effectiveFrom)}
+                {inForce === null ? "Starts on" : "Effective from"} {fmtDay(shown.effectiveFrom)}
               </span>
             ) : null}
-            {latest ? (
+            {shown ? (
               <LinkButton
                 to={`/admin/company/payroll?tab=structures&employee=${encodeURIComponent(memberUserId)}`}
                 variant="secondary"
@@ -75,7 +85,7 @@ export function ProfilePayrollPanel({
       >
         {!structures.ok ? (
           <LoadFailed>The salary structure could not load.</LoadFailed>
-        ) : latest === null ? (
+        ) : shown === null ? (
           <div className={styles.emptyBlock}>
             <span className={styles.emptyIcon} aria-hidden="true">
               <Wallet size={28} />
@@ -93,8 +103,14 @@ export function ProfilePayrollPanel({
           </div>
         ) : (
           <>
+            {inForce === null ? (
+              <p className={styles.notice}>
+                No salary is in force yet. This salary starts on {fmtDay(shown.effectiveFrom)};
+                nothing is paid before then.
+              </p>
+            ) : null}
             <dl className={styles.lines}>
-              {latest.lines.map((line) => (
+              {shown.lines.map((line) => (
                 <div key={line.componentId} className={styles.lineRow}>
                   <dt className={styles.lineName}>{line.componentName}</dt>
                   <dd className={styles.lineAmount}>
@@ -121,6 +137,42 @@ export function ProfilePayrollPanel({
                   <span className={styles.totalAnnual}>Annual: {fmtMoney(String(total * 12))}</span>
                 </div>
               </div>
+            ) : null}
+            {history.length > 1 ? (
+              <section className={styles.history} aria-labelledby={historyId}>
+                <h3 id={historyId} className={styles.historyTitle}>
+                  Salary history
+                </h3>
+                <ul className={styles.historyList}>
+                  {[...history].reverse().map((revision, index) => {
+                    const state =
+                      revision === inForce
+                        ? "Current"
+                        : revision.effectiveFrom > anchor
+                          ? "Scheduled"
+                          : "Past";
+                    const previous = history[history.length - 2 - index] ?? null;
+                    return (
+                      <li key={revision.effectiveFrom} className={styles.historyRow}>
+                        <span className={styles.historyWhen}>
+                          <strong className={styles.historyDate}>
+                            {fmtDay(revision.effectiveFrom)}
+                          </strong>
+                          <span className={styles.historyTag} data-state={state.toLowerCase()}>
+                            {state}
+                          </span>
+                        </span>
+                        <span className={styles.historyFigures}>
+                          <span className={styles.historyAmount}>{grossText(revision.lines)}</span>
+                          <span className={styles.historyDelta}>
+                            {changeText(revision.lines, previous)}
+                          </span>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             ) : null}
           </>
         )}
@@ -161,6 +213,27 @@ function lineAmount(line: SalaryStructureLineView): string {
   if (line.amount !== null && line.amount !== undefined) return fmtMoney(line.amount);
   if (line.computedAmount !== undefined) return fmtMoney(line.computedAmount);
   return "—";
+}
+
+/** A revision's monthly gross as money, or "—" when its lines no longer add up. */
+function grossText(lines: SalaryStructureLineView[]): string {
+  const total = totalMonthly(lines);
+  return total === null ? "—" : fmtMoney(String(total));
+}
+
+/** The change against the revision before it: signed money and percent, or
+ *  "First salary" when there is nothing to compare with. */
+function changeText(
+  lines: SalaryStructureLineView[],
+  previous: SalaryStructureView | null,
+): string {
+  if (previous === null) return "First salary";
+  const change = salaryChange(totalMonthly(lines), totalMonthly(previous.lines));
+  if (change === null) return "—";
+  if (change.amount === 0) return "No change";
+  const sign = change.amount > 0 ? "+" : "−";
+  const amount = `${sign}${fmtMoney(String(Math.abs(change.amount)))}`;
+  return change.percent === null ? amount : `${amount} (${sign}${Math.abs(change.percent)}%)`;
 }
 
 /** "2026-11" reads "November 2026"; anything else is shown as the server sent it. */

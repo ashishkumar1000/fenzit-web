@@ -22,6 +22,7 @@ import type {
   PayrollPfExclusionView,
   PayrollSettingsView,
   SalaryComponentView,
+  SalaryRevisionReportRow,
   SalaryStructureView,
   TdsConfigView,
 } from "../features/admin/payrollViews";
@@ -142,6 +143,9 @@ export const payroll = {
    *  tab reads this one knob for the salary month and a viewed past month. */
   monthStatus: defaultMonthStatus(),
   employment: {} as Record<string, EmploymentView>,
+  /** GET /payroll/salary-revisions — the company-wide report's rows for the
+   *  requested month (the fake echoes the month it was asked for). */
+  revisions: [] as SalaryRevisionReportRow[],
   /** When set, the named endpoint answers with this status + body — refusals
    *  carry the error envelope; a success-shaped entry (e.g. a POST answered
    *  200 with the view it created) carries the view itself. Keyed by
@@ -275,6 +279,13 @@ function answerGet(path: string, pathname: string, method: string): Response | u
   if (/\/payroll\/audit$/.test(pathname)) {
     return jsonResponse(payroll.runs.audit);
   }
+  if (pathname.endsWith("/payroll/salary-revisions")) {
+    const asked = new URL(path, "http://localhost").searchParams.get("month");
+    return jsonResponse({
+      month: asked ?? payroll.monthStatus.runnableMonth,
+      rows: payroll.revisions,
+    });
+  }
   if (/\/members\/[^/]+\/employment$/.test(pathname)) {
     const userId = pathname.split("/")[4];
     const row_ = payroll.employment[userId];
@@ -379,6 +390,7 @@ export function setUpPayrollPageTests(): void {
     };
     payroll.employment = { "u-a": employment("u-a") };
     payroll.refusals = {};
+    payroll.revisions = [];
     payroll.monthStatus = defaultMonthStatus();
     payroll.runs = {
       history: [],

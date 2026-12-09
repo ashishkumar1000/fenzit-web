@@ -184,6 +184,21 @@ describe("Audit panel: the compact row", () => {
     expect(label.getAttribute("title")).toBe("How a day's pay is worked out changed");
   });
 
+  it("prints a revision's start date as a date, never the wire's 2027-01-01", () => {
+    renderAudit([
+      row({
+        id: "a-structure",
+        action: "payroll.structure_saved",
+        targetUserId: "u-2",
+        details: { effective_from: "2027-01-01", changed_fields: ["lines"] },
+      }),
+    ]);
+    expect(
+      screen.getByText(/made a change for Ravi Kumar: Starts from 1 Jan 2027\./),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/2027-01-01/)).toBeNull();
+  });
+
   it("names a newly approved month in words, and says which month", () => {
     renderAudit([
       row({

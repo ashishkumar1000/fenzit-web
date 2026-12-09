@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { useState } from "react";
 import { StructuresPanel } from "./StructuresPanel";
 import {
@@ -222,13 +222,13 @@ describe("Structures panel: an employee with no revision yet", () => {
 
 describe("Structures panel: an employee whose salary already exists", () => {
   const employee = member("u-1", "Asha V");
-  const revision = (effectiveFrom: string) =>
+  const revision = (effectiveFrom: string, amount = "30000.00") =>
     structureRow(effectiveFrom, [
       {
         componentId: BASIC_ID,
         componentName: "Basic salary",
-        amount: "30000.00",
-        computedAmount: "30000.00",
+        amount,
+        computedAmount: amount,
       },
     ]);
 
@@ -242,7 +242,7 @@ describe("Structures panel: an employee whose salary already exists", () => {
     expect(screen.getByRole("button", { name: "Add revision" })).toBeInTheDocument();
   });
 
-  it("says which revision is in force now and which one is a scheduled raise", () => {
+  it("opens on the revision in force, with the others one pick away", () => {
     const lastMonth = istFirstOfMonth(-1);
     const nextMonth = istFirstOfMonth(1);
     renderRouted(
@@ -252,10 +252,17 @@ describe("Structures panel: an employee whose salary already exists", () => {
       }),
     );
 
-    const rowOf = (date: string) => screen.getByText(fmtDay(date)).closest("li") as HTMLElement;
-    expect(within(rowOf(lastMonth)).getByText("Current")).toBeInTheDocument();
-    expect(within(rowOf(nextMonth)).getByText("Scheduled")).toBeInTheDocument();
-    expect(screen.getAllByText("Current")).toHaveLength(1);
+    // The salary being paid now, not the raise dated ahead.
+    const picker = screen.getByRole("button", { name: /Revision/ });
+    expect(picker).toHaveTextContent(fmtDay(lastMonth));
+    expect(screen.getByText("Current")).toBeInTheDocument();
+    expect(screen.queryByText("Scheduled")).toBeNull();
+
+    // The scheduled raise is listed and can be looked at without changing it.
+    fireEvent.click(picker);
+    fireEvent.click(screen.getByRole("option", { name: /Scheduled/ }));
+    expect(screen.getByText("Scheduled")).toBeInTheDocument();
+    expect(screen.queryByText("Current")).toBeNull();
   });
 
   it("anchors the in-force revision to the month's first day, not to today", () => {
@@ -267,8 +274,81 @@ describe("Structures panel: an employee whose salary already exists", () => {
       }),
     );
 
-    const row = screen.getByText(fmtDay(firstOfMonth)).closest("li") as HTMLElement;
-    expect(within(row).getByText("Current")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Revision/ })).toHaveTextContent(
+      fmtDay(firstOfMonth),
+    );
+    expect(screen.getByText("Current")).toBeInTheDocument();
+  });
+
+  it("treats a revision dated inside this month as scheduled, not current", () => {
+    const lastMonth = istFirstOfMonth(-1);
+    const midThisMonth = `${istFirstOfMonth().slice(0, 8)}15`;
+    renderRouted(
+      panel({
+        employee,
+        structures: { ok: true, data: [revision(lastMonth), revision(midThisMonth)] },
+      }),
+    );
+
+    // The in-force revision is anchored to the 1st, as the BE resolves it.
+    expect(screen.getByRole("button", { name: /Revision/ })).toHaveTextContent(fmtDay(lastMonth));
+    expect(screen.getByText("Current")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Revision/ }));
+    fireEvent.click(screen.getByRole("option", { name: /Scheduled/ }));
+    expect(screen.getByText("Scheduled")).toBeInTheDocument();
+  });
+
+  it("shows a replaced revision as a past record, with no Edit", () => {
+    const twoMonthsAgo = istFirstOfMonth(-2);
+    const lastMonth = istFirstOfMonth(-1);
+    renderRouted(
+      panel({
+        employee,
+        structures: {
+          ok: true,
+          data: [revision(twoMonthsAgo, "10000.00"), revision(lastMonth, "20000.00")],
+        },
+      }),
+    );
+
+    const picker = screen.getByRole("button", { name: /Revision/ });
+    fireEvent.click(picker);
+    fireEvent.click(screen.getByRole("option", { name: new RegExp(fmtDay(twoMonthsAgo)) }));
+
+    expect(screen.getByText("Past")).toBeInTheDocument();
+    // The record is readable, but editing it would rewrite what was paid.
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.getByText(/This revision has been replaced/)).toBeInTheDocument();
+    expect(screen.getByText("₹10,000.00")).toBeInTheDocument();
+  });
+
+  it("keeps Edit on the current revision", () => {
+    const lastMonth = istFirstOfMonth(-1);
+    renderRouted(panel({ employee, structures: { ok: true, data: [revision(lastMonth)] } }));
+
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+  });
+
+  it("adds the revision in the first month without one, never over an agreed raise", () => {
+    const nextMonth = istFirstOfMonth(1);
+    const monthAfter = istFirstOfMonth(2);
+    renderRouted(panel({ employee, structures: { ok: true, data: [revision(nextMonth)] } }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Add revision" }));
+    // Saving on the existing date would replace that raise, not add one.
+    expect(screen.getByLabelText("Start Date")).toHaveValue(monthAfter);
+  });
+
+  it("explains Add revision and Edit in place, beside each button", () => {
+    const lastMonth = istFirstOfMonth(-1);
+    renderRouted(panel({ employee, structures: { ok: true, data: [revision(lastMonth)] } }));
+
+    expect(screen.getByRole("button", { name: "What does Add revision do?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "What does Edit do?" })).toBeInTheDocument();
+    // The tips say what each one does with the dates and the amounts.
+    expect(screen.getByText("Revise salary for next month")).toBeInTheDocument();
+    expect(screen.getByText(/Updates the amounts from the same start date/)).toBeInTheDocument();
   });
 
   it("says when no salary is in force yet", () => {

@@ -1,7 +1,8 @@
 import { Layers, Plus } from "lucide-react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { useId, useRef, useState } from "react";
 import { fmtMoney } from "../../payrollFormat";
+import { shiftMonth } from "../../extrasMath";
 import type {
   FormulaNode,
   PayrollSettingsView,
@@ -49,6 +50,7 @@ export function StructuresPanel({
   settings: SliceOf<PayrollSettingsView>;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const callerId = useCallerId();
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [saveState, setSaveState] = useState<EditorSaveState>("idle");
@@ -84,7 +86,44 @@ export function StructuresPanel({
   const firstOfThisMonth = istFirstOfMonth();
   const byDate = [...revisions].sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
   const currentRevision = byDate.filter((r) => r.effectiveFrom <= firstOfThisMonth).at(-1) ?? null;
-  const revisionTemplate = currentRevision ?? byDate.at(-1) ?? null;
+  // The card opens on the salary being paid now. Older and future revisions
+  // are one pick away, so a long list never buries the number that matters.
+  // A report row can name the revision it wants shown (`?revision=`); the
+  // pick is read on mount, because the only links that carry it arrive from
+  // another tab, where this card is not mounted yet.
+  const [viewed, setViewed] = useState(() => ({
+    employeeId: employee?.userId ?? "",
+    from: new URLSearchParams(location.search).get("revision") ?? "",
+  }));
+  // A pick belongs to one employee: switching people must not land the card
+  // on a date the next person happens to share.
+  const viewingFrom = viewed.employeeId === employee?.userId ? viewed.from : "";
+  const defaultRevision = currentRevision ?? byDate[0] ?? null;
+  const viewing = byDate.find((r) => r.effectiveFrom === viewingFrom) ?? defaultRevision;
+  // A raise copies the salary paid now; with nothing in force yet it copies
+  // the first revision that will be paid, not the farthest one out.
+  const revisionTemplate = currentRevision ?? byDate[0] ?? null;
+  const stateOf = (revision: SalaryStructureView): "Current" | "Scheduled" | "Past" =>
+    revision === currentRevision
+      ? "Current"
+      : revision.effectiveFrom > firstOfThisMonth
+        ? "Scheduled"
+        : "Past";
+  const viewingState = viewing === null ? null : stateOf(viewing);
+  /** The first month no revision is keyed to: the next month, unless the
+   *  latest revision already governs it (its month, or the month after a
+   *  mid-month date — the run's own month-start rule). Saving on an existing
+   *  date would REPLACE that revision, not add one. */
+  const nextRevisionStart = (): string => {
+    const nextMonth = istFirstOfMonth(1).slice(0, 7);
+    const latest = byDate.at(-1);
+    if (latest === undefined) return `${nextMonth}-01`;
+    const payMonth = latest.effectiveFrom.endsWith("-01")
+      ? latest.effectiveFrom.slice(0, 7)
+      : shiftMonth(latest.effectiveFrom.slice(0, 7), 1);
+    const afterLatest = shiftMonth(payMonth, 1);
+    return `${afterLatest > nextMonth ? afterLatest : nextMonth}-01`;
+  };
   // The editor takes over the card's body. The picker stays: switching
   // employees is still one control away, and it discards the draft exactly as
   // it did when the editor was a card of its own.
@@ -177,7 +216,14 @@ export function StructuresPanel({
             employeeName={employee.name ?? "No Name"}
             activeComponents={activeComponents}
             library={library}
-            onSaveState={setSaveState}
+            onSaveState={(state) => {
+              setSaveState(state);
+              // The just-saved revision is the one to show once the editor
+              // closes — never the old salary it was copied from.
+              if (state === "saved" && editor !== null) {
+                setViewed({ employeeId: editor.employeeId, from: editor.effectiveFrom });
+              }
+            }}
           />
         ) : (
           <>
@@ -214,68 +260,102 @@ export function StructuresPanel({
               <div className={styles.revisionsSection}>
                 <div className={styles.revisionsHead}>
                   <h4 className={styles.revisionsTitle}>Salary revisions</h4>
-                  <button
-                    type="button"
-                    className={styles.addRevisionButton}
-                    onClick={() => {
-                      // A raise starts from what is paid now: copy the lines
-                      // and let the owner change only what moved, from the
-                      // next month the BE can first use.
-                      const base =
-                        revisionTemplate === null
-                          ? null
-                          : editorFrom(revisionTemplate, library, employee.userId);
-                      openEditor({
-                        employeeId: employee.userId,
-                        effectiveFrom: istFirstOfMonth(1),
-                        lines: base?.lines ?? [],
-                      });
-                    }}
-                  >
-                    <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
-                    Add revision
-                  </button>
+                  <div className={styles.revisionsActions}>
+                    <button
+                      type="button"
+                      className={styles.addRevisionButton}
+                      onClick={() => {
+                        // A raise starts from what is paid now: copy the lines
+                        // and let the owner change only what moved, from the
+                        // next month the BE can first use.
+                        const base =
+                          revisionTemplate === null
+                            ? null
+                            : editorFrom(revisionTemplate, library, employee.userId);
+                        openEditor({
+                          employeeId: employee.userId,
+                          effectiveFrom: nextRevisionStart(),
+                          lines: base?.lines ?? [],
+                        });
+                      }}
+                    >
+                      <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+                      Add revision
+                    </button>
+                    <InfoTip
+                      label="What does Add revision do?"
+                      title="Revise salary for next month"
+                    >
+                      <span>
+                        Copies the salary paid now, so a raise changes only what moved. The new
+                        salary starts from next month.
+                      </span>
+                    </InfoTip>
+                  </div>
                 </div>
                 <p className={styles.revisionsHint}>
                   {currentRevision === null
                     ? `No salary is in force yet. The first revision starts on ${fmtDay(
                         byDate[0]?.effectiveFrom ?? istFirstOfMonth(1),
                       )}.`
-                    : "Change the salary from a chosen month. Earlier revisions stay in the list."}
+                    : "Change the salary from a chosen month. Past and scheduled revisions are one pick away."}
                 </p>
-                <ul className={styles.revisions}>
-                  {[...byDate].reverse().map((revision) => (
-                    <li key={revision.effectiveFrom} className={styles.revision}>
-                      <div className={styles.revisionHead}>
-                        <span>
-                          Starts From{" "}
-                          {/* Date and status break as one unit, so a phone
-                              never splits the date at a hyphen. */}
-                          <span className={styles.revisionWhen}>
-                            <strong className={styles.revisionDate}>
-                              {fmtDay(revision.effectiveFrom)}
-                            </strong>
-                            {revision === currentRevision ? (
-                              <span className={styles.revisionTag}>Current</span>
-                            ) : revision.effectiveFrom > firstOfThisMonth ? (
-                              <span className={`${styles.revisionTag} ${styles.revisionTagLater}`}>
-                                Scheduled
-                              </span>
-                            ) : null}
-                          </span>
-                        </span>
-                        <button
-                          type="button"
-                          className={styles.editButton}
-                          onClick={() => openEditor(editorFrom(revision, library, employee.userId))}
-                        >
-                          Edit
-                        </button>
+                {viewing === null ? null : (
+                  <>
+                    <div className={styles.revisionViewRow}>
+                      <div className={styles.revisionPicker}>
+                        <Dropdown
+                          label="Revision"
+                          hideLabel
+                          controlWidth="full"
+                          placeholder="Choose a revision"
+                          searchPlaceholder="Search by date…"
+                          options={[...byDate].reverse().map((revision) => ({
+                            value: revision.effectiveFrom,
+                            label: fmtDay(revision.effectiveFrom),
+                            meta: stateOf(revision),
+                          }))}
+                          value={viewing.effectiveFrom}
+                          onChange={(value) =>
+                            setViewed({ employeeId: employee.userId, from: value })
+                          }
+                        />
                       </div>
-                      <RevisionLines revision={revision} library={library} />
-                    </li>
-                  ))}
-                </ul>
+                      <span
+                        className={styles.revisionTag}
+                        data-state={(viewingState ?? "current").toLowerCase()}
+                      >
+                        {viewingState}
+                      </span>
+                      {viewingState === "Past" ? null : (
+                        <div className={styles.revisionsActions}>
+                          <button
+                            type="button"
+                            className={styles.editButton}
+                            onClick={() =>
+                              openEditor(editorFrom(viewing, library, employee.userId))
+                            }
+                          >
+                            Edit
+                          </button>
+                          <InfoTip label="What does Edit do?" title="Edit revision">
+                            <span>
+                              Updates the amounts from the same start date. The new amounts will
+                              replace the old ones from that month onward.
+                            </span>
+                          </InfoTip>
+                        </div>
+                      )}
+                    </div>
+                    {viewingState === "Past" ? (
+                      <p className={styles.revisionNote}>
+                        This revision has been replaced, so it stays as a record. Edit the current
+                        one to change what is paid now.
+                      </p>
+                    ) : null}
+                    <RevisionLines revision={viewing} library={library} />
+                  </>
+                )}
               </div>
             )}
           </>

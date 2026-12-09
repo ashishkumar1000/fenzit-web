@@ -34,7 +34,7 @@ describe("Payroll: the tabs fetch only their own section", () => {
       ]),
     ];
     renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
-    await screen.findByText(/Starts From/);
+    await screen.findByRole("button", { name: /Revision/ });
     expect(sentRequests().some((r) => r.url.includes("/members/u-a/salary-structures"))).toBe(true);
     // The picker needs the team and the line builder needs the library.
     expect(sentRequests().some((r) => r.url.endsWith("/members"))).toBe(true);
@@ -68,12 +68,13 @@ describe("Payroll: the tabs fetch only their own section", () => {
     expect(screen.getByRole("alert")).toBeTruthy();
   });
 
-  it("reads the heads and the statutory trio for their tabs", async () => {
+  it("reads the heads and the PF rows for their tabs", async () => {
     renderPayrollAt("/admin/company/payroll?tab=deductions");
     await screen.findByText("No deductions have been added yet.");
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("Provident Fund (PF)");
-    expect(sentRequests().some((r) => r.url.includes("/payroll/tds-config"))).toBe(true);
+    // The tax slab card is gone, so its read is gone with it.
+    expect(sentRequests().some((r) => r.url.includes("/payroll/tds-config"))).toBe(false);
     expect(sentRequests().some((r) => r.url.includes("/payroll/pf-config"))).toBe(true);
   });
 

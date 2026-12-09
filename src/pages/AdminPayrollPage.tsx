@@ -15,6 +15,7 @@ import { DeductionsPanel } from "../features/admin/components/payroll/Deductions
 import { StatutoryPanel } from "../features/admin/components/payroll/StatutoryPanel";
 import { RunsPanel } from "../features/admin/components/payroll/RunsPanel";
 import { ExtrasPanel } from "../features/admin/components/payroll/ExtrasPanel";
+import { RevisionsPanel } from "../features/admin/components/payroll/RevisionsPanel";
 import { AuditPanel } from "../features/admin/components/payroll/AuditPanel";
 import { PayrollUnavailableArt } from "../features/admin/components/PayrollUnavailableArt";
 import { Button } from "../components/ui/Button";
@@ -30,11 +31,12 @@ import styles from "./AdminPayrollPage.module.css";
  */
 
 const TAB_LIST = [
-  { value: "components", label: "Salary Components" },
-  { value: "structures", label: "Salary Structure" },
+  { value: "components", label: "Components" },
+  { value: "structures", label: "Structure" },
+  { value: "revisions", label: "Revisions" },
   { value: "deductions", label: "Deductions" },
   { value: "statutory", label: "Government Rules" },
-  { value: "runs", label: "Salary Runs" },
+  { value: "runs", label: "Runs" },
   { value: "extras", label: "Extra Payments" },
   { value: "audit", label: "History" },
 ];
@@ -130,12 +132,14 @@ export function AdminPayrollPage() {
             settings={data.settings}
           />
         ) : null}
+        {data.tab === "revisions" ? (
+          <RevisionsPanel month={data.month} salaryMonth={data.salaryMonth} report={data.report} />
+        ) : null}
         {data.tab === "deductions" ? <DeductionsPanel heads={data.heads} /> : null}
         {data.tab === "statutory" ? (
           <StatutoryPanel
             members={data.members}
             pfRows={data.pfRows}
-            tds={data.tds}
             pfEmployee={data.pfEmployee}
             pfExclusion={data.pfExclusion}
           />

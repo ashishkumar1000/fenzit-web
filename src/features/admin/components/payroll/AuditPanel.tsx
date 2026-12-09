@@ -76,6 +76,10 @@ function detailsLine(
         ? fmtMoney(String(value))
         : "";
   const month = (value: unknown): string => (typeof value === "string" ? value : "");
+  /** An effective date as "1 Oct 2026"; anything else as sent. A raw
+   *  2027-01-01 in the history reads as a machine date, not a date. */
+  const dayOrRaw = (value: unknown): string =>
+    typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? fmtDay(value) : month(value);
   switch (action) {
     case "run_completed":
       return typeof details.payslips === "number"
@@ -157,10 +161,10 @@ function detailsLine(
       // The BE records the changed fields only, no name — the label above
       // already says what happened.
       return "";
-    case "structure_saved":
-      return month(details.effective_from) !== ""
-        ? `Starts from ${month(details.effective_from)}.`
-        : "";
+    case "structure_saved": {
+      const from = dayOrRaw(details.effective_from);
+      return from === "" ? "" : `Starts from ${from}.`;
+    }
     case "head_saved": {
       const label = String(details.name ?? "");
       const signed = money(details.amount);
@@ -168,10 +172,10 @@ function detailsLine(
     }
     case "head_deactivated":
       return String(details.name ?? "");
-    case "calendar_saved":
-      return month(details.effective_from) !== ""
-        ? `Starts from ${month(details.effective_from)}.`
-        : "";
+    case "calendar_saved": {
+      const from = dayOrRaw(details.effective_from);
+      return from === "" ? "" : `Starts from ${from}.`;
+    }
     case "divisor_saved": {
       const word = (value: unknown): string => {
         if (typeof value !== "string" || value === "") return "the old setting";
@@ -182,7 +186,7 @@ function detailsLine(
     case "state_rules_updated":
       return details.notified === true ? "Marked as updated." : "Marked as not updated.";
     case "pf_config_saved":
-      return `From ${month(details.effective_from)} – ${
+      return `From ${dayOrRaw(details.effective_from)} – ${
         details.covered === true ? "PF will apply to employees." : "PF will not apply to employees."
       }`;
     case "pf_exclusion_set":

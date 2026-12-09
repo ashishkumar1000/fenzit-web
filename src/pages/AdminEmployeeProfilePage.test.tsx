@@ -14,6 +14,7 @@ import {
 } from "../testing/fetchMock";
 import { resetLeaveSummaryCacheForTests } from "../features/admin/leaveSummaryCache";
 import { MASTER_RECORD_FIELDS } from "../features/admin/employeeProfileLabels";
+import { fmtDay, istFirstOfMonth } from "../features/admin/format";
 
 /**
  * The employee profile page's contract: the address's tab picks the section
@@ -1218,6 +1219,93 @@ describe("Employee profile: the employment dialog", () => {
         .getAttribute("aria-selected"),
     ).toBe("true");
     expect(within(dialog).getByLabelText("PAN")).toBeTruthy();
+  });
+});
+
+describe("Employee profile: the salary history", () => {
+  const revision = (effectiveFrom: string, amount: string) => ({
+    effectiveFrom,
+    lines: [
+      {
+        componentId: "c-1",
+        componentName: "Basic",
+        amount,
+        computedAmount: amount,
+      },
+    ],
+    createdAt: `${effectiveFrom}T00:00:00Z`,
+    updatedAt: `${effectiveFrom}T00:00:00Z`,
+  });
+
+  function respondWith(revisions: Array<ReturnType<typeof revision>>): void {
+    setRespond((url) => {
+      if (url.includes(`/members/${state.member.userId}/salary-structures`))
+        return jsonResponse(revisions);
+      return route(url);
+    });
+  }
+
+  it("shows the salary in force and lists a scheduled raise in the history", async () => {
+    const inForce = istFirstOfMonth(-2);
+    const next = istFirstOfMonth(1);
+    respondWith([revision(inForce, "10000.00"), revision(next, "20000.00")]);
+    renderAt("/admin/company/employees/u-a?tab=payroll");
+
+    await screen.findByText("Salary history");
+    // The salary being paid now, not the raise dated ahead.
+    expect(screen.getByText(`Effective from ${fmtDay(inForce)}`)).toBeTruthy();
+    // Both revisions are listed, each with its own state.
+    expect(screen.getByText("Current")).toBeTruthy();
+    expect(screen.getByText("Scheduled")).toBeTruthy();
+    expect(screen.getAllByText("₹20,000.00").length).toBeGreaterThan(0);
+    expect(screen.getByText("+₹10,000.00 (+100%)")).toBeTruthy();
+  });
+
+  it("marks an older revision Past and keeps the current one current", async () => {
+    respondWith([
+      revision(istFirstOfMonth(-6), "8000.00"),
+      revision(istFirstOfMonth(-1), "10000.00"),
+    ]);
+    renderAt("/admin/company/employees/u-a?tab=payroll");
+
+    await screen.findByText("Salary history");
+    expect(screen.getByText("Past")).toBeTruthy();
+    expect(screen.getByText("Current")).toBeTruthy();
+    expect(screen.getByText("+₹2,000.00 (+25%)")).toBeTruthy();
+  });
+
+  it("does not call a raise dated inside this month the salary in force", async () => {
+    const midThisMonth = `${istFirstOfMonth().slice(0, 8)}15`;
+    respondWith([revision(midThisMonth, "20000.00")]);
+    renderAt("/admin/company/employees/u-a?tab=payroll");
+
+    // The run first pays it next month, so it is not the salary today.
+    expect(await screen.findByText(/No salary is in force yet/)).toBeTruthy();
+    expect(screen.getByText(`Starts on ${fmtDay(midThisMonth)}`)).toBeTruthy();
+    expect(screen.queryByText(/Effective from/)).toBeNull();
+  });
+
+  it("shows the first salary that will be paid, not the farthest one out", async () => {
+    const first = istFirstOfMonth(1);
+    const later = istFirstOfMonth(3);
+    respondWith([revision(first, "20000.00"), revision(later, "30000.00")]);
+    renderAt("/admin/company/employees/u-a?tab=payroll");
+
+    expect(await screen.findByText(/No salary is in force yet/)).toBeTruthy();
+    expect(screen.getByText(`Starts on ${fmtDay(first)}`)).toBeTruthy();
+    expect(screen.getByText(/This salary starts on/)).toBeTruthy();
+    expect(screen.getAllByText("₹20,000.00").length).toBeGreaterThan(0);
+  });
+
+  it("does not present a future first salary as pay", async () => {
+    const next = istFirstOfMonth(1);
+    respondWith([revision(next, "20000.00")]);
+    renderAt("/admin/company/employees/u-a?tab=payroll");
+
+    expect(await screen.findByText(/No salary is in force yet/)).toBeTruthy();
+    expect(screen.getByText(`Starts on ${fmtDay(next)}`)).toBeTruthy();
+    // One revision explains itself; a history of one row would repeat the card.
+    expect(screen.queryByText("Salary history")).toBeNull();
   });
 });
 

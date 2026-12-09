@@ -8,7 +8,9 @@ import {
   recoveryNote,
   repeatPreview,
   rowState,
+  salaryChange,
   shiftMonth,
+  structureInForce,
   structureMonthlyTotal,
 } from "./extrasMath";
 import type { SalaryStructureView } from "./payrollViews";
@@ -286,6 +288,44 @@ describe("shiftMonth and repeatPreview", () => {
   });
   it("does not drift on a fractional amount over twelve months", () => {
     expect(repeatPreview("2026-11", 12, 0.1)).toContain("₹1.20 in total");
+  });
+});
+
+describe("structureInForce", () => {
+  const rev = (effectiveFrom: string): SalaryStructureView => ({
+    effectiveFrom,
+    lines: [],
+    createdAt: "",
+    updatedAt: "",
+  });
+
+  it("picks the newest revision on or before the anchor, whatever the order", () => {
+    const revisions = [rev("2027-01-01"), rev("2026-10-01"), rev("2026-01-01")];
+    expect(structureInForce(revisions, "2026-12-01")?.effectiveFrom).toBe("2026-10-01");
+  });
+
+  it("has nothing in force before the first revision", () => {
+    expect(structureInForce([rev("2027-01-01")], "2026-12-01")).toBeNull();
+    expect(structureInForce([], "2026-12-01")).toBeNull();
+  });
+});
+
+describe("salaryChange", () => {
+  it("states a raise in money and percent", () => {
+    expect(salaryChange(12000, 10000)).toEqual({ amount: 2000, percent: 20 });
+  });
+  it("states a cut with a negative amount, and the percent is still a magnitude", () => {
+    expect(salaryChange(8000, 10000)).toEqual({ amount: -2000, percent: -20 });
+  });
+  it("reads a raise from zero in money alone", () => {
+    expect(salaryChange(9000, 0)).toEqual({ amount: 9000, percent: null });
+  });
+  it("is null when either side cannot be read", () => {
+    expect(salaryChange(null, 10000)).toBeNull();
+    expect(salaryChange(10000, null)).toBeNull();
+  });
+  it("keeps paise exact", () => {
+    expect(salaryChange(10000.5, 9999.99)).toEqual({ amount: 0.51, percent: 0 });
   });
 });
 

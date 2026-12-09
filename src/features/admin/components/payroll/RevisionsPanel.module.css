@@ -1,0 +1,147 @@
+/* The Salary Revisions tab: one card with the month nav and the report
+   table. Same card chrome as the Extra Payments and Runs tabs. */
+
+.card {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .card {
+    padding: var(--space-6);
+  }
+}
+
+/* Title above the month nav on a phone; one line from 768px, the nav at the
+   end. Mobile first, as the standard asks. */
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3) var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+@media (min-width: 768px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .navSlot {
+    justify-self: end;
+  }
+}
+
+.headText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.lede {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  max-width: 64ch;
+}
+
+.navSlot {
+  justify-self: end;
+  min-width: 0;
+}
+
+/* The employee cell is the row's way in: the name links to their own
+   revision list, with the code quiet beneath it. */
+.person {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+
+.person:hover {
+  text-decoration: underline;
+}
+
+.person:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.code {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+.change {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.delta {
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-strong);
+}
+
+/* Colour is a second signal only: the sign and the word "from" carry the
+   meaning for anyone who cannot see the tone. */
+.delta[data-direction="up"] {
+  color: var(--color-status-done-fg);
+}
+
+.delta[data-direction="down"] {
+  color: var(--color-status-cancelled-fg);
+}
+
+.percent {
+  font-weight: var(--font-weight-regular);
+}
+
+.previous {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.same {
+  color: var(--color-text-muted);
+}
+
+.first {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.unknown {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.note {
+  font-size: var(--font-size-2xs);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2xs);
+}

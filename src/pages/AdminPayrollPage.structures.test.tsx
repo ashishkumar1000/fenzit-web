@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { sentRequests, setRespond } from "../testing/fetchMock";
+import { fmtDay, istFirstOfMonth } from "../features/admin/format";
 import {
   BASIC_ID,
   HRA_ID,
@@ -51,7 +52,7 @@ describe("Payroll: the structures tab", () => {
       ]),
     ];
     renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
-    await screen.findByText(/Starts From/);
+    await screen.findByRole("button", { name: /Revision/ });
     // The amount appears once: the middle column names the method, not the money.
     expect(screen.getAllByText("₹20,000.00").length).toBe(1);
     expect(screen.getByText("Fixed amount")).toBeTruthy();
@@ -77,6 +78,85 @@ describe("Payroll: the structures tab", () => {
       effectiveFrom: "2026-12-01",
       lines: [{ componentId: BASIC_ID, amount: "20000.00" }],
     });
+  });
+
+  it("opens the revision the address names, from a report row", async () => {
+    payroll.structures["u-a"] = [
+      structureRow("2026-09-01", [
+        {
+          componentId: BASIC_ID,
+          componentName: "Basic salary",
+          amount: "10000.00",
+          computedAmount: "10000.00",
+        },
+      ]),
+      structureRow("2026-12-01", [
+        {
+          componentId: BASIC_ID,
+          componentName: "Basic salary",
+          amount: "20000.00",
+          computedAmount: "20000.00",
+        },
+      ]),
+    ];
+    renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a&revision=2026-09-01");
+    await screen.findByText("Salary revisions");
+
+    // The report row's address picks the revision, not only the employee.
+    expect(screen.getByRole("button", { name: /Revision/ })).toHaveTextContent("1 Sep 2026");
+    expect(screen.getByText("Past")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.getByText("₹10,000.00")).toBeTruthy();
+  });
+
+  it("shows the revision it just saved once the editor closes", async () => {
+    payroll.structures["u-a"] = [
+      structureRow(istFirstOfMonth(-1), [
+        {
+          componentId: BASIC_ID,
+          componentName: "Basic salary",
+          amount: "10000.00",
+          computedAmount: "10000.00",
+        },
+      ]),
+    ];
+    // The fake does not store writes: a PUT lands in the fixture, which the
+    // revalidation then reads — the same flow the real BE serves.
+    setRespond((url) => {
+      if (url.includes("/members/u-a/salary-structures")) {
+        const last = sentRequests().at(-1);
+        if (last?.method === "PUT") {
+          const body = last.body as { effectiveFrom: string };
+          payroll.structures["u-a"] = [
+            ...payroll.structures["u-a"],
+            structureRow(body.effectiveFrom, [
+              {
+                componentId: BASIC_ID,
+                componentName: "Basic salary",
+                amount: "10000.00",
+                computedAmount: "10000.00",
+              },
+            ]),
+          ];
+        }
+      }
+      return payrollStandard(url);
+    });
+    renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
+    await screen.findByText("Salary revisions");
+    fireEvent.click(screen.getByRole("button", { name: "Add revision" }));
+    const start = (screen.getByLabelText("Start Date") as HTMLInputElement).value;
+    fireEvent.click(screen.getByRole("button", { name: "Save Salary Structure" }));
+    await screen.findByText("Salary Structure Saved");
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+
+    // The card opens on the revision just created, not the old salary it was
+    // copied from — the picker names it, and it is the scheduled one.
+    await screen.findByText("Salary revisions");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Revision/ })).toHaveTextContent(fmtDay(start)),
+    );
+    expect(screen.getByText("Scheduled")).toBeTruthy();
   });
 
   it("builds the two formula shapes the BE evaluates", async () => {

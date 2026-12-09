@@ -9,6 +9,7 @@ import type {
   PayrollPfExclusionView,
   PayrollSettingsView,
   SalaryComponentView,
+  SalaryRevisionReportView,
   SalaryStructureView,
   TdsConfigView,
 } from "./payrollViews";
@@ -104,8 +105,21 @@ export function saveStructure(
   );
 }
 
-/** ── Deduction heads (23-5) ───────────────────────────────────────────── */
+/** The company-wide revision report for one month (omit the month for the
+ *  company's current one). */
+export function fetchSalaryRevisions(
+  token: string,
+  month: string | undefined,
+  signal?: AbortSignal,
+): Promise<SalaryRevisionReportView> {
+  const query = month === undefined ? "" : `?month=${encodeURIComponent(month)}`;
+  return apiFetch<SalaryRevisionReportView>(`/api/v1/payroll/salary-revisions${query}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal,
+  });
+}
 
+/** ── Deduction heads (23-5) ───────────────────────────────────────────── */
 export function fetchHeads(token: string, signal?: AbortSignal): Promise<DeductionHeadView[]> {
   return apiFetch<DeductionHeadView[]>("/api/v1/payroll/deduction-heads", {
     headers: { Authorization: `Bearer ${token}` },

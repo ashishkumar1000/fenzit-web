@@ -134,18 +134,46 @@ export function totalMonthly(lines: SalaryStructureLineView[]): number | null {
   return total / 100;
 }
 
+/** The revision in force from a date (the run uses the month's first day):
+ *  the newest one starting on or before it. Ties break to the later date,
+ *  so unordered input still answers the same revision. */
+export function structureInForce(
+  structures: SalaryStructureView[],
+  firstDay: string,
+): SalaryStructureView | null {
+  let best: SalaryStructureView | null = null;
+  for (const revision of structures) {
+    if (revision.effectiveFrom.slice(0, 10) > firstDay) continue;
+    if (best === null || revision.effectiveFrom >= best.effectiveFrom) best = revision;
+  }
+  return best;
+}
+
 /** The monthly gross of the revision in effect for `month` (the newest one
  *  starting on or before its 1st); null when none is. */
 export function structureMonthlyTotal(
   structures: SalaryStructureView[],
   month: string,
 ): number | null {
-  const first = `${month}-01`;
-  const effective = structures
-    .filter((s) => s.effectiveFrom.slice(0, 10) <= first)
-    .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))
-    .at(-1);
-  return effective === undefined ? null : totalMonthly(effective.lines);
+  const effective = structureInForce(structures, `${month}-01`);
+  return effective === null ? null : totalMonthly(effective.lines);
+}
+
+/** The change between two monthly grosses: the signed amount and the whole
+ *  percentage of the earlier one (null when that is zero — a percentage of
+ *  nothing is not a fact). Null when either gross is unreadable. */
+export interface SalaryChange {
+  amount: number;
+  percent: number | null;
+}
+
+export function salaryChange(next: number | null, before: number | null): SalaryChange | null {
+  if (next === null || before === null) return null;
+  const delta = next - before;
+  return {
+    amount: toPaise(delta) / 100,
+    percent: before > 0 ? Math.round((delta / before) * 100) : null,
+  };
 }
 
 /** "Unknown employee" stands in for a name the BE could not read. */

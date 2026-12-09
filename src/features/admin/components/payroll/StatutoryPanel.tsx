@@ -2,12 +2,7 @@ import { payOption, payRoster, useCallerId } from "../../payPickers";
 import { Form, useActionData, useFetcher, useNavigate, useNavigation } from "react-router";
 import { useState } from "react";
 import type { adminPayrollAction } from "../../payrollAction";
-import { fmtMoney } from "../../payrollFormat";
-import type {
-  PayrollPfConfigView,
-  PayrollPfExclusionView,
-  TdsConfigView,
-} from "../../payrollViews";
+import type { PayrollPfConfigView, PayrollPfExclusionView } from "../../payrollViews";
 import type { MemberRow } from "../../companyApi";
 import { Dropdown } from "../Dropdown";
 import { Spinner } from "../../../../components/ui/Spinner";
@@ -29,19 +24,17 @@ type SliceOf<T> = { ok: true; data: T } | { ok: false };
 export function StatutoryPanel({
   members,
   pfRows,
-  tds,
   pfEmployee,
   pfExclusion,
 }: {
   members: SliceOf<MemberRow[]>;
   pfRows: SliceOf<PayrollPfConfigView[]>;
-  tds: SliceOf<TdsConfigView>;
   pfEmployee: MemberRow | null;
   pfExclusion: SliceOf<PayrollPfExclusionView | null>;
 }) {
   const navigate = useNavigate();
   const callerId = useCallerId();
-  if (!members.ok || !pfRows.ok || !tds.ok) {
+  if (!members.ok || !pfRows.ok) {
     return (
       <div className={styles.card}>
         <LoadFailed>We could not load the government rule settings.</LoadFailed>
@@ -65,7 +58,6 @@ export function StatutoryPanel({
           )
         }
       />
-      <TdsCard tds={tds.data} />
     </div>
   );
 }
@@ -257,54 +249,6 @@ function PfExclusionCard({
           </div>
         </fetcher.Form>
       )}
-    </div>
-  );
-}
-
-function TdsCard({ tds }: { tds: TdsConfigView }) {
-  return (
-    <div className={styles.card}>
-      <h2 className={styles.panelTitle}>Income Tax Deduction (TDS) – {tds.taxYear}</h2>
-      <p className={styles.panelLede}>
-        {`These are government tax rates for the selected financial year (${tds.regime}).\nYou cannot change these rates here.\nThe system estimates the employee's yearly tax and divides the remaining tax amount across the remaining salary months.`}
-      </p>
-      <table className={styles.slabTable}>
-        <thead>
-          <tr>
-            <th scope="col">Yearly Income</th>
-            <th scope="col">Tax Rate</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tds.slabs.map((slab) => (
-            <tr key={slab.ratePercent}>
-              <td>
-                {slab.upto === null
-                  ? "Above the highest income limit"
-                  : fmtMoney(String(slab.upto))}
-              </td>
-              <td>{slab.ratePercent}%</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <dl className={styles.tdsFacts}>
-        <div>
-          <dt>Standard Deduction</dt>
-          <dd>{fmtMoney(tds.standardDeduction)}</dd>
-        </div>
-        <div>
-          <dt>Tax Rebate</dt>
-          <dd>
-            Section {tds.rebate.section} – {fmtMoney(String(tds.rebate.threshold))} (
-            {tds.rebate.description})
-          </dd>
-        </div>
-        <div>
-          <dt>Additional Tax (Cess)</dt>
-          <dd>{tds.cessRatePercent}%</dd>
-        </div>
-      </dl>
     </div>
   );
 }

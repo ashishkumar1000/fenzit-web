@@ -3,18 +3,20 @@ import { ApiError } from "../../services/api";
 import { clearSession } from "../../services/session";
 import { messageForError } from "../../utils/errorMessages";
 import { isAuthError, requireConsoleRole } from "./adminLoader";
+import { istFirstOfMonth } from "./format";
 import { fetchMembers, type MemberRow } from "./companyApi";
 import { EMPLOYMENT_FIELDS } from "./employmentSections";
 import { settle, type Slice } from "./slice";
 import {
   fetchComponents,
+  fetchCurrentMonthStatus,
   fetchEmployment,
   fetchHeads,
   fetchPfConfig,
   fetchPfExclusion,
+  fetchSalaryRevisions,
   fetchSettings,
   fetchStructures,
-  fetchTdsConfig,
   saveEmployment,
   type EmploymentPatch,
 } from "./payrollApi";
@@ -25,8 +27,8 @@ import type {
   PayrollPfExclusionView,
   PayrollSettingsView,
   SalaryComponentView,
+  SalaryRevisionReportView,
   SalaryStructureView,
-  TdsConfigView,
 } from "./payrollViews";
 import { loadRunsTab, loadAuditTab, type PayrollRunTabData } from "./payrollRunLoaders";
 import { loadExtrasTab, type ExtrasTabData } from "./extrasLoaders";
@@ -41,17 +43,28 @@ import { loadExtrasTab, type ExtrasTabData } from "./extrasLoaders";
  */
 
 export type PayrollTab =
-  "components" | "structures" | "deductions" | "statutory" | "runs" | "extras" | "audit";
+  | "components"
+  | "structures"
+  | "revisions"
+  | "deductions"
+  | "statutory"
+  | "runs"
+  | "extras"
+  | "audit";
 
 const TABS = new Set<PayrollTab>([
   "components",
   "structures",
+  "revisions",
   "deductions",
   "statutory",
   "runs",
   "extras",
   "audit",
 ]);
+
+/** A real month key: "2026-12", never "2026-13" or a full date. */
+const MONTH_SHAPE = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 
 /** The address's tab — the first tab when the address is bare (and when a
  *  removed tab, such as the old Salary Calendar, is still in an open link). */
@@ -89,6 +102,15 @@ export type PayrollData =
     }>
   | Owned<{
       state: "ok";
+      tab: "revisions";
+      /** The month the report answers for (the BE's answer, never the browser clock). */
+      month: string;
+      /** The company's current salary month, for the "Back to" link. */
+      salaryMonth: string;
+      report: Slice<SalaryRevisionReportView>;
+    }>
+  | Owned<{
+      state: "ok";
       tab: "deductions";
       heads: Slice<DeductionHeadView[]>;
     }>
@@ -97,7 +119,6 @@ export type PayrollData =
       tab: "statutory";
       members: Slice<MemberRow[]>;
       pfRows: Slice<PayrollPfConfigView[]>;
-      tds: Slice<TdsConfigView>;
       /** The `?pfEmployee=` pick (a real member row, or null). */
       pfEmployee: MemberRow | null;
       /** That employee's exclusion state; null when nobody is picked. */
@@ -157,6 +178,26 @@ export async function adminPayrollLoader({ request }: LoaderFunctionArgs): Promi
           settings,
         };
       }
+      case "revisions": {
+        const requested = url.searchParams.get("month") ?? "";
+        const monthParam = MONTH_SHAPE.test(requested) ? requested : undefined;
+        // The tab opens on the salary month the rest of the page is on, not
+        // the calendar month: a company still paying November must not land
+        // on December with a "Back to November" offered for a month it never
+        // left.
+        const current = await settle(() => fetchCurrentMonthStatus(token, request.signal));
+        const asked = monthParam ?? (current.ok ? current.data.runnableMonth : undefined);
+        const report = await settle(() => fetchSalaryRevisions(token, asked, request.signal));
+        const month = report.ok ? report.data.month : (asked ?? istFirstOfMonth().slice(0, 7));
+        return {
+          state: "ok",
+          tab,
+          isOwner,
+          month,
+          salaryMonth: current.ok ? current.data.runnableMonth : month,
+          report,
+        };
+      }
       case "deductions": {
         return {
           state: "ok",
@@ -167,10 +208,9 @@ export async function adminPayrollLoader({ request }: LoaderFunctionArgs): Promi
       }
       case "statutory": {
         const pfEmployeeId = url.searchParams.get("pfEmployee") ?? "";
-        const [members, pfRows, tds] = await Promise.all([
+        const [members, pfRows] = await Promise.all([
           settle(() => fetchMembers(token, request.signal)),
           settle(() => fetchPfConfig(token, request.signal)),
-          settle(() => fetchTdsConfig(token, request.signal)),
         ]);
         const pfEmployee =
           pfEmployeeId !== "" && members.ok
@@ -185,7 +225,6 @@ export async function adminPayrollLoader({ request }: LoaderFunctionArgs): Promi
           isOwner,
           members,
           pfRows,
-          tds,
           pfEmployee,
           pfExclusion,
         };

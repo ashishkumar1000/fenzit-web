@@ -46,6 +46,24 @@ export interface SalaryStructureView {
   updatedAt: string;
 }
 
+/** One row of the company-wide revision report: a revision that starts in
+ *  the chosen month, the pay it brings, and the revision it replaces. */
+export interface SalaryRevisionReportRow {
+  userId: string;
+  employeeName: string;
+  employeeCode: string | null;
+  effectiveFrom: string;
+  /** Null when the stored lines no longer add up — never a guessed number. */
+  monthlyGross: string | null;
+  previousFrom: string | null;
+  previousGross: string | null;
+}
+
+export interface SalaryRevisionReportView {
+  month: string;
+  rows: SalaryRevisionReportRow[];
+}
+
 /** How a day's pay is worked out — the company's one divisor setting (28-3).
  *  `calendar` means the real days in the month. */
 export type DivisorConvention = "fixed-26" | "fixed-30" | "calendar";
