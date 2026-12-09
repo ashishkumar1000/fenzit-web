@@ -140,8 +140,7 @@ export function AdminPayrollPage() {
           <StatutoryPanel
             members={data.members}
             pfRows={data.pfRows}
-            pfEmployee={data.pfEmployee}
-            pfExclusion={data.pfExclusion}
+            pfExclusions={data.pfExclusions}
           />
         ) : null}
         {data.tab === "runs" ? (

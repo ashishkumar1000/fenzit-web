@@ -6,6 +6,7 @@ import type {
   FormulaNode,
   PayrollMonthStatusView,
   PayrollPfConfigView,
+  PayrollPfExclusionsView,
   PayrollPfExclusionView,
   PayrollSettingsView,
   SalaryComponentView,
@@ -184,6 +185,17 @@ export function savePfConfig(
     method: "PUT",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    signal,
+  });
+}
+
+/** Every PF exclusion on file, as membership ids. */
+export function fetchPfExclusions(
+  token: string,
+  signal?: AbortSignal,
+): Promise<PayrollPfExclusionsView> {
+  return apiFetch<PayrollPfExclusionsView>("/api/v1/payroll/pf-exclusions", {
+    headers: { Authorization: `Bearer ${token}` },
     signal,
   });
 }

@@ -1,22 +1,23 @@
-import { payOption, payRoster, useCallerId } from "../../payPickers";
-import { Form, useActionData, useFetcher, useNavigate, useNavigation } from "react-router";
-import { useState } from "react";
+import { ClipboardCheck, Info, Lock, Search, Users, X } from "lucide-react";
+import { Form, Link, useActionData, useNavigation, useSubmit } from "react-router";
+import { useId, useRef, useState } from "react";
 import type { adminPayrollAction } from "../../payrollAction";
-import type { PayrollPfConfigView, PayrollPfExclusionView } from "../../payrollViews";
+import { fmtDay, istToday } from "../../format";
+import type { PayrollPfConfigView, PayrollPfExclusionsView } from "../../payrollViews";
 import type { MemberRow } from "../../companyApi";
-import { Dropdown } from "../Dropdown";
+import { PAY_BLOCKED_REASON, payRoster, useCallerId } from "../../payPickers";
 import { Spinner } from "../../../../components/ui/Spinner";
-import { TextInput } from "../../../../components/ui/TextInput";
 import styles from "./StatutoryPanel.module.css";
-import { EmptyState } from "../EmptyState";
 import { LoadFailed } from "../LoadFailed";
+import { EmptyState } from "../EmptyState";
 
 /**
- * The Statutory tab: the PF-covered switch (effective-dated rows; an empty
- * list means PF is off except for ever-members — anyone carrying a UAN or
- * PF account number), per-employee exclusions for the never-members, and
- * the read-only TDS constants. Statute lives on the BE; this tab only sets
- * the company's choices and shows what the law fixes.
+ * The Statutory tab, PF only: the company's PF switch, a rules dialog that
+ * names the statute without pretending it is editable, and the per-employee
+ * exclusions. PF is deducted only for employees who carry both a PF account
+ * number and a UAN, and only while the switch is on; the owner may still stop
+ * PF for any of those employees. TDS is not shown here — the law's slabs are
+ * not a company setting.
  */
 
 type SliceOf<T> = { ok: true; data: T } | { ok: false };
@@ -24,16 +25,28 @@ type SliceOf<T> = { ok: true; data: T } | { ok: false };
 export function StatutoryPanel({
   members,
   pfRows,
-  pfEmployee,
-  pfExclusion,
+  pfExclusions,
 }: {
   members: SliceOf<MemberRow[]>;
   pfRows: SliceOf<PayrollPfConfigView[]>;
-  pfEmployee: MemberRow | null;
-  pfExclusion: SliceOf<PayrollPfExclusionView | null>;
+  pfExclusions: SliceOf<PayrollPfExclusionsView>;
 }) {
-  const navigate = useNavigate();
-  const callerId = useCallerId();
+  const action = useActionData<typeof adminPayrollAction>();
+  const result =
+    action !== undefined && isStatutoryResult(action, "pf-config-save") ? action : null;
+  const saving = useNavigation().formData?.get("intent") === "pf-config-save";
+  // The switch saves itself; until the store answers, the screen shows the
+  // value the owner picked. A refusal drops that preview back to the stored
+  // policy — the render-phase reset, not an effect (the house idiom).
+  const policy = pfRows.ok ? currentPolicy(pfRows.data) : { covered: false, effectiveFrom: null };
+  const [pending, setPending] = useState<boolean | null>(null);
+  const [seenResult, setSeenResult] = useState<typeof result>(null);
+  if (result !== seenResult) {
+    setSeenResult(result);
+    if (result?.state === "error") setPending(null);
+  }
+  if (pending !== null && policy.covered === pending) setPending(null);
+  const covered = pending ?? policy.covered;
   if (!members.ok || !pfRows.ok) {
     return (
       <div className={styles.card}>
@@ -41,217 +54,520 @@ export function StatutoryPanel({
       </div>
     );
   }
-  const roster = payRoster(members.data, callerId, (s) => s === "active");
   return (
-    <div className={styles.stack}>
-      <PfSwitchCard pfRows={pfRows.data} />
-      <PfExclusionCard
-        key={pfEmployee?.userId ?? "none"}
-        roster={roster}
-        pfEmployee={pfEmployee}
-        pfExclusion={pfExclusion}
-        onPick={(userId) =>
-          navigate(
-            userId === ""
-              ? "/admin/company/payroll?tab=statutory"
-              : `/admin/company/payroll?tab=statutory&pfEmployee=${userId}`,
-          )
-        }
+    <div className={styles.card} data-pf-off={!covered}>
+      <PfSettingsSection
+        policy={policy}
+        covered={covered}
+        busy={saving}
+        error={result?.state === "error" ? result.message : null}
+        onCoveredChange={setPending}
       />
+      {covered ? <PfExclusionSection members={members.data} pfExclusions={pfExclusions} /> : null}
     </div>
   );
 }
 
-function PfSwitchCard({ pfRows }: { pfRows: PayrollPfConfigView[] }) {
+/** The company's PF policy as the newest dated row, or the BE's default
+ *  (nobody deducted) when nothing is set. */
+function currentPolicy(rows: PayrollPfConfigView[]): {
+  covered: boolean;
+  effectiveFrom: string | null;
+} {
+  // The policy in force today, never a scheduled future revision: showing a
+  // future row would misstate today's deduction and let a save rewrite it.
+  const today = istToday();
+  const latest = rows
+    .filter((row) => row.effectiveFrom <= today)
+    .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))
+    .at(-1);
+  return {
+    covered: latest?.covered ?? false,
+    effectiveFrom: latest?.effectiveFrom ?? null,
+  };
+}
+
+function PfSettingsSection({
+  policy,
+  covered,
+  busy,
+  error,
+  onCoveredChange,
+}: {
+  policy: { covered: boolean; effectiveFrom: string | null };
+  covered: boolean;
+  busy: boolean;
+  error: string | null;
+  onCoveredChange: (covered: boolean | null) => void;
+}) {
+  // A change replaces the dated row it starts from, so the policy has one
+  // honest "starts from"; a first save starts today.
+  const effectiveFrom = policy.effectiveFrom ?? istToday();
+  // The switch is the whole control: it posts its own state, with no Save.
+  const submit = useSubmit();
+  const save = (next: boolean) => {
+    onCoveredChange(next);
+    submit(
+      { intent: "pf-config-save", effectiveFrom, covered: String(next) },
+      { method: "post", preventScrollReset: true },
+    );
+  };
+  const rulesRef = useRef<HTMLDialogElement>(null);
+  const gotItRef = useRef<HTMLButtonElement>(null);
+  const rulesTitleId = useId();
+  return (
+    <>
+      <header className={styles.cardHead}>
+        <div className={styles.headRow}>
+          <h2 className={styles.panelTitle}>PF Deduction</h2>
+          <div className={styles.headChips}>
+            <button
+              type="button"
+              className={styles.rulesChip}
+              aria-haspopup="dialog"
+              onClick={() => {
+                const dialog = rulesRef.current;
+                if (dialog && !dialog.open) {
+                  dialog.showModal();
+                  // showModal focuses the close button otherwise; the way out
+                  // forward is "Got it".
+                  gotItRef.current?.focus();
+                }
+              }}
+            >
+              <Info size={16} strokeWidth={2} aria-hidden="true" />
+              PF Rules
+            </button>
+            <label className={styles.switch}>
+              <input
+                type="checkbox"
+                checked={covered}
+                aria-label="Deduct PF from employees who have a PF account number and a UAN"
+                disabled={busy}
+                onChange={(event) => save(event.target.checked)}
+              />
+              <span className={styles.switchTrack} aria-hidden="true" />
+            </label>
+          </div>
+        </div>
+      </header>
+
+      {busy ? (
+        <p className={styles.statusLine} role="status">
+          Saving…
+        </p>
+      ) : null}
+      {error !== null ? (
+        <p className={styles.errorLine} role="alert">
+          {error}
+        </p>
+      ) : null}
+
+      <dialog
+        ref={rulesRef}
+        className={styles.rulesDialog}
+        aria-labelledby={rulesTitleId}
+        onClick={(event) => {
+          if (event.target === rulesRef.current) rulesRef.current?.close();
+        }}
+      >
+        <div className={styles.rulesHead}>
+          <span className={styles.rulesMark} aria-hidden="true">
+            <ClipboardCheck size={22} strokeWidth={2} />
+          </span>
+          <h2 id={rulesTitleId} className={styles.rulesTitle}>
+            PF Rules &amp; Coverage
+          </h2>
+          <form method="dialog" className={styles.rulesCloseForm}>
+            <button type="submit" className={styles.rulesClose} aria-label="Close PF rules">
+              <X size={20} strokeWidth={2} aria-hidden="true" />
+            </button>
+          </form>
+        </div>
+
+        <div className={styles.rulesBody}>
+          <p className={styles.rulesCallout}>
+            <Info size={18} strokeWidth={2} aria-hidden="true" />
+            Deduct PF only for employees with a PF account number and UAN.
+          </p>
+          <div className={styles.rulesSectionHead}>
+            <h3 className={styles.rulesSectionTitle}>PF Rules</h3>
+            <span className={styles.ratePill}>12% of Basic Salary</span>
+          </div>
+          <dl className={styles.rulesTable}>
+            <div className={styles.rulesRow}>
+              <dt className={styles.rulesTerm}>PF deduction</dt>
+              <dd className={styles.rulesValue}>12% of Basic Salary</dd>
+            </div>
+            <div className={styles.rulesRow}>
+              <dt className={styles.rulesTerm}>Salary limit</dt>
+              <dd className={styles.rulesValue}>As per government rules</dd>
+            </div>
+            <div className={styles.rulesRow}>
+              <dt className={styles.rulesTerm}>Needs a PF account number and a UAN</dt>
+              <dd className={styles.rulesValue}>
+                <Lock size={16} strokeWidth={2} aria-hidden="true" />
+                Both, or no PF is deducted
+              </dd>
+            </div>
+          </dl>
+
+          <h3 className={styles.rulesSectionTitle}>Who Will Have PF Deducted?</h3>
+          <dl className={styles.rulesTable}>
+            <div className={styles.rulesRow}>
+              <dt className={styles.rulesTerm}>Employees covered</dt>
+              <dd className={styles.rulesValue}>
+                {policy.covered ? "Employees with both numbers, unless stopped below" : "No one"}
+              </dd>
+            </div>
+            <div className={styles.rulesRow}>
+              <dt className={styles.rulesTerm}>Starts from</dt>
+              <dd className={styles.rulesValue}>{fmtDay(effectiveFrom)}</dd>
+            </div>
+          </dl>
+
+          <p className={styles.rulesNote}>
+            {policy.covered
+              ? "Employees who have both a PF account number and a UAN will have 12% of their Basic Salary deducted in the next salary payment, unless you stop PF for them in the section below. Everyone else is not deducted."
+              : "PF will not be deducted from anyone in the next salary payment, even employees who have a PF account number and a UAN."}
+          </p>
+        </div>
+
+        <form method="dialog" className={styles.rulesFooter}>
+          <button type="submit" className={styles.rulesGotIt} ref={gotItRef}>
+            Got it
+          </button>
+        </form>
+      </dialog>
+    </>
+  );
+}
+
+function PfExclusionSection({
+  members,
+  pfExclusions,
+}: {
+  members: MemberRow[];
+  pfExclusions: SliceOf<PayrollPfExclusionsView>;
+}) {
   const action = useActionData<typeof adminPayrollAction>();
   const result =
-    action !== undefined && isStatutoryResult(action, "pf-config-save") ? action : null;
-  const busy = useNavigation().state !== "idle";
-  const [effectiveFrom, setEffectiveFrom] = useState("");
-  const [covered, setCovered] = useState("true");
+    action !== undefined && isStatutoryResult(action, "pf-exclusions-save") ? action : null;
+  const busy = useNavigation().formData?.get("intent") === "pf-exclusions-save";
+  const callerId = useCallerId();
+  const roster = payRoster(members, callerId, (status) => status === "active");
+  const excluded = new Set(pfExclusions.ok ? pfExclusions.data.membershipIds : []);
+  // Only people with both numbers are deducted by default, so only they can be
+  // stopped. Everyone else is locked off — the run engine never deducts them.
+  const configured = new Set(pfExclusions.ok ? pfExclusions.data.configuredMembershipIds : []);
+  const missingPfAccount = new Set(
+    pfExclusions.ok ? pfExclusions.data.missingPfAccountMembershipIds : [],
+  );
+  const missingUan = new Set(pfExclusions.ok ? pfExclusions.data.missingUanMembershipIds : []);
+  const missingBoth = new Set(pfExclusions.ok ? pfExclusions.data.missingBothMembershipIds : []);
+  const isLocked = (row: MemberRow) => !configured.has(row.membershipId);
+  // A caller who may not pay-edit this employee cannot change their PF; the
+  // old picker disabled the row with the same reason.
+  const isBlocked = (row: MemberRow) => row.canEditPay === false;
+  // Say exactly what is missing; the fallback covers an older payload that
+  // predates the split (everyone without both numbers still locks).
+  const missingNote = (row: MemberRow): string => {
+    if (missingBoth.has(row.membershipId)) return "Missing PF account number and UAN";
+    if (missingPfAccount.has(row.membershipId)) return "Missing PF account number";
+    if (missingUan.has(row.membershipId)) return "Missing UAN";
+    return "Missing PF details";
+  };
+  // "Right now" means the same set the modal can switch.
+  const count = pfExclusions.ok
+    ? roster.filter((row) => configured.has(row.membershipId) && excluded.has(row.membershipId))
+        .length
+    : null;
+
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const titleId = useId();
+  const ledeId = useId();
+  const sectionTitleId = useId();
+  // Close once on the success it just received; a refusal keeps the roster
+  // and the owner's toggles on screen (the render-phase reset idiom).
+  const closedForRef = useRef<unknown>(null);
+  // Drafts exist only while choosing; opening rebuilds them from the store.
+  const [drafts, setDrafts] = useState<Record<string, boolean> | null>(null);
+  const [query, setQuery] = useState("");
+  const [scope, setScope] = useState<RosterScope>("all");
+
+  // A stale exclusion left on someone without both numbers is not a stop:
+  // they are never deducted anyway, so the row reads as covered.
+  const isExcluded = (row: MemberRow) =>
+    configured.has(row.membershipId) && excluded.has(row.membershipId);
+  const draftOf = (row: MemberRow) => drafts?.[row.userId] ?? isExcluded(row);
+  const open = () => {
+    const next: Record<string, boolean> = {};
+    for (const row of roster) next[row.userId] = isExcluded(row);
+    setDrafts(next);
+    setQuery("");
+    setScope("all");
+    dialogRef.current?.showModal();
+    searchRef.current?.focus();
+  };
+  // Only rows the modal actually seeded: a revalidation can add a roster row
+  // while the dialog is open, and that row is not the owner's to post.
+  const changes = roster.filter(
+    (row) =>
+      !isBlocked(row) &&
+      drafts !== null &&
+      row.userId in drafts &&
+      drafts[row.userId] !== isExcluded(row),
+  );
+  const draftCount = roster.filter((row) => draftOf(row)).length;
+  if (
+    result?.state === "done" &&
+    dialogRef.current?.open === true &&
+    closedForRef.current !== result
+  ) {
+    closedForRef.current = result;
+    dialogRef.current.close();
+  }
+  const needle = query.trim().toLowerCase();
+  const shown = roster.filter((row) => {
+    const inScope =
+      scope === "all" || (scope === "both" ? configured.has(row.membershipId) : isLocked(row));
+    if (!inScope) return false;
+    if (needle === "") return true;
+    return `${row.name ?? ""} ${row.employeeCode}`.toLowerCase().includes(needle);
+  });
+
   return (
-    <div className={styles.card}>
-      <h2 className={styles.panelTitle}>Provident Fund (PF)</h2>
-      <p className={styles.panelLede}>
-        {
-          "PF is normally deducted at 12% of an employee's Basic Salary, subject to the government salary limit.\nEmployees who already have a UAN or PF account number are always included in PF.\nFor other employees, you can choose whether PF should apply from a particular date."
-        }
-      </p>
-      {pfRows.length === 0 ? (
-        <p className={styles.empty}>
-          PF is currently not enabled for employees without a UAN or PF account number.
-        </p>
-      ) : (
-        <ul className={styles.configRows}>
-          {pfRows.map((row) => (
-            <li key={row.effectiveFrom} className={styles.configRow}>
-              <span>
-                Starts From <strong className={styles.rowDate}>{row.effectiveFrom}</strong>
-              </span>
-              <span className={styles.statePill} data-covered={row.covered ? "on" : "off"}>
-                {row.covered ? "PF Enabled" : "PF Disabled"}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Form method="post" className={styles.saveForm}>
-        <input type="hidden" name="intent" value="pf-config-save" />
-        <TextInput
-          id="pf-effective"
-          name="effectiveFrom"
-          label="PF Should Apply From"
-          type="date"
-          value={effectiveFrom}
-          onChange={setEffectiveFrom}
-        />
-        <label className={styles.fieldLabel}>
-          PF Setting
-          <select
-            name="covered"
-            className={styles.select}
-            value={covered}
-            onChange={(event) => setCovered(event.target.value)}
+    <section className={styles.exclusionSection} aria-labelledby={sectionTitleId}>
+      <div className={styles.exclusionHead}>
+        <h3 id={sectionTitleId} className={styles.sectionTitle}>
+          Exclusions
+        </h3>
+        <p className={styles.exclusionLine}>Employees excluded from PF deduction</p>
+        {pfExclusions.ok ? (
+          <span className={styles.countPill}>
+            <strong className={styles.countValue}>{count}</strong> excluded
+          </span>
+        ) : null}
+        {pfExclusions.ok ? (
+          <button type="button" className={styles.manageButton} onClick={open} disabled={busy}>
+            <Users size={16} strokeWidth={2} aria-hidden="true" />
+            Manage exclusions
+          </button>
+        ) : null}
+      </div>
+
+      {pfExclusions.ok ? null : <LoadFailed>We could not load the PF exclusions.</LoadFailed>}
+
+      <dialog
+        ref={dialogRef}
+        className={styles.exclusionDialog}
+        aria-labelledby={titleId}
+        aria-describedby={ledeId}
+        onClick={(event) => {
+          if (event.target === dialogRef.current) dialogRef.current?.close();
+        }}
+      >
+        <div className={styles.exclusionDialogHead}>
+          <div>
+            <h2 id={titleId} className={styles.exclusionDialogTitle}>
+              Employees Not Covered by PF
+            </h2>
+            <p id={ledeId} className={styles.exclusionDialogLede}>
+              Turn on the employees who should not have PF deducted. Employees missing a PF account
+              number or a UAN are locked, because PF is never deducted from them.
+            </p>
+          </div>
+          <button
+            type="button"
+            className={styles.rulesClose}
+            aria-label="Close employee list"
+            onClick={() => dialogRef.current?.close()}
           >
-            <option value="true">Apply PF to Employees</option>
-            <option value="false">Do Not Apply PF to Employees</option>
-          </select>
-        </label>
+            <X size={20} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className={styles.exclusionToolbar}>
+          <label className={styles.searchField}>
+            <Search size={16} strokeWidth={2} aria-hidden="true" />
+            <input
+              ref={searchRef}
+              type="search"
+              autoComplete="off"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search employee…"
+              aria-label="Search employee"
+            />
+          </label>
+          <div className={styles.scopeFilter} role="group" aria-label="Show employees">
+            {ROSTER_SCOPES.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={scope === option.value ? styles.scopeChipActive : styles.scopeChip}
+                aria-pressed={scope === option.value}
+                onClick={() => setScope(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {shown.length === 0 ? (
+          <div className={styles.rosterEmpty}>
+            <EmptyState
+              art="list"
+              headingLevel={3}
+              title={emptyTitle(needle, scope)}
+              description={emptyDescription(needle, scope)}
+            />
+          </div>
+        ) : (
+          <ul className={styles.rosterList}>
+            {shown.map((row) => {
+              const lockedNow = isLocked(row);
+              const blockedNow = !lockedNow && isBlocked(row);
+              const note = lockedNow ? missingNote(row) : blockedNow ? PAY_BLOCKED_REASON : null;
+              return (
+                <li key={row.userId} className={styles.rosterRow} data-locked={lockedNow}>
+                  <span className={styles.rosterAvatar} aria-hidden="true">
+                    {initialsOf(row.name)}
+                  </span>
+                  <Link
+                    className={styles.rosterWho}
+                    to={`/admin/company/employees/${row.userId}?tab=master`}
+                    aria-label={`View ${row.name ?? "this employee"}`}
+                  >
+                    <strong className={styles.rosterName}>{row.name ?? "No name"}</strong>
+                    <small className={styles.rosterCode}>{row.employeeCode}</small>
+                  </Link>
+                  <span className={styles.rosterAction}>
+                    {note !== null ? (
+                      <small className={styles.lockedNote}>
+                        <Lock
+                          size={12}
+                          strokeWidth={2}
+                          className={styles.lockGlyph}
+                          aria-hidden="true"
+                        />
+                        {note}
+                      </small>
+                    ) : null}
+                    <label className={styles.rowSwitch} data-locked={lockedNow || blockedNow}>
+                      <input
+                        type="checkbox"
+                        checked={lockedNow ? false : draftOf(row)}
+                        disabled={lockedNow || blockedNow}
+                        aria-label={
+                          lockedNow
+                            ? `PF is not deducted from ${row.name ?? "this employee"} — ${note ?? "Missing PF details"}`
+                            : blockedNow
+                              ? `Cannot change PF for ${row.name ?? "this employee"} — ${PAY_BLOCKED_REASON}`
+                              : `Do not apply PF to ${row.name ?? "this employee"}`
+                        }
+                        onChange={(event) =>
+                          setDrafts(
+                            drafts === null
+                              ? null
+                              : { ...drafts, [row.userId]: event.target.checked },
+                          )
+                        }
+                      />
+                      <span className={styles.switchTrack} aria-hidden="true" />
+                    </label>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
         {result?.state === "error" ? (
-          <p className={styles.errorLine} role="alert">
+          <p className={styles.dialogError} role="alert">
             {result.message}
           </p>
         ) : null}
-        {result?.state === "done" ? (
-          <p className={styles.savedLine} role="status">
-            PF settings saved successfully.
-          </p>
-        ) : null}
-        <div className={styles.saveRow}>
-          <button
-            type="submit"
-            className={styles.saveButton}
-            disabled={busy || effectiveFrom === ""}
-          >
-            {busy ? <Spinner size={13} /> : null}
-            {busy ? "Saving…" : "Save PF Settings"}
-          </button>
-        </div>
-      </Form>
-    </div>
+
+        <Form method="post" className={styles.exclusionForm}>
+          <input type="hidden" name="intent" value="pf-exclusions-save" />
+          {changes.map((row) => (
+            <input
+              key={row.userId}
+              type="hidden"
+              name="change"
+              value={`${row.userId}:${drafts?.[row.userId] ?? false}`}
+            />
+          ))}
+          <div className={styles.exclusionDialogFooter}>
+            <span className={styles.toolbarCount}>{draftCount} excluded</span>
+            <div className={styles.dialogActions}>
+              <button
+                type="button"
+                className={styles.cancelButton}
+                onClick={() => dialogRef.current?.close()}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={styles.saveButton}
+                disabled={changes.length === 0 || busy}
+              >
+                {busy ? <Spinner size={13} /> : null}
+                {busy ? "Saving…" : "Save changes"}
+              </button>
+            </div>
+          </div>
+        </Form>
+      </dialog>
+    </section>
   );
 }
 
-function PfExclusionCard({
-  roster,
-  pfEmployee,
-  pfExclusion,
-  onPick,
-}: {
-  roster: MemberRow[];
-  pfEmployee: MemberRow | null;
-  pfExclusion: SliceOf<PayrollPfExclusionView | null>;
-  onPick: (userId: string) => void;
-}) {
-  const fetcher = useFetcher<typeof adminPayrollAction>();
-  // The toggle follows the picked employee: a render-phase reset (the
-  // JobSettingsCell idiom) when the pick changes, so a previous employee's
-  // choice never bleeds into the next card.
-  const [seenEmployee, setSeenEmployee] = useState<string | null>(pfEmployee?.userId ?? null);
-  const [excluded, setExcluded] = useState<boolean | null>(null);
-  const pickedId = pfEmployee?.userId ?? null;
-  if (pickedId !== seenEmployee) {
-    setSeenEmployee(pickedId);
-    setExcluded(null);
-  }
-  const loadedExcluded =
-    pfExclusion.ok && pfExclusion.data !== null ? pfExclusion.data.excluded : false;
-  const current = excluded ?? loadedExcluded;
-  const busy = fetcher.state !== "idle";
-  const result =
-    fetcher.data !== undefined && isStatutoryResult(fetcher.data, "pf-exclusion-save")
-      ? fetcher.data
-      : null;
-  const epoch =
-    pfExclusion.ok && pfExclusion.data !== null
-      ? pfExclusion.data.updatedAt.startsWith("1970")
-      : false;
-  return (
-    <div className={styles.card}>
-      <h2 className={styles.panelTitle}>Employees Not Covered by PF</h2>
-      <p className={styles.panelLede}>
-        {
-          "Some employees may not be covered under PF rules.\nYou can select an employee here and mark them as not covered by PF.\nEmployees who have a UAN or PF account number cannot be excluded."
-        }
-      </p>
-      <div className={styles.pickerRow}>
-        <Dropdown
-          label="Employee"
-          options={roster.map((m) => payOption(m, m.userId))}
-          value={pfEmployee?.userId ?? ""}
-          onChange={onPick}
-        />
-      </div>
-      {pfEmployee === null ? (
-        <EmptyState
-          art="setup"
-          headingLevel={3}
-          title="Please select an employee to check their PF details."
-          description="Once picked, you can see whether PF applies and mark them as not covered."
-        />
-      ) : !pfExclusion.ok ? (
-        <LoadFailed>{`We could not load the PF details for ${pfEmployee.name ?? "This employee"}.`}</LoadFailed>
-      ) : (
-        <fetcher.Form method="post" className={styles.saveForm}>
-          <input type="hidden" name="intent" value="pf-exclusion-save" />
-          <input type="hidden" name="userId" value={pfEmployee.userId} />
-          <input type="hidden" name="excluded" value={String(current)} />
-          <p className={styles.currentState} role="status">
-            {epoch ? (
-              "Not updated yet."
-            ) : (
-              <>
-                {pfEmployee.name ?? "This employee"} is{" "}
-                <strong>{current ? "not covered by PF" : "covered by PF"}</strong>.
-              </>
-            )}
-          </p>
-          <label className={styles.switchRow}>
-            <input
-              type="checkbox"
-              checked={current}
-              onChange={(event) => setExcluded(event.target.checked)}
-            />
-            <span>
-              Do Not Apply PF to This Employee
-              <small>
-                {current
-                  ? "PF will not be deducted from this employee's salary from the next salary run."
-                  : "12% of the employee's Basic Salary will be deducted as PF for every month they are covered."}
-              </small>
-            </span>
-          </label>
-          {result?.state === "error" ? (
-            <p className={styles.errorLine} role="alert">
-              {result.message}
-            </p>
-          ) : null}
-          {result?.state === "done" ? (
-            <p className={styles.savedLine} role="status">
-              Saved successfully.
-            </p>
-          ) : null}
-          <div className={styles.saveRow}>
-            <button type="submit" className={styles.saveButton} disabled={busy}>
-              {busy ? <Spinner size={13} /> : null}
-              {busy ? "Saving…" : "Save PF Setting"}
-            </button>
-          </div>
-        </fetcher.Form>
-      )}
-    </div>
-  );
+/** Up to two initials for the roster row's art; a nameless row gets "?". */
+function initialsOf(name: string | null): string {
+  const initials =
+    name === null
+      ? ""
+      : name
+          .trim()
+          .split(/\s+/)
+          .filter((part) => part !== "")
+          .slice(0, 2)
+          .map((part) => part[0]?.toUpperCase() ?? "")
+          .join("");
+  return initials === "" ? "?" : initials;
 }
+
+/** The roster's empty states, one honest line each: a filtered miss, a
+ *  category with nobody in it, or a company with no pay roster yet. */
+function emptyTitle(needle: string, scope: RosterScope): string {
+  if (needle !== "") return "No one matches";
+  if (scope === "both") return "No employees have both numbers";
+  if (scope === "missing") return "Everyone has both numbers";
+  return "No one on the pay roster yet";
+}
+
+function emptyDescription(needle: string, scope: RosterScope): string {
+  if (needle !== "") return "Try a different name or employee code.";
+  if (scope === "both")
+    return "Add a PF account number and a UAN in an employee's profile to include them here.";
+  if (scope === "missing") return "PF can apply to every employee on the pay roster.";
+  return "Employees appear here once they are active on payroll.";
+}
+
+/** The modal's view filter. Only people with both numbers can be stopped, so
+ *  the split is by whether PF can ever apply to them — not by their numbers. */
+type RosterScope = "all" | "both" | "missing";
+
+const ROSTER_SCOPES: ReadonlyArray<{ value: RosterScope; label: string }> = [
+  { value: "all", label: "All" },
+  { value: "both", label: "With PF details" },
+  { value: "missing", label: "Missing PF details" },
+];
 
 type StatutoryResult =
   { kind: string; state: "done" } | { kind: string; state: "error"; message: string };

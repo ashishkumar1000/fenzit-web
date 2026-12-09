@@ -4,6 +4,7 @@ import { adminExtrasAction, isExtrasIntent, type ExtrasActionResult } from "./ex
 import { ApiError } from "../../services/api";
 import { clearSession } from "../../services/session";
 import { messageForError, refusalMessage } from "../../utils/errorMessages";
+import { pushToast } from "../../components/ui/toastStore";
 import { isAuthError, requireConsoleRole } from "./adminLoader";
 import { normalizeMoney } from "./payrollFormat";
 import {
@@ -41,6 +42,8 @@ export type PayrollActionResult =
   | { kind: "pf-config-save"; state: "error"; message: string }
   | { kind: "pf-exclusion-save"; state: "done" }
   | { kind: "pf-exclusion-save"; state: "error"; message: string }
+  | { kind: "pf-exclusions-save"; state: "done" }
+  | { kind: "pf-exclusions-save"; state: "error"; message: string }
   | { kind: "divisor-save"; state: "done" }
   | { kind: "divisor-save"; state: "error"; message: string };
 
@@ -217,7 +220,7 @@ export async function adminPayrollAction(
         const effectiveFrom = text(form, "effectiveFrom");
         const covered = flag(form, "covered");
         if (!DATE_SHAPE.test(effectiveFrom) || covered === null)
-          return errorResult("pf-config-save", "Pick a real date to save the PF switch.");
+          return errorResult("pf-config-save", BAD_SEND);
         await savePfConfig(token, { effectiveFrom, covered }, request.signal);
         return { kind: "pf-config-save", state: "done" };
       }
@@ -227,6 +230,25 @@ export async function adminPayrollAction(
         if (userId === "" || excluded === null) return errorResult("pf-exclusion-save", BAD_SEND);
         await savePfExclusion(token, userId, excluded, request.signal);
         return { kind: "pf-exclusion-save", state: "done" };
+      }
+      case "pf-exclusions-save": {
+        const changes = form.getAll("change").flatMap((raw) => {
+          const [userId, value] = String(raw).split(":");
+          const excluded = value === "true" ? true : value === "false" ? false : null;
+          return userId !== "" && userId !== undefined && excluded !== null
+            ? [{ userId, excluded }]
+            : [];
+        });
+        if (changes.length === 0) return errorResult("pf-exclusions-save", BAD_SEND);
+        // The roster save is a set of per-employee writes; the first refusal
+        // stops it and names the reason, so the owner can fix that person.
+        for (const change of changes) {
+          await savePfExclusion(token, change.userId, change.excluded, request.signal);
+        }
+        // The modal closes on success, so the confirmation lives in the toast
+        // layer where it cannot scroll away with the card.
+        pushToast("PF exclusions saved.", "success");
+        return { kind: "pf-exclusions-save", state: "done" };
       }
       case "divisor-save": {
         const divisor = text(form, "divisorConvention");
@@ -271,6 +293,8 @@ function errorResult(intent: string, message: string, componentId?: string): Pay
       return { kind: "pf-config-save", state: "error", message };
     case "pf-exclusion-save":
       return { kind: "pf-exclusion-save", state: "error", message };
+    case "pf-exclusions-save":
+      return { kind: "pf-exclusions-save", state: "error", message };
     default:
       return { kind: "divisor-save", state: "error", message };
   }

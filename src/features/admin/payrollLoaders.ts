@@ -13,7 +13,7 @@ import {
   fetchEmployment,
   fetchHeads,
   fetchPfConfig,
-  fetchPfExclusion,
+  fetchPfExclusions,
   fetchSalaryRevisions,
   fetchSettings,
   fetchStructures,
@@ -24,7 +24,7 @@ import type {
   DeductionHeadView,
   EmploymentView,
   PayrollPfConfigView,
-  PayrollPfExclusionView,
+  PayrollPfExclusionsView,
   PayrollSettingsView,
   SalaryComponentView,
   SalaryRevisionReportView,
@@ -119,10 +119,8 @@ export type PayrollData =
       tab: "statutory";
       members: Slice<MemberRow[]>;
       pfRows: Slice<PayrollPfConfigView[]>;
-      /** The `?pfEmployee=` pick (a real member row, or null). */
-      pfEmployee: MemberRow | null;
-      /** That employee's exclusion state; null when nobody is picked. */
-      pfExclusion: Slice<PayrollPfExclusionView | null>;
+      /** Everyone excluded from PF, for the card's count. */
+      pfExclusions: Slice<PayrollPfExclusionsView>;
     }>;
 
 export async function adminPayrollLoader({ request }: LoaderFunctionArgs): Promise<PayrollData> {
@@ -207,26 +205,18 @@ export async function adminPayrollLoader({ request }: LoaderFunctionArgs): Promi
         };
       }
       case "statutory": {
-        const pfEmployeeId = url.searchParams.get("pfEmployee") ?? "";
-        const [members, pfRows] = await Promise.all([
+        const [members, pfRows, pfExclusions] = await Promise.all([
           settle(() => fetchMembers(token, request.signal)),
           settle(() => fetchPfConfig(token, request.signal)),
+          settle(() => fetchPfExclusions(token, request.signal)),
         ]);
-        const pfEmployee =
-          pfEmployeeId !== "" && members.ok
-            ? (members.data.find((m) => m.userId === pfEmployeeId) ?? null)
-            : null;
-        // Same 404-as-unpicked rule the structures tab uses: a stale id
-        // reads as nobody chosen, not as a failed page.
-        const pfExclusion = await pfExclusionFor(token, pfEmployee, request.signal);
         return {
           state: "ok",
           tab: "statutory",
           isOwner,
           members,
           pfRows,
-          pfEmployee,
-          pfExclusion,
+          pfExclusions,
         };
       }
       default:
@@ -255,20 +245,6 @@ async function structuresFor(
     return { ok: true, data: await fetchStructures(token, employee.userId, signal) };
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return { ok: true, data: [] };
-    return { ok: false };
-  }
-}
-
-async function pfExclusionFor(
-  token: string,
-  employee: MemberRow | null,
-  signal: AbortSignal,
-): Promise<Slice<PayrollPfExclusionView | null>> {
-  if (employee === null) return { ok: true, data: null };
-  try {
-    return { ok: true, data: await fetchPfExclusion(token, employee.userId, signal) };
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return { ok: true, data: null };
     return { ok: false };
   }
 }

@@ -64,6 +64,21 @@ export interface SalaryRevisionReportView {
   rows: SalaryRevisionReportRow[];
 }
 
+/** The company's PF exclusions on file (membership ids; an absent id means
+ *  deducted) and the active roster split by which numbers are missing, so the
+ *  console can say exactly what each locked employee lacks. */
+export interface PayrollPfExclusionsView {
+  membershipIds: string[];
+  /** Members carrying both a PF account number and a UAN: PF may be stopped. */
+  configuredMembershipIds: string[];
+  /** Members with a UAN but no PF account number. Never deducted. */
+  missingPfAccountMembershipIds: string[];
+  /** Members with a PF account number but no UAN. Never deducted. */
+  missingUanMembershipIds: string[];
+  /** Members with neither number. Never deducted. */
+  missingBothMembershipIds: string[];
+}
+
 /** How a day's pay is worked out — the company's one divisor setting (28-3).
  *  `calendar` means the real days in the month. */
 export type DivisorConvention = "fixed-26" | "fixed-30" | "calendar";
@@ -136,8 +151,8 @@ export interface DeductionHeadView {
   updatedAt: string;
 }
 
-/** One effective-dated PF-covered switch row. An empty list means PF is off,
- *  except for ever-members (UAN or PF account number on the membership). */
+/** One effective-dated PF-covered switch row. An empty list means PF is off:
+ *  nobody is deducted, whatever their numbers. */
 export interface PayrollPfConfigView {
   effectiveFrom: string;
   covered: boolean;

@@ -1,156 +1,881 @@
-/* The Statutory tab: three cards — the PF switch, per-employee exclusions,
-   and the read-only TDS constants. */
-
-.stack {
-  display: grid;
-  gap: var(--space-5);
-}
+/* The Statutory tab (PF only): the company switch with its rules dialog, and
+   the per-employee exclusions. One idiom for both cards — big title, one
+   sentence, a blue action — so the tab reads as one screen. */
 
 .card {
-  background: var(--color-surface-card);
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
-  padding: var(--space-6);
+  background: var(--color-surface-card);
+}
+
+@media (min-width: 768px) {
+  .card {
+    padding: var(--space-5);
+  }
+}
+
+.cardHead {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-1);
 }
 
-/* Copy with real \n breaks (failure lines, ledes) keeps them via pre-line —
-   found in review 2026-11-25. */
-.failed,
-.empty {
-  max-width: 66ch;
-  white-space: pre-line;
+/* The state chip sits in the top-right corner of the card, level with the
+   title; the one sentence under both spans the card, so it stays one line. */
+.headRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
 }
 
-.failed {
-  margin: 0;
-  color: var(--color-text-body);
-}
-
-.panelLede {
-  composes: panelLede from "./panelChrome.module.css";
-  white-space: pre-line;
+/* The rules chip and the switch travel together, at the top right. */
+.headChips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
 }
 
 .panelTitle {
   margin: 0;
+  color: var(--color-text-strong);
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-strong);
 }
 
-.empty {
-  margin: 0;
+/* PF off: the card reads as inactive. The switch and the rules chip keep full
+   contrast — they are how it comes back. */
+.card[data-pf-off="true"] {
+  background: var(--color-surface-sunken);
+}
+
+.card[data-pf-off="true"] .panelTitle {
   color: var(--color-text-muted);
 }
 
-.pickerRow {
-  max-width: 420px;
-}
+/* ── PF Settings ───────────────────────────────────────────────────────── */
 
-.configRows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-
-.configRow {
-  display: flex;
+/* The rules control is plain text at the switch's height; the pseudo-element
+   keeps a 44px tap target around the 32px line. */
+.rulesChip {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  padding: var(--space-3) var(--space-4);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-body);
-}
-
-.rowDate {
-  color: var(--color-text-strong);
-}
-
-.statePill {
-  border-radius: var(--radius-pill);
-  padding: 2px var(--space-3);
-  font-size: var(--font-size-2xs);
-  font-weight: var(--font-weight-medium);
-}
-
-.statePill[data-covered="on"] {
-  background: var(--color-status-done-bg, var(--color-primary-soft));
-  color: var(--color-status-done-fg, var(--color-primary));
-}
-
-.statePill[data-covered="off"] {
-  background: var(--palette-gray-100, var(--color-surface-sunken));
-  color: var(--color-text-muted);
-}
-
-.fieldLabel {
-  display: grid;
   gap: var(--space-1);
+  block-size: 32px;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--color-primary);
+  font-family: inherit;
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-strong);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
 }
 
-.select {
+.rulesChip::before {
+  content: "";
+  position: absolute;
+  inset: -6px -8px;
+}
+
+.rulesChip:hover {
+  text-decoration: underline;
+}
+
+.rulesChip:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* The switch: a real checkbox (keyboard and screen-reader semantics free),
+   44px of touch height around a 52×32 track. It takes the far end of
+   whatever line it lands on, at every width. */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  inline-size: 56px;
+  block-size: var(--touch-min);
+  margin-inline-start: auto;
+  flex: none;
+  cursor: pointer;
+}
+
+.switch input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.switchTrack {
+  position: relative;
+  inline-size: 52px;
+  block-size: 32px;
   border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-sm);
-  padding: var(--space-1) var(--space-2);
-  min-height: var(--touch-comfort);
-  font-size: var(--font-size-base);
-  background: var(--color-surface-page);
-  color: var(--color-text-strong);
+  border-radius: var(--radius-2xl);
+  background: var(--color-surface-sunken);
+  transition:
+    background 140ms ease,
+    border-color 140ms ease;
 }
 
-.saveForm {
-  display: grid;
-  gap: var(--space-3);
-  max-width: 420px;
+.switchTrack::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  transition:
+    transform 140ms ease,
+    background 140ms ease;
 }
 
-.saveRow {
-  display: flex;
-  justify-content: flex-end;
+.switch input:checked + .switchTrack {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+.switch input:checked + .switchTrack::after {
+  background: var(--color-surface-card);
+  transform: translateX(20px);
+}
+
+.switch input:focus-visible + .switchTrack {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* What the switch is doing, in the same small voice as the save lines. */
+.statusLine {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }
 
 .saveButton {
   composes: footerSave from "./panelChrome.module.css";
 }
 
-.switchRow {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-body);
-}
-
-.switchRow small {
-  display: block;
-  color: var(--color-text-muted);
-}
-
-.currentState {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-body);
-}
-
-.savedLine {
-  margin: 0;
-  color: var(--color-success);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-}
-
 .errorLine {
   margin: 0;
   color: var(--color-danger);
   font-size: var(--font-size-sm);
+}
+
+/* ── The PF Rules dialog ──────────────────────────────────────────────── */
+
+.rulesDialog {
+  /* The global reset zeroes margins, which kills the UA's auto-centring —
+     put it back explicitly (the house dialog idiom). */
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  inline-size: min(100% - var(--space-6), 46rem);
+  block-size: fit-content;
+  max-block-size: min(90dvh, 54rem);
+  padding: 0;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text-body);
+  overflow: auto;
+}
+
+/* Without these, a scroll over the backdrop or inside the dialog moves the
+   page behind it (modern-web-guidance: dialog). */
+.rulesDialog:modal {
+  overscroll-behavior: contain;
+}
+
+.rulesDialog::backdrop {
+  background: var(--color-scrim);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.rulesHead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border-block-end: 1px solid var(--color-border-subtle);
+}
+
+.rulesMark {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.rulesTitle {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+.rulesCloseForm {
+  display: flex;
+  margin: 0;
+}
+
+.rulesClose {
+  display: grid;
+  place-items: center;
+  inline-size: var(--touch-min);
+  block-size: var(--touch-min);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-strong);
+  cursor: pointer;
+}
+
+.rulesClose:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.rulesClose:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.rulesBody {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.rulesSectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.rulesSectionTitle {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ratePill {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-2xl);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-body);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.rulesTable {
+  display: grid;
+  margin: 0;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-page);
+  overflow: hidden;
+}
+
+.rulesRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-border-subtle);
+}
+
+.rulesRow:last-child {
+  border-block-end: none;
+}
+
+.rulesTerm {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.rulesValue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-sm);
+  text-align: end;
+}
+
+/* The lock and the words both say this row is not a choice. */
+/* The rule that decides everything, stated once at the top of the sheet. */
+.rulesCallout {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.45;
+}
+
+.rulesNote {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+}
+
+.rulesFooter {
+  position: sticky;
+  inset-block-end: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-3) var(--space-5) var(--space-5);
+  border-block-start: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-card);
+}
+
+/* On a small phone the icon and close button squeeze the title into three
+   lines; the icon is decoration, the title is not. */
+@media (max-width: 479px) {
+  .rulesMark {
+    display: none;
+  }
+
+  .rulesHead {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: var(--space-4);
+  }
+
+  .rulesBody {
+    padding: var(--space-4);
+  }
+
+  .rulesFooter {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+}
+
+.rulesGotIt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--touch-min);
+  padding: 0 var(--space-6);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-surface-card);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.rulesGotIt:hover {
+  background: var(--color-primary-hover);
+}
+
+.rulesGotIt:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ── Employees not covered ────────────────────────────────────────────── */
+
+/* The card is a summary: the count and the way into the roster dialog. */
+/* The second half of the one card: a rule, then the section and its action. */
+.exclusionSection {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border-subtle);
+}
+
+.exclusionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.exclusionLine {
+  margin: 0;
+  min-inline-size: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.countPill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-page);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2xs);
+  white-space: nowrap;
+}
+
+.countValue {
+  color: var(--color-text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.manageButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: var(--touch-min);
+  margin-inline-start: auto;
+  padding: 0 var(--space-4);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.manageButton:hover {
+  background: var(--color-primary-hover);
+}
+
+.manageButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.manageButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* The roster dialog: the rules dialog's shell, wider for rows. */
+.exclusionDialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  inline-size: min(100% - var(--space-6), 44rem);
+  block-size: fit-content;
+  max-block-size: min(90dvh, 48rem);
+  padding: 0;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text-body);
+  overflow: auto;
+}
+
+.exclusionDialog:modal {
+  overscroll-behavior: contain;
+}
+
+/* A column: the roster scrolls, the head and the footer stay put, so Save is
+   always in reach on a phone. */
+.exclusionDialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.exclusionDialogHead,
+.exclusionToolbar {
+  flex: none;
+}
+
+/* The form is the sticky element: it is the dialog's direct child, so it can
+   stay at the bottom while the dialog itself scrolls. */
+.exclusionForm {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  flex: none;
+  background: var(--color-surface-card);
+}
+
+.exclusionDialog::backdrop {
+  background: var(--color-scrim);
+  overscroll-behavior: contain;
+}
+
+.exclusionDialogHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border-block-end: 1px solid var(--color-border-subtle);
+}
+
+.exclusionDialogTitle {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+.exclusionDialogLede {
+  margin: var(--space-1) 0 0;
+  max-inline-size: 62ch;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+}
+
+.exclusionToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-3);
+}
+
+.searchField {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--touch-comfort);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-muted);
+}
+
+.searchField:focus-within {
+  border-color: var(--color-primary);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.searchField input {
+  inline-size: min(16rem, 100%);
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-base);
+}
+
+/* The modal's view filter: pills, the active one raised like the calendar's
+   segmented control. 44px tall so a thumb can hit them. */
+.scopeFilter {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-page);
+}
+
+.scopeChip,
+.scopeChipActive {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-min);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.scopeChip {
+  color: var(--color-text-muted);
+}
+
+.scopeChip:hover {
+  color: var(--color-text-strong);
+}
+
+.scopeChipActive {
+  background: var(--color-surface-card);
+  color: var(--color-primary);
+  box-shadow: var(--shadow-xs);
+}
+
+.scopeChip:focus-visible,
+.scopeChipActive:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.rosterList {
+  display: grid;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0 var(--space-5);
+  list-style: none;
+  overflow: auto;
+}
+
+.rosterRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--color-border-subtle);
+}
+
+.rosterRow:last-child {
+  border-block-end: none;
+}
+
+/* Locked rows stay readable: the lock and the note explain, not low contrast.
+   The whole profile recedes — name, code and initials — while the switch
+   explains itself and the row stays clickable. */
+.rosterRow[data-locked="true"] {
+  background: var(--color-surface-page);
+}
+
+.rosterRow[data-locked="true"] .rosterAvatar {
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+}
+
+.rosterRow[data-locked="true"] .rosterName {
+  color: var(--color-text-muted);
+}
+
+.rosterAvatar {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* The name is the door to the profile, where the missing number is edited. */
+.rosterWho {
+  display: grid;
+  align-content: center;
+  min-inline-size: 0;
+  min-block-size: var(--touch-min);
+  text-decoration: none;
+}
+
+.rosterWho:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.rosterName {
+  overflow-wrap: anywhere;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.rosterWho:hover .rosterName {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.rosterCode {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2xs);
+}
+
+/* The missing-number note sits immediately before the switch it explains. */
+.rosterAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-inline-start: auto;
+}
+
+/* The note explains the lock; the amber glyph carries the "needs a number"
+   warning while the words stay at body contrast, not warning-colour contrast. */
+.lockedNote {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-medium);
+  text-align: end;
+}
+
+.lockGlyph {
+  flex: none;
+  color: var(--color-warning);
+}
+
+/* A locked switch stays visible — the control exists, it is just decided. */
+.rowSwitch[data-locked="true"] {
+  cursor: not-allowed;
+}
+
+.rowSwitch[data-locked="true"] .switchTrack {
+  opacity: 0.55;
+}
+
+/* A real checkbox with the house track; the copy names the state. */
+.rowSwitch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+  min-block-size: var(--touch-min);
+  cursor: pointer;
+}
+
+.rowSwitch input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+}
+
+.rowSwitch input:checked + .switchTrack {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+.rowSwitch input:checked + .switchTrack::after {
+  background: var(--color-surface-card);
+  transform: translateX(20px);
+}
+
+.rowSwitch input:focus-visible + .switchTrack {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.rosterEmpty {
+  display: grid;
+  flex: 1 1 auto;
+  place-content: center;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 0 var(--space-5);
+}
+
+/* A refusal keeps the dialog open, so its reason must live inside it. */
+.dialogError {
+  margin: 0;
+  padding: 0 var(--space-5) var(--space-3);
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.exclusionDialogFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-block-start: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-card);
+}
+
+.toolbarCount {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.dialogActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.cancelButton {
+  min-block-size: var(--touch-min);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.cancelButton:hover {
+  background: var(--color-surface-sunken);
+}
+
+.cancelButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 479px) {
+  .exclusionDialogHead,
+  .exclusionToolbar,
+  .rosterList,
+  .exclusionDialogFooter,
+  .dialogError {
+    padding-inline: var(--space-4);
+  }
+
+  /* The lede is hidden on a phone but stays in the accessibility tree, so
+     aria-describedby still describes the dialog. */
+  .exclusionDialogLede {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
 }

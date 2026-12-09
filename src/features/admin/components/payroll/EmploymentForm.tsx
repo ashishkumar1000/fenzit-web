@@ -444,7 +444,7 @@ export function EmploymentForm({
               value={values.uanNumber}
               onChange={(value) => set("uanNumber", value)}
               maxLength={EMPLOYMENT_FIELD_RULES.uanNumber.maxLength}
-              hint="A UAN means PF always applies to this employee."
+              hint="PF is deducted only when the PF account number is filled in too."
             />
             <div className={styles.fieldWide}>
               <TextInput
@@ -454,7 +454,7 @@ export function EmploymentForm({
                 value={values.pfAccountNumber}
                 onChange={(value) => set("pfAccountNumber", value)}
                 maxLength={EMPLOYMENT_FIELD_RULES.pfAccountNumber.maxLength}
-                hint="Like PY/ABC/12345/000."
+                hint="Like PY/ABC/12345/000. PF needs the UAN as well."
               />
             </div>
           </>

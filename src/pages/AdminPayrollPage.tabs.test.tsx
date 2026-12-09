@@ -49,13 +49,6 @@ describe("Payroll: the tabs fetch only their own section", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("maps a refused exclusion read to the not-loaded line, not a broken page", async () => {
-    renderPayrollAt("/admin/company/payroll?tab=statutory&pfEmployee=u-gone");
-    // The picked id is unknown: the exclusion read 404s into "nobody picked".
-    await screen.findByText(/Please select an employee to check their PF details/);
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
-
   it("renders each section's retry line when its read fails", async () => {
     payroll.refusals = {
       "GET /payroll/components": {
@@ -72,10 +65,11 @@ describe("Payroll: the tabs fetch only their own section", () => {
     renderPayrollAt("/admin/company/payroll?tab=deductions");
     await screen.findByText("No deductions have been added yet.");
     renderPayrollAt("/admin/company/payroll?tab=statutory");
-    await screen.findByText("Provident Fund (PF)");
+    await screen.findByText("PF Deduction");
     // The tax slab card is gone, so its read is gone with it.
     expect(sentRequests().some((r) => r.url.includes("/payroll/tds-config"))).toBe(false);
     expect(sentRequests().some((r) => r.url.includes("/payroll/pf-config"))).toBe(true);
+    expect(sentRequests().some((r) => r.url.includes("/payroll/pf-exclusions"))).toBe(true);
   });
 
   it("falls back to Components for the removed Salary Calendar tab", async () => {

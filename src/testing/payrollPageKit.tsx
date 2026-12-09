@@ -131,6 +131,16 @@ export const payroll = {
   structures: {} as Record<string, SalaryStructureView[]>,
   heads: [] as DeductionHeadView[],
   pfRows: [] as PayrollPfConfigView[],
+  /** GET /payroll/pf-exclusions — membership ids excluded from PF. */
+  pfExcludedMembershipIds: [] as string[],
+  /** GET /payroll/pf-exclusions — membership ids with both numbers on file. */
+  pfConfiguredMembershipIds: [] as string[],
+  /** GET /payroll/pf-exclusions — UAN on file, no PF account number. */
+  pfMissingPfAccountMembershipIds: [] as string[],
+  /** GET /payroll/pf-exclusions — PF account number on file, no UAN. */
+  pfMissingUanMembershipIds: [] as string[],
+  /** GET /payroll/pf-exclusions — neither number on file. */
+  pfMissingBothMembershipIds: [] as string[],
   pfExclusions: {} as Record<string, PayrollPfExclusionView>,
   tds: TDS,
   /** GET /payroll/settings — one divisor setting for the whole company. */
@@ -252,6 +262,15 @@ function answerGet(path: string, pathname: string, method: string): Response | u
   }
   if (pathname.endsWith("/payroll/deduction-heads")) return jsonResponse(payroll.heads);
   if (pathname.endsWith("/payroll/pf-config")) return jsonResponse(payroll.pfRows);
+  if (pathname.endsWith("/payroll/pf-exclusions")) {
+    return jsonResponse({
+      membershipIds: payroll.pfExcludedMembershipIds,
+      configuredMembershipIds: payroll.pfConfiguredMembershipIds,
+      missingPfAccountMembershipIds: payroll.pfMissingPfAccountMembershipIds,
+      missingUanMembershipIds: payroll.pfMissingUanMembershipIds,
+      missingBothMembershipIds: payroll.pfMissingBothMembershipIds,
+    });
+  }
   if (/\/payroll\/employees\/[^/]+\/pf-exclusion$/.test(pathname)) {
     const userId = pathname.split("/")[5];
     if (!team.rows.some((m) => m.userId === userId)) {
@@ -381,6 +400,11 @@ export function setUpPayrollPageTests(): void {
     payroll.structures = {};
     payroll.heads = [];
     payroll.pfRows = [];
+    payroll.pfExcludedMembershipIds = [];
+    payroll.pfConfiguredMembershipIds = [];
+    payroll.pfMissingPfAccountMembershipIds = [];
+    payroll.pfMissingUanMembershipIds = [];
+    payroll.pfMissingBothMembershipIds = [];
     payroll.pfExclusions = {};
     payroll.tds = TDS;
     payroll.settings = {
