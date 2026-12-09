@@ -1,5 +1,9 @@
 import { useFetcher } from "react-router";
-import { useId } from "react";
+// Focus handoff after a deleted row is UI lifecycle only; no data is read or
+// synced here.
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- UI focus lifecycle only
+import { useEffect, useId, useRef, useState } from "react";
+import { Trash2 } from "lucide-react";
 import type { adminPayrollAction } from "../../payrollAction";
 import { normalizeMoney, normalizePercent } from "../../payrollFormat";
 import type { FormulaNode, SalaryComponentView, SalaryStructureView } from "../../payrollViews";
@@ -157,6 +161,16 @@ export function StructureEditorCard({
   const fetcher = useFetcher<typeof adminPayrollAction>();
   const titleId = useId();
   const busy = fetcher.state !== "idle";
+  /** Each row's delete control, so removing one can hand focus to the row
+   *  that takes its place instead of dropping it to the document. */
+  const deleteButtons = useRef(new Map<string, HTMLButtonElement>());
+  const [focusAfterRemove, setFocusAfterRemove] = useState<
+    { kind: "line"; componentId: string } | { kind: "list" } | null
+  >(null);
+  /** The sentence the live region reads, with a key so deleting the same
+   *  component twice still produces a DOM change to announce. */
+  const [removedNotice, setRemovedNotice] = useState({ key: 0, text: "" });
+  const lineListRef = useRef<HTMLDivElement>(null);
   const result =
     typeof fetcher.data === "object" && fetcher.data !== null && "kind" in fetcher.data
       ? (fetcher.data as { kind: string; state: string; message?: string })
@@ -175,9 +189,41 @@ export function StructureEditorCard({
     });
   };
 
+  /** Removing a row takes away the very control that was clicked, so focus
+   *  goes to the next row's delete button (or the last one's, when the tail
+   *  was removed) — never to `<body>`, where a keyboard user would have to
+   *  start again. The polite line says what left, because the surviving
+   *  button on its own does not. */
   const removeLine = (index: number): void => {
-    setEditor({ ...editor, lines: editor.lines.filter((_, i) => i !== index) });
+    const removed = editor.lines[index];
+    if (removed === undefined) return;
+    const remaining = editor.lines.filter((_, i) => i !== index);
+    const neighbour = remaining[index] ?? remaining[index - 1] ?? null;
+    const label = names.get(removed.componentId) ?? removed.componentName ?? "Component";
+    deleteButtons.current.delete(removed.componentId);
+    setEditor({ ...editor, lines: remaining });
+    setFocusAfterRemove(
+      neighbour === null ? { kind: "list" } : { kind: "line", componentId: neighbour.componentId },
+    );
+    setRemovedNotice((previous) => ({
+      key: previous.key + 1,
+      text:
+        remaining.length === 0
+          ? `${label} removed. This structure has no components now.`
+          : `${label} removed. ${remaining.length} left.`,
+    }));
   };
+
+  // Runs after the list has re-rendered, so the surviving button is mounted.
+  useEffect(() => {
+    if (focusAfterRemove === null) return;
+    if (focusAfterRemove.kind === "line") {
+      deleteButtons.current.get(focusAfterRemove.componentId)?.focus();
+    } else {
+      lineListRef.current?.focus();
+    }
+    setFocusAfterRemove(null);
+  }, [focusAfterRemove]);
 
   const addLine = (componentId: string): void => {
     if (componentId === "") return;
@@ -356,7 +402,13 @@ export function StructureEditorCard({
             </div>
           ) : null}
         </div>
-        <div className={styles.lineList}>
+        <div
+          ref={lineListRef}
+          className={styles.lineList}
+          role="group"
+          aria-label="Salary components"
+          tabIndex={-1}
+        >
           {editor.lines.map((line, index) => {
             const component = library.find((c) => c.id === line.componentId);
             // The percent-of base must be a line the BE can evaluate — a
@@ -477,16 +529,27 @@ export function StructureEditorCard({
                 )}
                 <button
                   type="button"
-                  className={styles.removeButton}
+                  ref={(node) => {
+                    if (node === null) deleteButtons.current.delete(line.componentId);
+                    else deleteButtons.current.set(line.componentId, node);
+                  }}
+                  className={styles.deleteButton}
                   aria-label={`Remove ${lineLabel}`}
+                  title={`Remove ${lineLabel}`}
                   onClick={() => removeLine(index)}
                 >
-                  Remove
+                  <Trash2 size={16} aria-hidden="true" />
                 </button>
               </div>
             );
           })}
         </div>
+        {/* Always mounted, like the save hint: a live region that appears
+            together with its sentence is not announced. Focus has moved to a
+            surviving delete button, so the sentence says what left. */}
+        <p className={styles.srOnly} role="status">
+          <span key={removedNotice.key}>{removedNotice.text}</span>
+        </p>
         {error !== "" ? (
           <p className={styles.errorLine} role="alert">
             {error}

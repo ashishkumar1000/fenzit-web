@@ -167,6 +167,64 @@ describe("Payroll: the structures tab", () => {
     });
   });
 
+  it("deletes a line from an icon, drops it from the save, and hands focus to the next row", async () => {
+    renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
+    await screen.findByText("Add Salary Structure");
+    fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
+    fireEvent.change(screen.getByLabelText("Start Date"), { target: { value: "2026-12-01" } });
+    addComponent(/^Basic salary$/);
+    addComponent(/^House rent allowance$/);
+    fireEvent.change(screen.getByLabelText("Basic salary amount"), {
+      target: { value: "20000" },
+    });
+    fireEvent.change(screen.getByLabelText("House rent allowance amount"), {
+      target: { value: "8000" },
+    });
+
+    const deleteBasic = screen.getByRole("button", { name: "Remove Basic salary" });
+    // A drawing, not a word: the accessible name carries the action, so the
+    // row's data stays the only text on the line.
+    expect(deleteBasic.textContent).toBe("");
+    expect(deleteBasic.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+
+    fireEvent.click(deleteBasic);
+
+    expect(screen.queryByLabelText("Basic salary amount")).toBeNull();
+    // The clicked control unmounts; focus lands on the row that took its place.
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Remove House rent allowance" }),
+    );
+    // A new focus target does not say what happened, so the polite line does.
+    expect(screen.getByText("Basic salary removed. 1 left.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save Salary Structure" }));
+    await waitFor(() => {
+      const sent = lastSent("/members/u-a/salary-structures", "PUT");
+      expect(sent.body).toEqual({
+        effectiveFrom: "2026-12-01",
+        lines: [{ componentId: HRA_ID, amount: "8000.00" }],
+      });
+    });
+  });
+
+  it("deleting the last line keeps focus in the list and says the structure is empty", async () => {
+    renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
+    await screen.findByText("Add Salary Structure");
+    fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));
+    addComponent(/^Basic salary$/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Basic salary" }));
+
+    expect(document.activeElement).toBe(screen.getByRole("group", { name: "Salary components" }));
+    expect(
+      screen.getByText("Basic salary removed. This structure has no components now."),
+    ).toBeInTheDocument();
+    // The save is blocked again, and says why in the same place as before.
+    expect(
+      screen.getByText("Add at least one salary component before saving."),
+    ).toBeInTheDocument();
+  });
+
   it("lets the save through when Basic is missing — the BE is the judge", async () => {
     renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
     await screen.findByText("Add Salary Structure");

@@ -98,7 +98,7 @@
   gap: var(--space-3);
 }
 
-/* Phone: the component and its Remove share the first line, and the controls
+/* Phone: the component and its delete share the first line, and the controls
    take the width below — four stacked lines read as four separate rows. */
 .lineRow {
   display: grid;
@@ -113,12 +113,20 @@
   padding: var(--space-3);
 }
 
-/* Tablet up: one line — name, how it is set, how much, remove. */
+/* Tablet up: name, controls, delete on one line, the delete pinned to the
+   row's edge rather than sitting wherever the controls happen to end. A
+   grid keeps that edge at every width — the controls wrap inside their own
+   column (a percentage line needs the room) instead of pushing the delete
+   onto a line of its own. One name column width also lines every row's
+   controls up, so the amounts are read down a column. */
 @media (min-width: 768px) {
   .lineRow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "name body remove";
+    /* Name and delete stay on the row's first line while the controls wrap
+       under themselves, so a two-line formula reads as one entry. */
+    align-items: start;
+    column-gap: var(--space-4);
   }
 }
 
@@ -206,37 +214,48 @@
   color: var(--color-warning);
 }
 
-/* Quiet until chosen: two red words per row would shout louder than the
-   amounts they sit beside. */
-.removeButton {
+/* Delete is an icon, not a word: "Remove" beside every amount read as one
+   more piece of the data, and the row's only destructive act deserves a
+   verb the eye skips to instead. Quiet until reached — red, on a tinted
+   square, when it is. */
+.deleteButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: var(--touch-min);
+  inline-size: var(--touch-min);
+  block-size: var(--touch-min);
+  margin-inline-start: auto;
   border: none;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
   cursor: pointer;
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
   grid-area: remove;
 }
 
-/* No hover on touch: the word has to carry the action on its own. */
+/* No hover on touch: the icon has to carry the danger on its own. */
 @media (hover: none) {
-  .removeButton {
+  .deleteButton {
     color: var(--color-danger);
   }
 }
 
-.removeButton:hover {
+.deleteButton:hover,
+.deleteButton:focus-visible {
+  background: var(--color-status-cancelled-bg);
   color: var(--color-danger);
 }
 
-.removeButton:focus-visible {
+.deleteButton:focus-visible {
   outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
+}
+
+/* Only reached when the last row is deleted and focus lands on the group. */
+.lineList:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
 }
 
 /* Adding a line uses the house picker, so the list it opens looks like every
