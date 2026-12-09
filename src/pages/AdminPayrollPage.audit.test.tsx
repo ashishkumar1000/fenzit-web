@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { screen } from "@testing-library/react";
 import { payroll, renderPayrollAt, setUpPayrollPageTests } from "../testing/payrollPageKit";
 import type { AuditEntryView } from "../features/admin/payrollRunApi";
+import { fmtDay } from "../features/admin/format";
 
 setUpPayrollPageTests();
 
@@ -86,10 +87,12 @@ describe("Payroll: the audit tab", () => {
       }),
     ];
     renderPayrollAt("/admin/company/payroll?tab=audit");
-    await screen.findByText(/From 1 Oct 2026 – PF will apply to employees/);
+    await screen.findByText(
+      new RegExp(`From ${fmtDay("2026-10-01")} – PF will apply to employees`),
+    );
     // A structure's start is a real date, so it reads as one.
     expect(screen.getByText(/Starts from 1 Nov 2026/)).toBeTruthy();
-    expect(screen.getByText(/Starts from 1 Sep 2026/)).toBeTruthy();
+    expect(screen.getByText(new RegExp(`Starts from ${fmtDay("2026-09-01")}`))).toBeTruthy();
     expect(screen.getByText("Salary component added")).toBeTruthy();
     // The BE records changed fields only — no dangling "name — " line.
     expect(screen.queryByText(/Salary component added: /)).toBeNull();
@@ -140,7 +143,7 @@ describe("Payroll: the audit tab", () => {
     expect(screen.getByText(/From the old setting to Actual days in the month/)).toBeTruthy();
     // The legacy rows still render their own labels and lines (SR11).
     expect(screen.getByText("Salary settings updated")).toBeTruthy();
-    expect(screen.getByText(/Starts from 1 Sep 2026/)).toBeTruthy();
+    expect(screen.getByText(new RegExp(`Starts from ${fmtDay("2026-09-01")}`))).toBeTruthy();
     expect(screen.getByText("State government rules updated")).toBeTruthy();
     expect(screen.getByText(/Marked as updated/)).toBeTruthy();
     // The lock's issue date comes from the backend's company-local day.

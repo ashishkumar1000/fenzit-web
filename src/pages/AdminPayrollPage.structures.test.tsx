@@ -103,7 +103,9 @@ describe("Payroll: the structures tab", () => {
     await screen.findByText("Salary revisions");
 
     // The report row's address picks the revision, not only the employee.
-    expect(screen.getByRole("button", { name: /Revision/ })).toHaveTextContent("1 Sep 2026");
+    expect(screen.getByRole("button", { name: /Revision/ })).toHaveTextContent(
+      fmtDay("2026-09-01"),
+    );
     expect(screen.getByText("Past")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     expect(screen.getByText("₹10,000.00")).toBeTruthy();

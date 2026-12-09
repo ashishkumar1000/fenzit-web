@@ -4,6 +4,7 @@ import { AuditPanel } from "./AuditPanel";
 import type { AuditEntryView } from "../../payrollRunApi";
 import type { MemberRow } from "../../companyApi";
 import { member, renderRouted, resetFake } from "../../../../testing/extrasKit";
+import { fmtDay } from "../../format";
 
 afterEach(resetFake);
 
@@ -194,7 +195,9 @@ describe("Audit panel: the compact row", () => {
       }),
     ]);
     expect(
-      screen.getByText(/made a change for Ravi Kumar: Starts from 1 Jan 2027\./),
+      screen.getByText(
+        new RegExp(`made a change for Ravi Kumar: Starts from ${fmtDay("2027-01-01")}\\.`),
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/2027-01-01/)).toBeNull();
   });
