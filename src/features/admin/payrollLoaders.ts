@@ -11,6 +11,8 @@ import {
   fetchComponents,
   fetchCurrentMonthStatus,
   fetchEmployment,
+  fetchEsiConfig,
+  fetchEsiExclusions,
   fetchHeads,
   fetchPfConfig,
   fetchPfExclusions,
@@ -23,6 +25,8 @@ import {
 import type {
   DeductionHeadView,
   EmploymentView,
+  PayrollEsiConfigListView,
+  PayrollEsiExclusionsView,
   PayrollPfConfigView,
   PayrollPfExclusionsView,
   PayrollSettingsView,
@@ -43,21 +47,13 @@ import { loadExtrasTab, type ExtrasTabData } from "./extrasLoaders";
  */
 
 export type PayrollTab =
-  | "components"
-  | "structures"
-  | "revisions"
-  | "deductions"
-  | "statutory"
-  | "runs"
-  | "extras"
-  | "audit";
+  "components" | "structures" | "revisions" | "deductions" | "runs" | "extras" | "audit";
 
 const TABS = new Set<PayrollTab>([
   "components",
   "structures",
   "revisions",
   "deductions",
-  "statutory",
   "runs",
   "extras",
   "audit",
@@ -67,9 +63,11 @@ const TABS = new Set<PayrollTab>([
 const MONTH_SHAPE = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 
 /** The address's tab — the first tab when the address is bare (and when a
- *  removed tab, such as the old Salary Calendar, is still in an open link). */
+ *  removed tab, such as the old Salary Calendar, is still in an open link).
+ *  The retired Government Rules tab now lives inside Deductions. */
 export function readPayrollTab(url: URL): PayrollTab {
   const requested = url.searchParams.get("tab") ?? "";
+  if (requested === "statutory") return "deductions";
   return TABS.has(requested as PayrollTab) ? (requested as PayrollTab) : "components";
 }
 
@@ -112,15 +110,15 @@ export type PayrollData =
   | Owned<{
       state: "ok";
       tab: "deductions";
+      /** The company's own (non-statutory) deduction heads. */
       heads: Slice<DeductionHeadView[]>;
-    }>
-  | Owned<{
-      state: "ok";
-      tab: "statutory";
       members: Slice<MemberRow[]>;
       pfRows: Slice<PayrollPfConfigView[]>;
-      /** Everyone excluded from PF, for the card's count. */
       pfExclusions: Slice<PayrollPfExclusionsView>;
+      /** The dated ESI revisions plus the government defaults. */
+      esiConfig: Slice<PayrollEsiConfigListView>;
+      /** Everyone excluded from ESI, for the card's count. */
+      esiExclusions: Slice<PayrollEsiExclusionsView>;
     }>;
 
 export async function adminPayrollLoader({ request }: LoaderFunctionArgs): Promise<PayrollData> {
@@ -197,26 +195,26 @@ export async function adminPayrollLoader({ request }: LoaderFunctionArgs): Promi
         };
       }
       case "deductions": {
-        return {
-          state: "ok",
-          tab,
-          isOwner,
-          heads: await settle(() => fetchHeads(token, request.signal)),
-        };
-      }
-      case "statutory": {
-        const [members, pfRows, pfExclusions] = await Promise.all([
+        // One tab, two sections: the statutory cards and the company's own
+        // heads settle independently, so either can fail with its own retry.
+        const [heads, members, pfRows, pfExclusions, esiConfig, esiExclusions] = await Promise.all([
+          settle(() => fetchHeads(token, request.signal)),
           settle(() => fetchMembers(token, request.signal)),
           settle(() => fetchPfConfig(token, request.signal)),
           settle(() => fetchPfExclusions(token, request.signal)),
+          settle(() => fetchEsiConfig(token, request.signal)),
+          settle(() => fetchEsiExclusions(token, request.signal)),
         ]);
         return {
           state: "ok",
-          tab: "statutory",
+          tab: "deductions",
           isOwner,
+          heads,
           members,
           pfRows,
           pfExclusions,
+          esiConfig,
+          esiExclusions,
         };
       }
       default:

@@ -11,8 +11,7 @@ import { SkeletonSlot } from "../components/ui/Skeleton";
 import { RolePill } from "../features/admin/components/RolePill";
 import { ComponentsPanel } from "../features/admin/components/payroll/ComponentsPanel";
 import { StructuresPanel } from "../features/admin/components/payroll/StructuresPanel";
-import { DeductionsPanel } from "../features/admin/components/payroll/DeductionsPanel";
-import { StatutoryPanel } from "../features/admin/components/payroll/StatutoryPanel";
+import { DeductionSections } from "../features/admin/components/payroll/DeductionSections";
 import { RunsPanel } from "../features/admin/components/payroll/RunsPanel";
 import { ExtrasPanel } from "../features/admin/components/payroll/ExtrasPanel";
 import { RevisionsPanel } from "../features/admin/components/payroll/RevisionsPanel";
@@ -24,10 +23,11 @@ import styles from "./AdminPayrollPage.module.css";
 /**
  * The payroll page: seven tabs, one per concern — the jobs page's idiom, where
  * the URL's `?tab=` picks the section and the loader fetches only what the
- * section shows. Components/Structures/Deductions/Statutory configure
- * payroll; Runs and Audit are its day-two record. The old Salary Calendar tab
- * is gone (28-5): the divisor lives at the top of Salary Structure and the
- * month comes from the backend.
+ * section shows. Components/Structures/Deductions configure payroll (the
+ * Deductions tab now holds the statutory PF/ESI cards and the company's own
+ * heads); Runs and History are its day-two record. The old Salary Calendar
+ * tab is gone (28-5). The retired Government Rules tab is an alias of
+ * Deductions, so old links still land on the right screen.
  */
 
 const TAB_LIST = [
@@ -35,7 +35,6 @@ const TAB_LIST = [
   { value: "structures", label: "Structure" },
   { value: "revisions", label: "Revisions" },
   { value: "deductions", label: "Deductions" },
-  { value: "statutory", label: "Government Rules" },
   { value: "runs", label: "Runs" },
   { value: "extras", label: "Extra Payments" },
   { value: "audit", label: "History" },
@@ -135,12 +134,14 @@ export function AdminPayrollPage() {
         {data.tab === "revisions" ? (
           <RevisionsPanel month={data.month} salaryMonth={data.salaryMonth} report={data.report} />
         ) : null}
-        {data.tab === "deductions" ? <DeductionsPanel heads={data.heads} /> : null}
-        {data.tab === "statutory" ? (
-          <StatutoryPanel
+        {data.tab === "deductions" ? (
+          <DeductionSections
+            heads={data.heads}
             members={data.members}
             pfRows={data.pfRows}
             pfExclusions={data.pfExclusions}
+            esiConfig={data.esiConfig}
+            esiExclusions={data.esiExclusions}
           />
         ) : null}
         {data.tab === "runs" ? (

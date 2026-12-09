@@ -1,0 +1,5 @@
+/* The roster reuses the statutory tab's one idiom; this file only keeps the
+   component's own box honest inside the ESI card. */
+.root {
+  min-inline-size: 0;
+}

@@ -32,6 +32,9 @@ type TextInputProps = {
   /** Extra key handling, e.g. stopping Enter in a search field from submitting
    *  an enclosing form (the invite dialog's manager picker). */
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
+  /** Fires when the field is left; used to hold a validation message until
+   *  the person has finished typing. */
+  onBlur?: () => void;
 };
 
 /**
@@ -59,6 +62,7 @@ export function TextInput({
   hideLabel = false,
   variant = "stacked",
   onKeyDown,
+  onBlur,
 }: TextInputProps) {
   const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null]
     .filter((part): part is string => part !== null)
@@ -99,6 +103,7 @@ export function TextInput({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={onKeyDown}
+          onBlur={onBlur}
           disabled={disabled}
           maxLength={maxLength}
           aria-invalid={error ? true : undefined}

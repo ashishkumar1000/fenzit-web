@@ -70,6 +70,47 @@ describe("ReviewTable", () => {
     expect(screen.getByRole("button", { name: "Full name, row 2" })).toBeInTheDocument();
   });
 
+  test("gives an ESI-number issue its own editable cell", () => {
+    render(
+      <ReviewTable
+        rows={[
+          {
+            rowNumber: 5,
+            fullName: "Dev Rao",
+            mobile: "9000000005",
+            esiNumber: "12345678901",
+          },
+        ]}
+        results={
+          new Map([
+            [
+              5,
+              {
+                rowNumber: 5,
+                status: "error" as const,
+                issues: [
+                  {
+                    column: "ESI number",
+                    level: "error" as const,
+                    message: "ESI number must contain exactly 10 numbers.",
+                  },
+                ],
+              },
+            ],
+          ])
+        }
+        offices={[]}
+        roles={["Employee"]}
+        onEdit={() => undefined}
+        onRemove={() => undefined}
+      />,
+    );
+    expect(screen.getByRole("columnheader", { name: "ESI number" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /ESI number, row 5/ })).toHaveTextContent(
+      "12345678901",
+    );
+  });
+
   test("opening a cell shows its editor, and Enter closes it for good", () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Mobile number, row 2" }));

@@ -14,6 +14,7 @@ const PAYROLL_FIELDS = [
   "pan",
   "pfAccountNumber",
   "uanNumber",
+  "esiNumber",
   "bankName",
   "ifscCode",
   "bankAccountNumber",

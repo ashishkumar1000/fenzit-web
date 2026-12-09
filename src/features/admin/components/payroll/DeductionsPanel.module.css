@@ -50,36 +50,57 @@
   color: var(--color-primary);
 }
 
-.fieldLabel {
-  display: grid;
+/* Row actions: icon-only, so each button's accessible name says what it
+   does and the tooltip repeats it for a pointer. */
+.actions {
+  display: inline-flex;
+  align-items: center;
   gap: var(--space-1);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-strong);
 }
 
-.select {
+.inlineForm {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
   border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-sm);
-  padding: var(--space-1) var(--space-2);
-  min-height: var(--touch-comfort);
-  font-size: var(--font-size-base);
+  border-radius: var(--radius-pill);
   background: var(--color-surface-page);
   color: var(--color-text-strong);
-}
-
-.deactivateButton {
-  border: none;
-  background: none;
-  color: var(--color-danger);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
+  padding: 0;
   cursor: pointer;
-  padding: var(--space-1) var(--space-2);
 }
 
-.deactivateButton:hover {
-  text-decoration: underline;
+.iconButton:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.iconButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.iconButton:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.dangerButton:hover {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.rowError {
+  font-size: var(--font-size-xs);
+  color: var(--color-danger);
 }
 
 .errorLine {

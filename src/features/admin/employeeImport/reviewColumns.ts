@@ -20,6 +20,7 @@ export function editorHelp(key: keyof ImportRow): string | null {
   if (key === "skills") return "Enter skills separated by commas.";
   if (key === "pan") return "Enter 5 letters, followed by 4 numbers and 1 letter.";
   if (key === "uan") return "Enter exactly 12 numbers.";
+  if (key === "esiNumber") return "Enter exactly 10 numbers.";
   if (key === "bankAccount") return "Enter 9 to 18 numbers.";
   if (key === "ifsc") return "Enter the bank's IFSC code. Example: ABCD0XXXXXX.";
   return null;
@@ -47,6 +48,7 @@ export const REVIEW_COLUMNS: ReviewColumn[] = [
   { key: "spousesName", label: "Spouse's name", issueColumn: "Spouse's name" },
   { key: "pan", label: "PAN number", issueColumn: "PAN number" },
   { key: "uan", label: "UAN number", issueColumn: "UAN number" },
+  { key: "esiNumber", label: "ESI number", issueColumn: "ESI number" },
   { key: "pfAccount", label: "PF account number", issueColumn: "PF account number" },
   { key: "bankAccount", label: "Bank account number", issueColumn: "Bank account number" },
   { key: "ifsc", label: "IFSC code", issueColumn: "IFSC code" },

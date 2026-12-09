@@ -33,6 +33,7 @@ export type ImportRow = {
   spousesName?: string;
   pan?: string;
   uan?: string;
+  esiNumber?: string;
   pfAccount?: string;
   bankAccount?: string;
   ifsc?: string;

@@ -4,6 +4,11 @@ import type {
   DivisorConvention,
   EmploymentView,
   FormulaNode,
+  PayrollEsiConfigInput,
+  PayrollEsiConfigListView,
+  PayrollEsiConfigView,
+  PayrollEsiExclusionView,
+  PayrollEsiExclusionsView,
   PayrollMonthStatusView,
   PayrollPfConfigView,
   PayrollPfExclusionsView,
@@ -149,8 +154,8 @@ export function saveHead(
   });
 }
 
-/** Deactivate one head. `confirm: true` is the only accepted value — the
- *  BE refuses the request without it; deactivation has no undo. */
+/** Retire one dated revision. The BE refuses without `confirm: true`; the
+ *  row keeps its history and Resume puts it back. */
 export function deactivateHead(
   token: string,
   headId: string,
@@ -162,6 +167,62 @@ export function deactivateHead(
       method: "PUT",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ confirm: true }),
+      signal,
+    },
+  );
+}
+
+/** Edit one saved revision in place — its figure only. The name and the
+ *  effective date identify the revision, so the BE does not accept them. */
+export function updateHead(
+  token: string,
+  headId: string,
+  body: {
+    kind: "flat" | "percent";
+    amount: string;
+    basis?: "basic" | "gross";
+  },
+  signal?: AbortSignal,
+): Promise<DeductionHeadView> {
+  return apiFetch<DeductionHeadView>(
+    `/api/v1/payroll/deduction-heads/${encodeURIComponent(headId)}`,
+    {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    },
+  );
+}
+
+/** Put a retired revision back into effect (idempotent for an active one). */
+export function resumeHead(
+  token: string,
+  headId: string,
+  signal?: AbortSignal,
+): Promise<DeductionHeadView> {
+  return apiFetch<DeductionHeadView>(
+    `/api/v1/payroll/deduction-heads/${encodeURIComponent(headId)}/resume`,
+    {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}` },
+      signal,
+    },
+  );
+}
+
+/** Delete one dated revision for good. The BE requires the explicit
+ *  confirm — the dialog's checkbox is the console's half of that gate. */
+export function deleteHead(
+  token: string,
+  headId: string,
+  signal?: AbortSignal,
+): Promise<DeductionHeadView> {
+  return apiFetch<DeductionHeadView>(
+    `/api/v1/payroll/deduction-heads/${encodeURIComponent(headId)}?confirm=true`,
+    {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
       signal,
     },
   );
@@ -219,6 +280,60 @@ export function savePfExclusion(
 ): Promise<PayrollPfExclusionView> {
   return apiFetch<PayrollPfExclusionView>(
     `/api/v1/payroll/employees/${encodeURIComponent(userId)}/pf-exclusion`,
+    {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ excluded }),
+      signal,
+    },
+  );
+}
+
+/** ── ESI config (configurable statutory) ──────────────────────────────── */
+
+export function fetchEsiConfig(
+  token: string,
+  signal?: AbortSignal,
+): Promise<PayrollEsiConfigListView> {
+  return apiFetch<PayrollEsiConfigListView>("/api/v1/payroll/esi-config", {
+    headers: { Authorization: `Bearer ${token}` },
+    signal,
+  });
+}
+
+/** One PUT writes the whole dated revision — the switch and every rule. */
+export function saveEsiConfig(
+  token: string,
+  body: PayrollEsiConfigInput,
+  signal?: AbortSignal,
+): Promise<PayrollEsiConfigView> {
+  return apiFetch<PayrollEsiConfigView>("/api/v1/payroll/esi-config", {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+}
+
+/** Every ESI exclusion on file, plus the roster split by ESI number. */
+export function fetchEsiExclusions(
+  token: string,
+  signal?: AbortSignal,
+): Promise<PayrollEsiExclusionsView> {
+  return apiFetch<PayrollEsiExclusionsView>("/api/v1/payroll/esi-exclusions", {
+    headers: { Authorization: `Bearer ${token}` },
+    signal,
+  });
+}
+
+export function saveEsiExclusion(
+  token: string,
+  userId: string,
+  excluded: boolean,
+  signal?: AbortSignal,
+): Promise<PayrollEsiExclusionView> {
+  return apiFetch<PayrollEsiExclusionView>(
+    `/api/v1/payroll/employees/${encodeURIComponent(userId)}/esi-exclusion`,
     {
       method: "PUT",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },

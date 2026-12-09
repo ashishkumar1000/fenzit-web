@@ -216,6 +216,81 @@ describe("Audit panel: the compact row", () => {
     expect(screen.queryByText(/payroll\./)).toBeNull();
   });
 
+  it("names the ESI setting changes and reads their details in words", () => {
+    renderAudit([
+      row({
+        id: "a-esi-config",
+        action: "payroll.esi_config_saved",
+        details: { effective_from: "2027-01-01", covered: true, employeeRate: "0.7500" },
+      }),
+      row({
+        id: "a-esi-exclusion",
+        action: "payroll.esi_exclusion_set",
+        targetUserId: "u-2",
+        details: { excluded: true },
+      }),
+    ]);
+    expect(screen.getByText("ESI settings updated")).toBeInTheDocument();
+    expect(screen.getByText("Employee's ESI settings updated")).toBeInTheDocument();
+    const [config, exclusion] = rowControls();
+    expect(config?.getAttribute("title")).toContain(
+      `From ${fmtDay("2027-01-01")} – employee share 0.75% – ESI will apply to employees.`,
+    );
+    expect(exclusion?.getAttribute("title")).toContain("Employee is not covered by ESI.");
+  });
+
+  it("names the deduction head edits, resumes and deletes with their figures", () => {
+    renderAudit([
+      row({
+        id: "a-head-updated",
+        action: "payroll.head_updated",
+        details: {
+          name: "Professional Tax",
+          effective_from: "2026-09-01",
+          previous: { kind: "flat", amount: "200.00", basis: null },
+          saved: { kind: "flat", amount: "250.00", basis: null },
+        },
+      }),
+      row({
+        id: "a-head-resumed",
+        action: "payroll.head_resumed",
+        details: { name: "Professional Tax", effective_from: "2026-09-01", amount: "250.00" },
+      }),
+      row({
+        id: "a-head-deleted",
+        action: "payroll.head_deleted",
+        details: {
+          name: "Professional Tax",
+          amount: "250.00",
+          effective_from: "2026-11-01",
+          active: true,
+        },
+      }),
+    ]);
+    expect(screen.getByText("Deduction changed")).toBeInTheDocument();
+    expect(screen.getByText("Deduction resumed")).toBeInTheDocument();
+    expect(screen.getByText("Deduction deleted")).toBeInTheDocument();
+    const [changed, resumed, deleted] = rowControls();
+    // An edit answers "what was it before" with both figures.
+    expect(changed?.getAttribute("title")).toContain("Professional Tax – ₹200.00 → ₹250.00");
+    expect(resumed?.getAttribute("title")).toContain("Professional Tax – ₹250.00");
+    expect(deleted?.getAttribute("title")).toContain("Professional Tax");
+  });
+
+  it("says an ESI override changed the employee's amount, not PF", () => {
+    renderAudit([
+      row({
+        id: "a-esi-override",
+        action: "payroll.run_override_set",
+        targetUserId: "u-2",
+        details: { field: "esi_employee", amount: "150.00", month: "2026-11" },
+      }),
+    ]);
+    expect(rowControls()[0]?.getAttribute("title")).toContain(
+      "Employee's ESI amount changed to ₹150.00 for 2026-11",
+    );
+  });
+
   it("says a change to one's own record without naming the person twice", () => {
     renderAudit([
       row({

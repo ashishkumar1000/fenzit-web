@@ -86,6 +86,47 @@ describe("Employees: the employment dialog", () => {
     expect(sent.body).toEqual({ designation: "Senior technician" });
   });
 
+  it("holds the save until the ESI number is exactly ten digits", async () => {
+    await openDialog();
+    openSection("Govt IDs");
+    const field = screen.getByLabelText("ESI number");
+    expect(
+      screen.getByText("ESI is deducted only when the employee has an ESI number and is covered."),
+    ).toBeInTheDocument();
+    const save = () =>
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }) as HTMLButtonElement;
+
+    fireEvent.change(field, { target: { value: "123456789" } });
+    expect(save().disabled).toBe(true);
+    // The red line waits for the field to be left; nine digits mid-typing
+    // is not a mistake yet.
+    expect(screen.queryByText("An ESI number is 10 digits.")).toBeNull();
+    fireEvent.blur(field);
+    expect(screen.getByText("An ESI number is 10 digits.")).toBeInTheDocument();
+
+    fireEvent.change(field, { target: { value: "12345678901" } });
+    expect(save().disabled).toBe(true);
+
+    fireEvent.change(field, { target: { value: "1234567890" } });
+    expect(save().disabled).toBe(false);
+    fireEvent.click(save());
+    await screen.findByText(/Saved\. The profile now shows/);
+    expect(lastSent("/members/u-a/employment", "PATCH").body).toEqual({
+      esiNumber: "1234567890",
+    });
+  });
+
+  it("clears an ESI number with the BE's null verb", async () => {
+    payroll.employment["u-a"] = employmentRow("u-a", { esiNumber: "1234567890" });
+    await openDialog();
+    openSection("Govt IDs");
+    fireEvent.change(screen.getByLabelText("ESI number"), { target: { value: "" } });
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+
+    await screen.findByText(/Saved\. The profile now shows/);
+    expect(lastSent("/members/u-a/employment", "PATCH").body).toEqual({ esiNumber: null });
+  });
+
   it("clears an emptied touched field with the BE's null verb", async () => {
     payroll.employment["u-a"] = employmentRow("u-a", {
       fatherName: "Ramesh Sharma",

@@ -10,6 +10,7 @@ import {
   Clipboard,
   CreditCard,
   Heart,
+  IdCard,
   Landmark,
   LayoutGrid,
   ShieldCheck,
@@ -44,6 +45,7 @@ const FIELD_ICONS: Record<string, LucideIcon> = {
   pan: CreditCard,
   pfAccountNumber: ShieldCheck,
   uanNumber: AtSign,
+  esiNumber: IdCard,
   bankName: Landmark,
   ifscCode: LayoutGrid,
   bankAccountNumber: CreditCard,
@@ -63,7 +65,11 @@ const GROUPS: Array<{
     tone: "personal",
     keys: ["dateOfBirth", "fatherName", "motherName", "spouseName"],
   },
-  { caption: "Tax identifiers", tone: "tax", keys: ["pan", "pfAccountNumber", "uanNumber"] },
+  {
+    caption: "Statutory identifiers",
+    tone: "tax",
+    keys: ["pan", "pfAccountNumber", "uanNumber", "esiNumber"],
+  },
   {
     caption: "Bank & payroll details",
     tone: "bank",
@@ -83,11 +89,18 @@ const TONE_CLASS: Record<(typeof GROUPS)[number]["tone"], string> = {
   job: styles.groupJob,
 };
 
-/** Identifiers the owner copies out — PAN, PF, UAN, IFSC and the account. */
-const COPYABLE = new Set(["pan", "pfAccountNumber", "uanNumber", "ifscCode", "bankAccountNumber"]);
+/** Identifiers the owner copies out — PAN, PF, UAN, ESI, IFSC and the account. */
+const COPYABLE = new Set([
+  "pan",
+  "pfAccountNumber",
+  "uanNumber",
+  "esiNumber",
+  "ifscCode",
+  "bankAccountNumber",
+]);
 
-/** The last copy confirmation. Reading five identifiers out to a bank is one
- *  errand, not five announcements: a new copy replaces the previous toast
+/** The last copy confirmation. Reading the identifiers out to a bank is one
+ *  errand, not several announcements: a new copy replaces the previous toast
  *  instead of stacking a fourth card over the numbers being read. */
 let copyToastId: number | null = null;
 
@@ -120,8 +133,8 @@ export function MasterRecordPanel({
       )
     : [];
   const setupDone = employment.ok && missingStatutory.length === 0;
-  // The five identifiers one errand needs — PAN, PF, UAN, IFSC, account —
-  // copied together, labelled, so the owner does not juggle five taps.
+  // The identifiers one errand needs — PAN, PF, UAN, ESI, IFSC, account —
+  // copied together, labelled, so the owner does not juggle six taps.
   const copyableFields = employment.ok
     ? MASTER_RECORD_FIELDS.filter(
         (f) => COPYABLE.has(f.key) && !isEmpty(employment.data[f.key as keyof EmploymentView]),

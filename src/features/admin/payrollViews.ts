@@ -159,6 +159,71 @@ export interface PayrollPfConfigView {
   updatedAt: string;
 }
 
+/** How ESI rounds each share to rupees. */
+export type EsiRounding = "up" | "nearest" | "none";
+
+/** Which wage the ESI rules read: total pay, or basic salary only. */
+export type EsiWageBase = "gross" | "basic";
+
+/** One dated ESI revision — the switch and every rule together (the BE's
+ *  PUT writes the whole row, so a saved revision never leans on an earlier
+ *  one). Money is 2dp text and rates are percent text, like the wire. */
+export interface PayrollEsiConfigView {
+  effectiveFrom: string;
+  covered: boolean;
+  employeeRate: string;
+  employerRate: string;
+  wageCeiling: string;
+  dailyWageExemption: string;
+  wageBase: EsiWageBase;
+  rounding: EsiRounding;
+  updatedAt: string;
+}
+
+/** The government figures the owner starts from (a BE code constant). */
+export interface PayrollEsiDefaultsView {
+  employeeRate: string;
+  employerRate: string;
+  wageCeiling: string;
+  dailyWageExemption: string;
+  wageBase: EsiWageBase;
+  rounding: EsiRounding;
+}
+
+/** GET /payroll/esi-config: dated revisions, oldest first, plus the defaults.
+ *  No rows means ESI is off for everyone. */
+export interface PayrollEsiConfigListView {
+  rows: PayrollEsiConfigView[];
+  defaults: PayrollEsiDefaultsView;
+}
+
+/** One employee's ESI exclusion; the epoch timestamp means "no row exists". */
+export interface PayrollEsiExclusionView {
+  excluded: boolean;
+  updatedAt: string;
+}
+
+/** The company's ESI exclusions (membership ids) and the active roster split
+ *  by whether an ESI number is on file. Only a member with a number can be
+ *  stopped; everyone else is never deducted. */
+export interface PayrollEsiExclusionsView {
+  membershipIds: string[];
+  configuredMembershipIds: string[];
+  missingEsiNumberMembershipIds: string[];
+}
+
+/** The whole dated ESI revision a PUT writes. */
+export interface PayrollEsiConfigInput {
+  effectiveFrom: string;
+  covered: boolean;
+  employeeRate: string;
+  employerRate: string;
+  wageCeiling: string;
+  dailyWageExemption: string;
+  wageBase: EsiWageBase;
+  rounding: EsiRounding;
+}
+
 /** One employee's PF exclusion state; `updatedAt` is the epoch sentinel
  *  while no row has been saved for them. */
 export interface PayrollPfExclusionView {
@@ -195,6 +260,8 @@ export interface EmploymentView {
   spouseName: string | null;
   pfAccountNumber: string | null;
   uanNumber: string | null;
+  /** ESIC insurance (IP) number, 10 digits; ESI is deducted only when set. */
+  esiNumber: string | null;
   designation: string | null;
   department: string | null;
   bankAccountNumber: string | null;

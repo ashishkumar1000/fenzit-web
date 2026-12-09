@@ -49,6 +49,7 @@ describe("Payroll: the statutory tab", () => {
 
     await screen.findByText("PF Deduction");
     expect(pfSwitch().checked).toBe(true);
+    expect(screen.getByText("Enabled")).toBeInTheDocument();
     // The count comes from the exclusions on file, not from a guess.
     expect(excludedCount()).toHaveTextContent("2 excluded");
   });

@@ -348,7 +348,7 @@ describe("Employee profile: the tabs fetch only their own section", () => {
     expect(screen.getByRole("button", { name: "Copy PAN Number" })).toBeTruthy();
   });
 
-  it("copies all five identifiers as labelled lines in one action", async () => {
+  it("copies all six identifiers as labelled lines in one action", async () => {
     const writes: string[] = [];
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -365,6 +365,7 @@ describe("Employee profile: the tabs fetch only their own section", () => {
             pan: "ABCDE1234F",
             pfAccountNumber: "PF-00000001",
             uanNumber: "100000000001",
+            esiNumber: "1234567890",
             ifscCode: "PQAB0001234",
             bankAccountNumber: "500100000000001",
           })
@@ -379,8 +380,9 @@ describe("Employee profile: the tabs fetch only their own section", () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     const copied = writes[0] ?? "";
     expect(copied).toContain("PAN Number: ABCDE1234F");
+    expect(copied).toContain("ESI Number: 1234567890");
     expect(copied).toContain("Bank Account Number: 500100000000001");
-    expect(copied.split("\n")).toHaveLength(5);
+    expect(copied.split("\n")).toHaveLength(6);
   });
 
   it("speaks a refused copy instead of pretending it worked", async () => {

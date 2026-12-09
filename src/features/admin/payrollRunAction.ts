@@ -87,7 +87,11 @@ export async function adminPayrollRunAction(
       case "override-set": {
         const userId = text(form, "userId");
         const month = text(form, "month");
-        const field = text(form, "field") === "tds" ? "tds" : "pf_employee";
+        const rawField = text(form, "field");
+        if (rawField !== "pf_employee" && rawField !== "esi_employee" && rawField !== "tds") {
+          return errorResult(intent, BAD_SEND);
+        }
+        const field = rawField;
         const amount = normalizeMoney(text(form, "amount"));
         const acknowledged = form.get("acknowledgedLiability") === "true";
         if (userId === "" || !MONTH_SHAPE.test(month) || amount === null)

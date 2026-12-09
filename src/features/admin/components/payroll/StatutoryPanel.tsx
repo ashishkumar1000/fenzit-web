@@ -8,13 +8,14 @@ import type { MemberRow } from "../../companyApi";
 import { PAY_BLOCKED_REASON, payRoster, useCallerId } from "../../payPickers";
 import { Spinner } from "../../../../components/ui/Spinner";
 import styles from "./StatutoryPanel.module.css";
+import { StatuteStateChip } from "./StatuteStateChip";
 import { LoadFailed } from "../LoadFailed";
 import { EmptyState } from "../EmptyState";
 
 /**
- * The Statutory tab, PF only: the company's PF switch, a rules dialog that
- * names the statute without pretending it is editable, and the per-employee
- * exclusions. PF is deducted only for employees who carry both a PF account
+ * The statutory half of the Deductions tab, PF only: the company's PF
+ * switch, a rules dialog that names the statute without pretending it is
+ * editable, and the per-employee exclusions. PF is deducted only for employees who carry both a PF account
  * number and a UAN, and only while the switch is on; the owner may still stop
  * PF for any of those employees. TDS is not shown here — the law's slabs are
  * not a company setting.
@@ -119,7 +120,10 @@ function PfSettingsSection({
     <>
       <header className={styles.cardHead}>
         <div className={styles.headRow}>
-          <h2 className={styles.panelTitle}>PF Deduction</h2>
+          <div className={styles.titleGroup}>
+            <h3 className={styles.panelTitle}>PF Deduction</h3>
+            <StatuteStateChip enabled={covered} />
+          </div>
           <div className={styles.headChips}>
             <button
               type="button"

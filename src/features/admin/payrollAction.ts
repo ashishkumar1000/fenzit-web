@@ -10,14 +10,21 @@ import { normalizeMoney } from "./payrollFormat";
 import {
   createComponent,
   deactivateHead,
+  deleteHead,
+  resumeHead,
+  saveEsiConfig,
+  saveEsiExclusion,
   saveHead,
   savePfConfig,
   savePfExclusion,
   saveSettings,
   saveStructure,
   updateComponent,
+  updateHead,
   type StructureLineInput,
 } from "./payrollApi";
+import { esiDraftErrors, esiDraftToBody } from "./esiForm";
+import type { EsiDraft } from "./esiForm";
 import type { FormulaNode } from "./payrollViews";
 
 /**
@@ -36,6 +43,12 @@ export type PayrollActionResult =
   | { kind: "structure-save"; state: "error"; message: string }
   | { kind: "head-save"; state: "done" }
   | { kind: "head-save"; state: "error"; message: string }
+  | { kind: "head-update"; state: "done" }
+  | { kind: "head-update"; state: "error"; message: string }
+  | { kind: "head-resume"; state: "done" }
+  | { kind: "head-resume"; state: "error"; message: string }
+  | { kind: "head-delete"; state: "done" }
+  | { kind: "head-delete"; state: "error"; message: string }
   | { kind: "head-deactivate"; state: "done" }
   | { kind: "head-deactivate"; state: "error"; message: string }
   | { kind: "pf-config-save"; state: "done" }
@@ -44,6 +57,10 @@ export type PayrollActionResult =
   | { kind: "pf-exclusion-save"; state: "error"; message: string }
   | { kind: "pf-exclusions-save"; state: "done" }
   | { kind: "pf-exclusions-save"; state: "error"; message: string }
+  | { kind: "esi-config-save"; state: "done" }
+  | { kind: "esi-config-save"; state: "error"; message: string }
+  | { kind: "esi-exclusions-save"; state: "done" }
+  | { kind: "esi-exclusions-save"; state: "error"; message: string }
   | { kind: "divisor-save"; state: "done" }
   | { kind: "divisor-save"; state: "error"; message: string };
 
@@ -210,9 +227,50 @@ export async function adminPayrollAction(
         );
         return { kind: "head-save", state: "done" };
       }
+      case "head-update": {
+        const headId = text(form, "headId");
+        const kind = text(form, "kind") === "percent" ? "percent" : "flat";
+        const amount = normalizeMoney(text(form, "amount"));
+        const basis = text(form, "basis");
+        if (headId === "" || amount === null)
+          return errorResult("head-update", "Enter an amount to save the deduction.");
+        if (kind === "percent" && basis !== "basic" && basis !== "gross")
+          return errorResult(
+            "head-update",
+            "A percentage deduction comes off Basic salary or Gross pay.",
+          );
+        await updateHead(
+          token,
+          headId,
+          {
+            kind,
+            amount,
+            ...(kind === "percent" ? { basis: basis as "basic" | "gross" } : {}),
+          },
+          request.signal,
+        );
+        return { kind: "head-update", state: "done" };
+      }
+      case "head-resume": {
+        const headId = text(form, "headId");
+        if (headId === "") return errorResult("head-resume", BAD_SEND);
+        await resumeHead(token, headId, request.signal);
+        return { kind: "head-resume", state: "done" };
+      }
+      case "head-delete": {
+        const headId = text(form, "headId");
+        if (headId === "") return errorResult("head-delete", BAD_SEND);
+        // The dialog's checkbox is the console's guard; keep it real here too.
+        if (flag(form, "confirm") !== true)
+          return errorResult("head-delete", "Tick the box to delete the deduction.");
+        await deleteHead(token, headId, request.signal);
+        return { kind: "head-delete", state: "done" };
+      }
       case "head-deactivate": {
         const headId = text(form, "headId");
         if (headId === "") return errorResult("head-deactivate", BAD_SEND);
+        if (flag(form, "confirm") !== true)
+          return errorResult("head-deactivate", "Tick the box to stop the deduction.");
         await deactivateHead(token, headId, request.signal);
         return { kind: "head-deactivate", state: "done" };
       }
@@ -249,6 +307,52 @@ export async function adminPayrollAction(
         // layer where it cannot scroll away with the card.
         pushToast("PF exclusions saved.", "success");
         return { kind: "pf-exclusions-save", state: "done" };
+      }
+      case "esi-config-save": {
+        const covered = flag(form, "covered");
+        const wageBase = text(form, "wageBase");
+        const rounding = text(form, "rounding");
+        if (
+          covered === null ||
+          (wageBase !== "gross" && wageBase !== "basic") ||
+          (rounding !== "up" && rounding !== "nearest" && rounding !== "none")
+        ) {
+          return errorResult("esi-config-save", BAD_SEND);
+        }
+        const draft: EsiDraft = {
+          effectiveFrom: text(form, "effectiveFrom"),
+          employeeRate: text(form, "employeeRate"),
+          employerRate: text(form, "employerRate"),
+          wageCeiling: text(form, "wageCeiling"),
+          dailyWageExemption: text(form, "dailyWageExemption"),
+          wageBase,
+          rounding,
+        };
+        const body = esiDraftToBody(draft, covered);
+        if (body === null) {
+          const first = Object.values(esiDraftErrors(draft))[0] ?? BAD_SEND;
+          return errorResult("esi-config-save", first);
+        }
+        await saveEsiConfig(token, body, request.signal);
+        pushToast("ESI settings saved.", "success");
+        return { kind: "esi-config-save", state: "done" };
+      }
+      case "esi-exclusions-save": {
+        const changes = form.getAll("change").flatMap((raw) => {
+          const [userId, value] = String(raw).split(":");
+          const excluded = value === "true" ? true : value === "false" ? false : null;
+          return userId !== "" && userId !== undefined && excluded !== null
+            ? [{ userId, excluded }]
+            : [];
+        });
+        if (changes.length === 0) return errorResult("esi-exclusions-save", BAD_SEND);
+        // Same refusal rule as PF: the first refusal stops the roster save and
+        // names that employee, so the owner can fix the person and retry.
+        for (const change of changes) {
+          await saveEsiExclusion(token, change.userId, change.excluded, request.signal);
+        }
+        pushToast("ESI exclusions saved.", "success");
+        return { kind: "esi-exclusions-save", state: "done" };
       }
       case "divisor-save": {
         const divisor = text(form, "divisorConvention");
@@ -287,6 +391,12 @@ function errorResult(intent: string, message: string, componentId?: string): Pay
       return { kind: "structure-save", state: "error", message };
     case "head-save":
       return { kind: "head-save", state: "error", message };
+    case "head-update":
+      return { kind: "head-update", state: "error", message };
+    case "head-resume":
+      return { kind: "head-resume", state: "error", message };
+    case "head-delete":
+      return { kind: "head-delete", state: "error", message };
     case "head-deactivate":
       return { kind: "head-deactivate", state: "error", message };
     case "pf-config-save":
@@ -295,6 +405,10 @@ function errorResult(intent: string, message: string, componentId?: string): Pay
       return { kind: "pf-exclusion-save", state: "error", message };
     case "pf-exclusions-save":
       return { kind: "pf-exclusions-save", state: "error", message };
+    case "esi-config-save":
+      return { kind: "esi-config-save", state: "error", message };
+    case "esi-exclusions-save":
+      return { kind: "esi-exclusions-save", state: "error", message };
     default:
       return { kind: "divisor-save", state: "error", message };
   }

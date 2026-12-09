@@ -22,6 +22,7 @@ export const COLUMN_CLASS: Partial<Record<string, string>> = {
   spousesName: styles.colSpouse,
   pan: styles.colPan,
   uan: styles.colUan,
+  esiNumber: styles.colEsi,
   pfAccount: styles.colPf,
   bankAccount: styles.colBank,
   ifsc: styles.colIfsc,

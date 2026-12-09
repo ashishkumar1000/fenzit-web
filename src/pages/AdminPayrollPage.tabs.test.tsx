@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { jsonResponse, setRespond, sentRequests } from "../testing/fetchMock";
 import {
   BASIC_ID,
@@ -61,15 +61,80 @@ describe("Payroll: the tabs fetch only their own section", () => {
     expect(screen.getByRole("alert")).toBeTruthy();
   });
 
-  it("reads the heads and the PF rows for their tabs", async () => {
+  it("reads both deduction sections for the merged tab and switches the card", async () => {
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    await screen.findByText("No deductions have been added yet.");
-    renderPayrollAt("/admin/company/payroll?tab=statutory");
+    await screen.findByText("Statutory Deductions");
+    expect(screen.getByText("Non-Statutory Deductions")).toBeInTheDocument();
     await screen.findByText("PF Deduction");
+    await screen.findByText("ESI Deduction");
+    expect(
+      screen.getByRole("button", { name: /^Statutory Deductions/ }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    // Nothing is switched on in the fixture, so no section claims to be
+    // showing anything below.
+    expect(screen.getByRole("button", { name: /^Statutory Deductions/ })).not.toHaveTextContent(
+      "Showing below",
+    );
+    // The own heads are read even while their card is not the selected one.
+    expect(sentRequests().some((r) => r.url.includes("/payroll/deduction-heads"))).toBe(true);
     // The tax slab card is gone, so its read is gone with it.
     expect(sentRequests().some((r) => r.url.includes("/payroll/tds-config"))).toBe(false);
     expect(sentRequests().some((r) => r.url.includes("/payroll/pf-config"))).toBe(true);
     expect(sentRequests().some((r) => r.url.includes("/payroll/pf-exclusions"))).toBe(true);
+    expect(sentRequests().some((r) => r.url.includes("/payroll/esi-config"))).toBe(true);
+    expect(sentRequests().some((r) => r.url.includes("/payroll/esi-exclusions"))).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Non-Statutory Deductions/ }));
+    expect(await screen.findByText("No deductions have been added yet.")).toBeInTheDocument();
+    expect(screen.queryByText("PF Deduction")).toBeNull();
+    expect(
+      screen
+        .getByRole("button", { name: /^Non-Statutory Deductions/ })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("reads a section as on when anything inside it deducts", async () => {
+    payroll.pfRows = [
+      {
+        effectiveFrom: "2026-09-01",
+        covered: true,
+        updatedAt: "2026-09-01T00:00:00Z",
+      },
+    ];
+    payroll.heads = [
+      {
+        id: "h-pt",
+        name: "Professional tax",
+        kind: "flat",
+        amount: "200.00",
+        basis: null,
+        effectiveFrom: "2026-04-01",
+        active: true,
+        updatedAt: "2026-01-01T00:00:00Z",
+      },
+    ];
+    renderPayrollAt("/admin/company/payroll?tab=deductions");
+    await screen.findByText("Statutory Deductions");
+    expect(screen.getByRole("button", { name: /^Statutory Deductions/ })).toHaveTextContent(
+      "Showing below",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /^Non-Statutory Deductions/ }));
+    expect(
+      await screen.findByRole("button", { name: /^Non-Statutory Deductions/ }),
+    ).toHaveTextContent("Showing below");
+  });
+
+  it("keeps an old Government Rules link on the merged Deductions tab", async () => {
+    // The tab was merged away; an old link names it and must still land on
+    // the deductions screen with its own tab selected.
+    renderPayrollAt("/admin/company/payroll?tab=statutory");
+    await screen.findByText("Statutory Deductions");
+    expect(screen.getByRole("link", { name: "Deductions" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+    expect(screen.queryByRole("link", { name: "Government Rules" })).toBeNull();
   });
 
   it("falls back to Components for the removed Salary Calendar tab", async () => {

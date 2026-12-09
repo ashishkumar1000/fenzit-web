@@ -1,0 +1,4 @@
+/* The ESI number field sits in the form's grid like every other field. */
+.field {
+  min-inline-size: 0;
+}

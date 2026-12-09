@@ -142,7 +142,7 @@ export function fetchMonthLock(
 
 export interface RunOverrideView {
   month: string;
-  field: "pf_employee" | "tds";
+  field: "pf_employee" | "esi_employee" | "tds";
   amount: string;
   updatedAt: string;
 }
@@ -155,7 +155,7 @@ export function saveRunOverride(
   userId: string,
   body: {
     month: string;
-    field: "pf_employee" | "tds";
+    field: "pf_employee" | "esi_employee" | "tds";
     amount: string;
     acknowledgedLiability: boolean;
   },

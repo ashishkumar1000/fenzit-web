@@ -1,0 +1,259 @@
+/* The Deductions tab's master-detail, matching Leave Settings: section cards
+   with an Editing-Now / Click-to-Edit badge, a summary and a switch footer;
+   the active card's notch points at the section below. */
+.main {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.cardRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-3);
+}
+
+.card,
+.cardActive {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  text-align: left;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.card:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.card:focus-visible,
+.cardActive:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.cardActive {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-primary);
+}
+
+/* A section with nothing switched on reads as off: the whole card recedes
+   but stays clickable, because that is how it comes back. */
+.cardOff {
+  background: var(--color-surface-sunken);
+}
+
+.cardOff:hover {
+  border-color: var(--color-border-default);
+  box-shadow: var(--shadow-xs);
+}
+
+.cardOff .glyph,
+.cardOff .glyphActive {
+  background: var(--palette-gray-200);
+  color: var(--palette-gray-500);
+}
+
+.cardOff .badgeEdit {
+  background: var(--palette-gray-200);
+  color: var(--color-text-muted);
+}
+
+.cardOff .cardName,
+.cardOff.cardActive .cardName {
+  color: var(--color-text-muted);
+}
+
+.cardOff .cardMode {
+  background: var(--palette-gray-200);
+  color: var(--color-text-muted);
+}
+
+.cardOff .footArrow {
+  color: var(--color-text-muted);
+}
+
+.cardOff.cardActive {
+  border-color: var(--color-border-strong);
+  box-shadow: none;
+}
+
+.cardOff.cardActive::after {
+  background: var(--palette-gray-400);
+}
+
+/* The design's notch — a filled diamond under the active card, pointing at
+   the section below. */
+.cardActive::after {
+  content: "";
+  position: absolute;
+  inset-block-end: -6px;
+  inset-inline-start: calc(50% - 6px);
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 2px;
+  background: var(--color-primary);
+  transform: rotate(45deg);
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* The icon and the section name share one line; the badge sits at the end. */
+.titleGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.glyph,
+.glyphActive {
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  flex: none;
+}
+
+.glyphActive {
+  background: var(--color-primary);
+  color: var(--color-text-on-color);
+}
+
+.badgeEdit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  padding: 2px var(--space-2);
+  white-space: nowrap;
+}
+
+.badgeEdit {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.cardName {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+  color: var(--color-text-strong);
+  letter-spacing: -0.01em;
+}
+
+.cardActive .cardName {
+  color: var(--color-primary);
+}
+
+.cardMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.cardRate {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+}
+
+.cardMode {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  padding: 2px var(--space-2);
+  white-space: nowrap;
+}
+
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  border-block-start: 1px solid var(--color-border-subtle);
+  margin-block-start: 0;
+  padding-block-start: var(--space-1);
+}
+
+.footPolicy,
+.footSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.footPolicy {
+  color: var(--color-primary);
+}
+
+.footArrow {
+  margin-inline-start: auto;
+  color: var(--color-primary);
+}
+
+.footChevron {
+  color: var(--color-text-muted);
+}
+
+.editors {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.srOnly {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* PF and ESI sit beside each other where there is room; below that they
+   stack, so neither card is squeezed into an unreadable column. */
+.statutoryGrid {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+@media (min-width: 1100px) {
+  .statutoryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}

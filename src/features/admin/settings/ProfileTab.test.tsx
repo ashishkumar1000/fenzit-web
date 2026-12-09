@@ -19,6 +19,7 @@ const employment: EmploymentView = {
   spouseName: "Meera Rao",
   pfAccountNumber: null,
   uanNumber: null,
+  esiNumber: "9876543210",
   designation: "Field Supervisor",
   department: "Operations",
   bankAccountNumber: "1234567890",
@@ -108,8 +109,9 @@ describe("ProfileTab — locked facts are readable, not disabled inputs", () => 
     renderTab(member, false);
 
     expect(screen.getByText("Payroll details")).toBeTruthy();
-    expect(screen.getByText("Read-only · 4 on record")).toBeTruthy();
+    expect(screen.getByText("Read-only · 5 on record")).toBeTruthy();
     expect(screen.getByText("ABCDE1234F")).toBeTruthy();
+    expect(screen.getByText("9876543210")).toBeTruthy();
     expect(document.querySelector('input[name="pan"]')).toBeNull();
     expect(document.querySelector('input[name="bankAccountNumber"]')).toBeNull();
     expect(screen.getByText("Ask your admin to change these.")).toBeTruthy();

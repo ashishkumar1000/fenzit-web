@@ -1,0 +1,43 @@
+/* The add/edit deduction form. Dialog chrome is shared with
+   JobSettingsDialog.module.css. */
+
+.fieldLabel {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-strong);
+}
+
+.select {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+  min-height: var(--touch-comfort);
+  font-size: var(--font-size-base);
+  background: var(--color-surface-page);
+  color: var(--color-text-strong);
+}
+
+/* Name and start date in edit mode: fixed, so they read as values rather
+   than as fields the person could still change. */
+.lockedRow {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.lockedLabel {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+}
+
+.lockedValue {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  padding: var(--space-2);
+  font-size: var(--font-size-base);
+  color: var(--color-text-strong);
+}

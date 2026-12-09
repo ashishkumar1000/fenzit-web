@@ -2,6 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { dayKey, fmtDayHeading, fmtTime, fmtDay } from "../../format";
 import { DIVISOR_WORDS, fmtMoney, fmtMonthHead } from "../../payrollFormat";
+import { fmtRate } from "../../esiForm";
 import { SKIP_LABELS } from "./RunsSummaryCard";
 import type { DivisorConvention } from "../../payrollViews";
 import type { AuditEntryView } from "../../payrollRunApi";
@@ -39,12 +40,17 @@ const ACTION_LABELS: Record<string, string> = {
   component_updated: "Salary component updated",
   structure_saved: "Salary structure saved",
   head_saved: "Deduction added",
+  head_updated: "Deduction changed",
+  head_resumed: "Deduction resumed",
+  head_deleted: "Deduction deleted",
   head_deactivated: "Deduction stopped",
   calendar_saved: "Salary settings updated",
   divisor_saved: "How a day's pay is worked out changed",
   state_rules_updated: "State government rules updated",
   pf_config_saved: "PF settings updated",
   pf_exclusion_set: "Employee's PF settings updated",
+  esi_config_saved: "ESI settings updated",
+  esi_exclusion_set: "Employee's ESI settings updated",
 };
 
 /** The label for an action the table above does not know yet: never show the
@@ -98,10 +104,17 @@ function detailsLine(
           : "";
       return [month(details.month), issued].filter((part) => part !== "").join(" – ");
     }
-    case "run_override_set":
-      return details.field === "tds"
-        ? `TDS changed to ${money(details.amount)} for ${month(details.month)}`
-        : `Employee's PF amount changed to ${money(details.amount)} for ${month(details.month)}`;
+    case "run_override_set": {
+      const changed =
+        details.field === "tds"
+          ? "TDS"
+          : details.field === "esi_employee"
+            ? "Employee's ESI amount"
+            : details.field === "pf_employee"
+              ? "Employee's PF amount"
+              : "Government deduction amount";
+      return `${changed} changed to ${money(details.amount)} for ${month(details.month)}`;
+    }
     case "offcycle_staged": {
       const signed = money(details.amount);
       const label = String(details.label ?? "");
@@ -165,11 +178,22 @@ function detailsLine(
       const from = dayOrRaw(details.effective_from);
       return from === "" ? "" : `Starts from ${from}.`;
     }
-    case "head_saved": {
+    case "head_saved":
+    case "head_updated":
+    case "head_resumed": {
+      const saved = details.saved as Record<string, unknown> | undefined;
+      const previous = details.previous as Record<string, unknown> | undefined;
       const label = String(details.name ?? "");
-      const signed = money(details.amount);
-      return signed !== "" ? `${label} – ${signed}` : label;
+      const next = money(saved?.amount ?? details.amount);
+      const before = action === "head_updated" ? money(previous?.amount) : "";
+      if (next === "") return label;
+      // An edit records both figures; the line answers "what was it before".
+      return before !== "" && before !== next
+        ? `${label} – ${before} → ${next}`
+        : `${label} – ${next}`;
     }
+    case "head_deleted":
+      return String(details.name ?? "");
     case "head_deactivated":
       return String(details.name ?? "");
     case "calendar_saved": {
@@ -193,6 +217,26 @@ function detailsLine(
       return details.excluded === true
         ? "Employee is not covered by PF."
         : "Employee is covered by PF.";
+    case "esi_config_saved": {
+      const from = dayOrRaw(details.effective_from);
+      const rate =
+        typeof details.employeeRate === "string"
+          ? `employee share ${fmtRate(details.employeeRate)}`
+          : "";
+      return [
+        from === "" ? "" : `From ${from}`,
+        rate,
+        details.covered === true
+          ? "ESI will apply to employees."
+          : "ESI will not apply to employees.",
+      ]
+        .filter((part) => part !== "")
+        .join(" – ");
+    }
+    case "esi_exclusion_set":
+      return details.excluded === true
+        ? "Employee is not covered by ESI."
+        : "Employee is covered by ESI.";
     default:
       return "";
   }

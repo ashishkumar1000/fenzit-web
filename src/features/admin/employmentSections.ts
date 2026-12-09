@@ -31,7 +31,7 @@ export const SECTION_LABELS: Record<EmploymentSection, string> = {
 };
 
 /** Every editable field, in the sections' order. The save's tri-state diff
- *  walks this list; the BE's action accepts the same fifteen keys. */
+ *  walks this list; the BE's action accepts the same sixteen keys. */
 /* Compile-time contract with the API view: the rail must list exactly the
    editable fields the BE returns. Add a field to `EmploymentView` and this
    line fails the build until the field has a section. */
@@ -43,7 +43,7 @@ export type EmploymentFieldsMatchView = Assert<Same<EmploymentField, ViewField>>
 export const SECTION_FIELDS: Record<EmploymentSection, readonly EmploymentField[]> = {
   job: ["employeeCode", "joinDate", "exitDate", "designation", "department"],
   personal: ["dateOfBirth", "fatherName", "motherName", "spouseName"],
-  statutory: ["pan", "uanNumber", "pfAccountNumber"],
+  statutory: ["pan", "uanNumber", "esiNumber", "pfAccountNumber"],
   bank: ["bankAccountNumber", "ifscCode", "bankName"],
 };
 
@@ -57,6 +57,7 @@ const MASTER_FIELD_SECTIONS: Record<string, EmploymentSection> = {
   pan: "statutory",
   pfAccountNumber: "statutory",
   uanNumber: "statutory",
+  esiNumber: "statutory",
   bankName: "bank",
   ifscCode: "bank",
   bankAccountNumber: "bank",

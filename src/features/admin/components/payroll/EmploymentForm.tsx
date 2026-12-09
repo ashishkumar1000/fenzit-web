@@ -19,10 +19,11 @@ import {
 } from "../../employmentSections";
 import dialogStyles from "../JobSettingsDialog.module.css";
 import styles from "./EmploymentForm.module.css";
+import { EsiNumberField, esiNumberError } from "./EsiNumberField";
 
 /**
  * The employment dialog's body: four sections behind a tab rail, the same
- * fifteen fields and the same tri-state save. The rail opens on the section
+ * fields and the same tri-state save. The rail opens on the section
  * the host asked for (the profile's Add links land on the field they point
  * at), every tab carries its unsaved count, and the footer warns before a
  * close would drop edits. Only the open section is mounted; the values live
@@ -87,6 +88,9 @@ export function EmploymentForm({
   const dirtyFor = (key: EmploymentSection): number =>
     SECTION_FIELDS[key].filter((field) => dirtyFields.includes(field)).length;
   const codeCleared = employment.employeeCode !== "" && values.employeeCode.trim() === "";
+  // ESI is deducted only with a 10-digit number; an empty field is fine, a
+  // partial one is not, so the save waits for a complete number.
+  const esiError = esiNumberError(values.esiNumber);
   // Only warn when the change is real: an employee who never had a joining
   // date is not being taken out of payroll by this edit.
   const joinDateCleared = asText(employment.joinDate) !== "" && values.joinDate.trim() === "";
@@ -295,6 +299,10 @@ export function EmploymentForm({
                 <p id={`${baseId}-save-problem`} className={styles.footerProblem}>
                   The employee code cannot be cleared.
                 </p>
+              ) : esiError !== null ? (
+                <p id={`${baseId}-save-problem`} className={styles.footerNote}>
+                  Finish the ESI number to save.
+                </p>
               ) : (
                 <p
                   id={`${baseId}-save-note`}
@@ -320,10 +328,12 @@ export function EmploymentForm({
                   type="button"
                   className={`${dialogStyles.saveButton} ${styles.footerButton}`}
                   onClick={submit}
-                  disabled={busy || codeCleared || dirtyTotal === 0}
+                  disabled={busy || codeCleared || esiError !== null || dirtyTotal === 0}
                   aria-busy={busy ? true : undefined}
                   aria-describedby={
-                    error !== null || codeCleared ? `${baseId}-save-problem` : `${baseId}-save-note`
+                    error !== null || codeCleared || esiError !== null
+                      ? `${baseId}-save-problem`
+                      : `${baseId}-save-note`
                   }
                 >
                   {busy ? <Spinner size={13} /> : null}
@@ -445,6 +455,11 @@ export function EmploymentForm({
               onChange={(value) => set("uanNumber", value)}
               maxLength={EMPLOYMENT_FIELD_RULES.uanNumber.maxLength}
               hint="PF is deducted only when the PF account number is filled in too."
+            />
+            <EsiNumberField
+              id={`${baseId}-esi`}
+              value={values.esiNumber}
+              onChange={(value) => set("esiNumber", value)}
             />
             <div className={styles.fieldWide}>
               <TextInput

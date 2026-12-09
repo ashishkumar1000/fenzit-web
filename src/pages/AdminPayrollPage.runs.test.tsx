@@ -658,4 +658,36 @@ describe("Payroll: the runs tab", () => {
       acknowledgedLiability: true,
     });
   });
+
+  it("offers the ESI employee share and sends esi_employee", async () => {
+    renderPayrollAt("/admin/company/payroll?tab=runs&month=2026-11");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Change Government Deduction Amount" }),
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog).getByRole("option", { name: "ESI – Employee's Share" }),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Employee" }));
+    fireEvent.click(screen.getByRole("option", { name: /Asha V/ }));
+    fireEvent.change(within(dialog).getByLabelText("Which Amount Do You Want to Change?"), {
+      target: { value: "esi_employee" },
+    });
+    expect(
+      (within(dialog).getByLabelText("Which Amount Do You Want to Change?") as HTMLSelectElement)
+        .value,
+    ).toBe("esi_employee");
+    fireEvent.change(within(dialog).getByLabelText("Amount Per Month"), {
+      target: { value: "150.00" },
+    });
+    fireEvent.click(within(dialog).getByLabelText(/company is responsible for this change/));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save Changes" }));
+    await screen.findByText("Amount Updated");
+    expect(lastSent("/run-override", "PUT").body).toEqual({
+      month: "2026-11",
+      field: "esi_employee",
+      amount: "150.00",
+      acknowledgedLiability: true,
+    });
+  });
 });

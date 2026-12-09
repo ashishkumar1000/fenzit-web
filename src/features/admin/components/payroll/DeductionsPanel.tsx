@@ -1,22 +1,24 @@
-import { Form, useActionData, useFetcher, useNavigation } from "react-router";
-import { useId, useRef, useState } from "react";
+import { useFetcher } from "react-router";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { CircleStop, Pencil, Play, Trash2 } from "lucide-react";
 import type { adminPayrollAction } from "../../payrollAction";
-import { istToday } from "../../format";
+import { fmtDay } from "../../format";
 import { fmtMoney } from "../../payrollFormat";
 import type { DeductionHeadView } from "../../payrollViews";
 import { Spinner } from "../../../../components/ui/Spinner";
-import { TextInput } from "../../../../components/ui/TextInput";
 import { DataTable, type TableCell } from "../Table";
 import dialogStyles from "../JobSettingsDialog.module.css";
 import styles from "./DeductionsPanel.module.css";
+import { HeadForm } from "./HeadForm";
 import { LoadFailed } from "../LoadFailed";
 import { EmptyState } from "../EmptyState";
 
 /**
  * The Deductions tab: company-level deduction heads — flat amounts or
  * percentages of Basic/Gross, effective-dated (the newest row at or before
- * a month applies). A head is never deleted; deactivation retires it from
- * resolution and needs the confirm checkbox, because there is no undo.
+ * a month applies). Each row carries its own actions: edit the figure, stop
+ * the deduction (keep the history, resume it later), or delete the dated
+ * revision for good.
  */
 
 const HEADS_EMPTY_TITLE = "No deductions have been added yet.";
@@ -26,7 +28,6 @@ const HEADS_EMPTY_GUIDANCE =
 type HeadsSlice = { ok: true; data: DeductionHeadView[] } | { ok: false };
 
 export function DeductionsPanel({ heads }: { heads: HeadsSlice }) {
-  const action = useActionData<typeof adminPayrollAction>();
   if (!heads.ok) {
     return (
       <div className={styles.card}>
@@ -48,19 +49,17 @@ export function DeductionsPanel({ heads }: { heads: HeadsSlice }) {
     { text: head.effectiveFrom, quiet: true },
     { text: head.active ? "Active" : "Stopped", status: true },
     {
-      text: head.active ? "Stop" : "",
-      node: head.active ? <DeactivateControl head={head} /> : undefined,
+      text: "Actions",
+      node: <RowActions head={head} siblings={heads.data} />,
     },
   ]);
   return (
     <div className={styles.card}>
       <div className={styles.panelHead}>
         <p className={styles.panelLede}>
-          Deductions are amounts taken out of an employee's salary. For example: Professional Tax,
-          Insurance or money an employee has to repay to the company. The latest saved deduction
-          rule will be used for the selected month.
+          These are taken after PF and ESI. The latest saved rule is used for the selected month.
         </p>
-        <AddHeadControl />
+        <HeadDialog className={styles.addButton} name="Add Deduction" trigger="Add Deduction" />
       </div>
       {rows.length === 0 ? (
         <EmptyState art="setup" title={HEADS_EMPTY_TITLE} description={HEADS_EMPTY_GUIDANCE} />
@@ -77,23 +76,8 @@ export function DeductionsPanel({ heads }: { heads: HeadsSlice }) {
           rows={rows}
         />
       )}
-      {action !== undefined && isDeactivateResult(action) && action.state === "error" ? (
-        <p className={styles.errorLine} role="alert">
-          {action.message}
-        </p>
-      ) : null}
     </div>
   );
-}
-
-type HeadIntentResult =
-  | { kind: "head-save" | "head-deactivate"; state: "done" }
-  | { kind: "head-save" | "head-deactivate"; state: "error"; message: string };
-
-function isHeadResult(data: unknown): data is HeadIntentResult {
-  if (typeof data !== "object" || data === null) return false;
-  const kind = (data as { kind?: unknown }).kind;
-  return kind === "head-save" || kind === "head-deactivate";
 }
 
 function trimPercent(text: string): string {
@@ -101,179 +85,177 @@ function trimPercent(text: string): string {
   return Number.isFinite(value) ? String(value) : text;
 }
 
-function isDeactivateResult(
-  data: unknown,
-): data is { kind: "head-deactivate"; state: "error"; message: string } {
-  return isHeadResult(data) && data.kind === "head-deactivate" && data.state === "error";
-}
-
-function AddHeadControl() {
+/** The add/edit dialog host: the trigger, the native dialog, and the form
+ *  inside. `head` absent is the add flow; present is the edit flow. */
+function HeadDialog({
+  head,
+  name,
+  className,
+  trigger,
+}: {
+  head?: DeductionHeadView;
+  name: string;
+  className: string;
+  trigger: ReactNode;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [openCount, setOpenCount] = useState(0);
   return (
     <>
       <button
         type="button"
-        className={styles.addButton}
+        className={className}
         onClick={() => {
           setOpenCount((count) => count + 1);
           dialogRef.current?.showModal();
         }}
         aria-haspopup="dialog"
+        aria-label={name}
+        title={head === undefined ? undefined : "Edit"}
       >
-        Add Deduction
+        {trigger}
       </button>
       <dialog
         ref={dialogRef}
         className={dialogStyles.dialog}
-        aria-label="Add Deduction"
+        aria-label={name}
         onClick={(event) => {
           if (event.target === dialogRef.current) dialogRef.current?.close();
         }}
       >
         {openCount > 0 ? (
-          <AddHeadForm key={openCount} close={() => dialogRef.current?.close()} />
+          <HeadForm key={openCount} head={head} close={() => dialogRef.current?.close()} />
         ) : null}
       </dialog>
     </>
   );
 }
 
-function AddHeadForm({ close }: { close: () => void }) {
-  const fetcher = useFetcher<typeof adminPayrollAction>();
-  const titleId = useId();
-  const [name, setName] = useState("");
-  const [kind, setKind] = useState<"flat" | "percent">("flat");
-  const [amount, setAmount] = useState("");
-  const [basis, setBasis] = useState<"basic" | "gross">("gross");
-  const [effectiveFrom, setEffectiveFrom] = useState(istToday());
-  const busy = fetcher.state !== "idle";
-  const result =
-    isHeadResult(fetcher.data) && fetcher.data.kind === "head-save" ? fetcher.data : null;
-  const percentNeedsBasis = kind === "percent";
-  const ready = name.trim() !== "" && amount.trim() !== "" && effectiveFrom !== "";
-  if (result !== null && result.state === "done") {
-    return (
-      <div className={dialogStyles.dialogForm}>
-        <h3 id={titleId} className={dialogStyles.dialogTitle}>
-          Deduction Added
-        </h3>
-        <p className={dialogStyles.savedMark} role="status">
-          "{name.trim()}" will be deducted from {effectiveFrom}.
-        </p>
-        <div className={dialogStyles.dialogActions}>
-          <button type="button" className={dialogStyles.saveButton} onClick={close}>
-            Close
-          </button>
-        </div>
-      </div>
-    );
-  }
+/** One row's actions: edit (active rows), resume (stopped rows), delete.
+ *  Every label carries the start date, because a name may hold several dated
+ *  revisions and the icon alone cannot tell them apart. */
+function RowActions({
+  head,
+  siblings,
+}: {
+  head: DeductionHeadView;
+  siblings: DeductionHeadView[];
+}) {
+  const revision = `${head.name} from ${head.effectiveFrom}`;
   return (
-    <fetcher.Form method="post" className={dialogStyles.dialogForm}>
-      <input type="hidden" name="intent" value="head-save" />
-      <h3 id={titleId} className={dialogStyles.dialogTitle}>
-        Add Deduction
-      </h3>
-      <TextInput
-        id={`${titleId}-name`}
-        name="name"
-        label="Deduction Name"
-        value={name}
-        onChange={setName}
-        autoComplete="off"
-        maxLength={60}
-      />
-      <label className={styles.fieldLabel}>
-        Deduction Type
-        <select
-          name="kind"
-          className={styles.select}
-          value={kind}
-          onChange={(event) => setKind(event.target.value === "percent" ? "percent" : "flat")}
-        >
-          <option value="flat">Fixed Amount Every Month</option>
-          <option value="percent">Percentage of Salary</option>
-        </select>
-      </label>
-      <TextInput
-        id={`${titleId}-amount`}
-        name="amount"
-        label={kind === "percent" ? "Percentage" : "Amount Per Month"}
-        inputMode="decimal"
-        value={amount}
-        onChange={setAmount}
-        placeholder={kind === "percent" ? "2" : "200"}
-        maxLength={16}
-        hint={
-          kind === "percent"
-            ? "Enter a number between 0 and 100. You can enter up to 2 decimal places."
-            : undefined
-        }
-      />
-      {percentNeedsBasis ? (
-        <label className={styles.fieldLabel}>
-          Calculate Percentage On
-          <select
-            name="basis"
-            className={styles.select}
-            value={basis}
-            onChange={(event) => setBasis(event.target.value === "basic" ? "basic" : "gross")}
-          >
-            <option value="gross">Total Salary</option>
-            <option value="basic">Basic Salary</option>
-          </select>
-        </label>
-      ) : null}
-      <TextInput
-        id={`${titleId}-date`}
-        name="effectiveFrom"
-        label="Starts From"
-        type="date"
-        value={effectiveFrom}
-        onChange={setEffectiveFrom}
-      />
-      <p className={dialogStyles.dialogHint}>
-        {
-          "Choose the date from which this deduction should start.\nIf you save another deduction with the same name and date, the old one will be replaced."
-        }
-      </p>
-      {result !== null && result.state === "error" ? (
-        <p className={dialogStyles.dialogError} role="alert">
-          {result.message}
-        </p>
-      ) : null}
-      <div className={dialogStyles.dialogActions}>
-        <button type="button" className={dialogStyles.quietButton} onClick={close}>
-          Cancel
-        </button>
-        <button type="submit" className={dialogStyles.saveButton} disabled={busy || !ready}>
-          {busy ? <Spinner size={13} /> : null}
-          {busy ? "Saving…" : "Save"}
-        </button>
-      </div>
+    <span className={styles.actions}>
+      {head.active ? (
+        <>
+          <HeadDialog
+            head={head}
+            name={`Edit ${revision}`}
+            className={styles.iconButton}
+            trigger={<Pencil size={15} aria-hidden="true" />}
+          />
+          <StopControl head={head} />
+        </>
+      ) : (
+        <ResumeControl head={head} />
+      )}
+      <DeleteControl head={head} siblings={siblings} />
+    </span>
+  );
+}
+
+/** Resume re-enacts the retired revision through its own route; the row's
+ *  status flips on the revalidated read. */
+function ResumeControl({ head }: { head: DeductionHeadView }) {
+  const fetcher = useFetcher<typeof adminPayrollAction>();
+  const busy = fetcher.state !== "idle";
+  const data = fetcher.data;
+  const failure =
+    data !== undefined && data.kind === "head-resume" && data.state === "error"
+      ? data.message
+      : null;
+  return (
+    <fetcher.Form method="post" className={styles.inlineForm}>
+      <input type="hidden" name="intent" value="head-resume" />
+      <input type="hidden" name="headId" value={head.id} />
+      <button
+        type="submit"
+        className={styles.iconButton}
+        aria-label={`Resume ${head.name} from ${head.effectiveFrom}`}
+        title="Resume"
+        disabled={busy}
+      >
+        {busy ? <Spinner size={13} /> : <Play size={15} aria-hidden="true" />}
+      </button>
+      {failure === null ? null : (
+        <span role="alert" className={styles.rowError}>
+          {failure}
+        </span>
+      )}
     </fetcher.Form>
   );
 }
 
-function DeactivateControl({ head }: { head: DeductionHeadView }) {
+/**
+ * What removing this dated revision actually changes. Two siblings matter:
+ * the nearest older revision (it takes over only when it is still active —
+ * the run resolver never falls back to a retired one) and any newer revision
+ * (its months keep deducting, so nothing stops "from now on").
+ */
+function deleteHint(head: DeductionHeadView, siblings: DeductionHeadView[]): string {
+  const sameName = siblings
+    .filter((other) => other.name === head.name && other.id !== head.id)
+    .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+  const older = sameName.filter((other) => other.effectiveFrom < head.effectiveFrom).at(-1);
+  const newer = sameName.find((other) => other.effectiveFrom > head.effectiveFrom);
+  const lines = [
+    "This dated rule will be removed.",
+    "Payslips that have already been paid will not change.",
+  ];
+  if (older?.active === true) {
+    lines.push(
+      `Months from ${fmtDay(older.effectiveFrom)} will use the older rule (${figureOf(older)}).`,
+    );
+  }
+  if (newer !== undefined) {
+    lines.push(`Months before ${fmtDay(newer.effectiveFrom)} will no longer deduct it.`);
+  } else if (older?.active !== true) {
+    lines.push("No rule with this name will apply after it is removed.");
+  }
+  return lines.join("\n");
+}
+
+function figureOf(head: DeductionHeadView): string {
+  return head.kind === "percent" ? `${trimPercent(head.amount)}%` : fmtMoney(head.amount);
+}
+
+/**
+ * Stop keeps the dated row and resumes later; it is the safe way to retire a
+ * rule. Delete removes the row, so the two are different actions.
+ */
+function StopControl({ head }: { head: DeductionHeadView }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [confirm, setConfirm] = useState(false);
-  const navigation = useNavigation();
-  const busy = navigation.state === "submitting" && navigation.formData?.get("headId") === head.id;
+  const fetcher = useFetcher<typeof adminPayrollAction>();
+  const busy = fetcher.state !== "idle";
+  const data = fetcher.data;
+  const failure =
+    data !== undefined && data.kind === "head-deactivate" && data.state === "error"
+      ? data.message
+      : null;
   return (
     <>
       <button
         type="button"
-        className={styles.deactivateButton}
+        className={styles.iconButton}
         onClick={() => {
           setConfirm(false);
           dialogRef.current?.showModal();
         }}
         aria-haspopup="dialog"
+        aria-label={`Stop ${head.name} from ${head.effectiveFrom}`}
+        title="Stop"
       >
-        Stop
+        <CircleStop size={15} aria-hidden="true" />
       </button>
       <dialog
         ref={dialogRef}
@@ -283,15 +265,15 @@ function DeactivateControl({ head }: { head: DeductionHeadView }) {
           if (event.target === dialogRef.current) dialogRef.current?.close();
         }}
       >
-        <Form method="post" className={dialogStyles.dialogForm}>
+        <fetcher.Form method="post" className={dialogStyles.dialogForm}>
           <input type="hidden" name="intent" value="head-deactivate" />
           <input type="hidden" name="headId" value={head.id} />
           <h3 id={titleId} className={dialogStyles.dialogTitle}>
-            Stop "{head.name}"?
+            Stop "{head.name}" from {fmtDay(head.effectiveFrom)}?
           </h3>
           <p className={dialogStyles.dialogHint}>
             {
-              "Once you stop this deduction, it will not be applied to future salary payments.\nSalary payments that have already been completed will not change.\nThis action cannot be undone."
+              "This rule stops applying to salary from the months it governs.\nPayslips that have already been paid will not change.\nYou can resume it later, or delete it for good."
             }
           </p>
           <label className={dialogStyles.switchRow}>
@@ -304,6 +286,11 @@ function DeactivateControl({ head }: { head: DeductionHeadView }) {
             />
             <span>I understand. Stop this deduction.</span>
           </label>
+          {failure === null ? null : (
+            <p className={dialogStyles.dialogError} role="alert">
+              {failure}
+            </p>
+          )}
           <div className={dialogStyles.dialogActions}>
             <button
               type="button"
@@ -317,7 +304,89 @@ function DeactivateControl({ head }: { head: DeductionHeadView }) {
               {busy ? "Stopping…" : "Stop Deduction"}
             </button>
           </div>
-        </Form>
+        </fetcher.Form>
+      </dialog>
+    </>
+  );
+}
+
+function DeleteControl({
+  head,
+  siblings,
+}: {
+  head: DeductionHeadView;
+  siblings: DeductionHeadView[];
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const [confirm, setConfirm] = useState(false);
+  const fetcher = useFetcher<typeof adminPayrollAction>();
+  const busy = fetcher.state !== "idle";
+  const data = fetcher.data;
+  const failure =
+    data !== undefined && data.kind === "head-delete" && data.state === "error"
+      ? data.message
+      : null;
+  const hint = deleteHint(head, siblings);
+  return (
+    <>
+      <button
+        type="button"
+        className={`${styles.iconButton} ${styles.dangerButton}`}
+        onClick={() => {
+          setConfirm(false);
+          dialogRef.current?.showModal();
+        }}
+        aria-haspopup="dialog"
+        aria-label={`Delete ${head.name} from ${head.effectiveFrom}`}
+        title="Delete"
+      >
+        <Trash2 size={15} aria-hidden="true" />
+      </button>
+      <dialog
+        ref={dialogRef}
+        className={dialogStyles.dialog}
+        aria-labelledby={titleId}
+        onClick={(event) => {
+          if (event.target === dialogRef.current) dialogRef.current?.close();
+        }}
+      >
+        <fetcher.Form method="post" className={dialogStyles.dialogForm}>
+          <input type="hidden" name="intent" value="head-delete" />
+          <input type="hidden" name="headId" value={head.id} />
+          <h3 id={titleId} className={dialogStyles.dialogTitle}>
+            Delete "{head.name}" from {fmtDay(head.effectiveFrom)}?
+          </h3>
+          <p className={dialogStyles.dialogHint}>{hint}</p>
+          <label className={dialogStyles.switchRow}>
+            <input
+              type="checkbox"
+              name="confirm"
+              value="true"
+              checked={confirm}
+              onChange={(event) => setConfirm(event.target.checked)}
+            />
+            <span>I understand. Delete this deduction.</span>
+          </label>
+          {failure === null ? null : (
+            <p className={dialogStyles.dialogError} role="alert">
+              {failure}
+            </p>
+          )}
+          <div className={dialogStyles.dialogActions}>
+            <button
+              type="button"
+              className={dialogStyles.quietButton}
+              onClick={() => dialogRef.current?.close()}
+            >
+              Cancel
+            </button>
+            <button type="submit" className={dialogStyles.saveButton} disabled={busy || !confirm}>
+              {busy ? <Spinner size={13} /> : null}
+              {busy ? "Deleting…" : "Delete Deduction"}
+            </button>
+          </div>
+        </fetcher.Form>
       </dialog>
     </>
   );

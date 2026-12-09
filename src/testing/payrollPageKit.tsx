@@ -17,6 +17,8 @@ import { pageOf, row, team, type Row } from "./employeesPageKit";
 import type {
   DeductionHeadView,
   EmploymentView,
+  PayrollEsiConfigView,
+  PayrollEsiDefaultsView,
   PayrollMonthStatusView,
   PayrollPfConfigView,
   PayrollPfExclusionView,
@@ -76,6 +78,7 @@ function employment(userId: string, overrides: Partial<EmploymentView> = {}): Em
     spouseName: null,
     pfAccountNumber: null,
     uanNumber: null,
+    esiNumber: null,
     designation: null,
     department: null,
     bankAccountNumber: null,
@@ -142,6 +145,24 @@ export const payroll = {
   /** GET /payroll/pf-exclusions — neither number on file. */
   pfMissingBothMembershipIds: [] as string[],
   pfExclusions: {} as Record<string, PayrollPfExclusionView>,
+  /** GET /payroll/esi-config — the dated ESI revisions the fake serves. */
+  esiRows: [] as PayrollEsiConfigView[],
+  /** GET /payroll/esi-config — the government figures the owner starts from. */
+  esiDefaults: {
+    employeeRate: "0.7500",
+    employerRate: "3.2500",
+    wageCeiling: "21000.00",
+    dailyWageExemption: "176.00",
+    wageBase: "basic",
+    rounding: "up",
+  } as PayrollEsiDefaultsView,
+  /** GET /payroll/esi-exclusions — membership ids stopped from ESI. */
+  esiExcludedMembershipIds: [] as string[],
+  /** GET /payroll/esi-exclusions — membership ids with an ESI number. */
+  esiConfiguredMembershipIds: [] as string[],
+  /** GET /payroll/esi-exclusions — membership ids with no ESI number. */
+  esiMissingEsiNumberMembershipIds: [] as string[],
+  esiExclusions: {} as Record<string, { excluded: boolean; updatedAt: string }>,
   tds: TDS,
   /** GET /payroll/settings — one divisor setting for the whole company. */
   settings: {
@@ -278,6 +299,23 @@ function answerGet(path: string, pathname: string, method: string): Response | u
     }
     return jsonResponse(payroll.pfExclusions[userId] ?? { excluded: false, updatedAt: EPOCH });
   }
+  if (pathname.endsWith("/payroll/esi-config")) {
+    return jsonResponse({ rows: payroll.esiRows, defaults: payroll.esiDefaults });
+  }
+  if (pathname.endsWith("/payroll/esi-exclusions")) {
+    return jsonResponse({
+      membershipIds: payroll.esiExcludedMembershipIds,
+      configuredMembershipIds: payroll.esiConfiguredMembershipIds,
+      missingEsiNumberMembershipIds: payroll.esiMissingEsiNumberMembershipIds,
+    });
+  }
+  if (/\/payroll\/employees\/[^/]+\/esi-exclusion$/.test(pathname)) {
+    const userId = pathname.split("/")[5];
+    if (!team.rows.some((m) => m.userId === userId)) {
+      return jsonResponse({ error_code: "RESOURCE_NOT_FOUND", message: "gone" }, 404);
+    }
+    return jsonResponse(payroll.esiExclusions[userId] ?? { excluded: false, updatedAt: EPOCH });
+  }
   if (pathname.endsWith("/payroll/tds-config")) return jsonResponse(payroll.tds);
   if (pathname.endsWith("/payroll/settings")) return jsonResponse(payroll.settings);
   if (pathname.endsWith("/payroll/months/current")) return jsonResponse(payroll.monthStatus);
@@ -406,6 +444,19 @@ export function setUpPayrollPageTests(): void {
     payroll.pfMissingUanMembershipIds = [];
     payroll.pfMissingBothMembershipIds = [];
     payroll.pfExclusions = {};
+    payroll.esiRows = [];
+    payroll.esiDefaults = {
+      employeeRate: "0.7500",
+      employerRate: "3.2500",
+      wageCeiling: "21000.00",
+      dailyWageExemption: "176.00",
+      wageBase: "basic",
+      rounding: "up",
+    };
+    payroll.esiExcludedMembershipIds = [];
+    payroll.esiConfiguredMembershipIds = [];
+    payroll.esiMissingEsiNumberMembershipIds = [];
+    payroll.esiExclusions = {};
     payroll.tds = TDS;
     payroll.settings = {
       divisorConvention: "fixed-26",

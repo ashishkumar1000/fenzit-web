@@ -66,6 +66,12 @@ export function OverrideControl({ month, members }: { month: string; members: Me
   );
 }
 
+const OVERRIDE_FIELD_WORDS = {
+  pf_employee: "PF",
+  esi_employee: "ESI",
+  tds: "TDS",
+} as const;
+
 function OverrideForm({
   month,
   roster,
@@ -80,7 +86,7 @@ function OverrideForm({
   const fetcher = useFetcher<typeof adminPayrollAction>();
   const titleId = useId();
   const [userId, setUserId] = useState("");
-  const [field, setField] = useState<"pf_employee" | "tds">("pf_employee");
+  const [field, setField] = useState<"pf_employee" | "esi_employee" | "tds">("pf_employee");
   const [amount, setAmount] = useState("");
   const [acknowledged, setAcknowledged] = useState(false);
   const busy = fetcher.state !== "idle";
@@ -105,7 +111,8 @@ function OverrideForm({
           Amount Updated
         </h3>
         <p className={dialogStyles.savedMark} role="status">
-          The next salary calculation for {month} will use this amount.
+          The next salary calculation for {month} will use this {OVERRIDE_FIELD_WORDS[field]}{" "}
+          amount.
           <br />
           The company will be responsible for any government compliance difference caused by
           changing this amount.
@@ -148,9 +155,15 @@ function OverrideForm({
         <select
           className={styles.select}
           value={field}
-          onChange={(event) => setField(event.target.value === "tds" ? "tds" : "pf_employee")}
+          onChange={(event) => {
+            const next = event.target.value;
+            setField(
+              next === "tds" ? "tds" : next === "esi_employee" ? "esi_employee" : "pf_employee",
+            );
+          }}
         >
           <option value="pf_employee">PF – Employee's Share</option>
+          <option value="esi_employee">ESI – Employee's Share</option>
           <option value="tds">Income Tax (TDS)</option>
         </select>
       </label>
@@ -160,7 +173,7 @@ function OverrideForm({
         inputMode="decimal"
         value={amount}
         onChange={(value) => setAmount(value.replace(/[^\d.]/g, ""))}
-        placeholder="12000.00"
+        placeholder={field === "esi_employee" ? "150.00" : "12000.00"}
         maxLength={16}
         hint="Enter numbers only. You can enter up to 2 decimal places."
       />
@@ -175,7 +188,9 @@ function OverrideForm({
           <small>
             {field === "pf_employee"
               ? "The next salary calculation will use this PF amount. The company is responsible for any difference from the government-required amount."
-              : "The next salary calculation will use this TDS amount. The company is responsible for any difference from the government-required amount."}
+              : field === "esi_employee"
+                ? "The next salary calculation will use this ESI amount. The company is responsible for any difference from the government-required amount."
+                : "The next salary calculation will use this TDS amount. The company is responsible for any difference from the government-required amount."}
           </small>
         </span>
       </label>

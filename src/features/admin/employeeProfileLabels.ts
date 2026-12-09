@@ -30,6 +30,7 @@ export const MASTER_RECORD_FIELDS: Array<{
   { key: "pan", label: "PAN Number", statutory: true },
   { key: "pfAccountNumber", label: "PF Account Number", statutory: true },
   { key: "uanNumber", label: "UAN Number", statutory: true },
+  { key: "esiNumber", label: "ESI Number" },
   { key: "bankName", label: "Bank Name", statutory: true },
   { key: "ifscCode", label: "IFSC Code", statutory: true },
   { key: "bankAccountNumber", label: "Bank Account Number", statutory: true },
