@@ -673,6 +673,29 @@ describe("Payroll: the runs tab", () => {
     expect(screen.queryByRole("button", { name: "Lock" })).toBeNull();
   });
 
+  it("says why a typed override amount cannot be saved, then stops saying it", async () => {
+    renderPayrollAt("/admin/company/payroll?tab=deductions");
+    fireEvent.click(await screen.findByRole("button", { name: "Modify deductions" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Employee" }));
+    fireEvent.click(screen.getByRole("option", { name: /Asha V/ }));
+
+    // At rest there is no helper line: the field is quiet until it matters.
+    expect(screen.queryByText(/up to 2 decimal places/)).toBeNull();
+
+    const amount = within(dialog).getByLabelText("Amount per month");
+    // Three decimals cannot be normalized, so Save is disabled — and a
+    // disabled control says why.
+    fireEvent.change(amount, { target: { value: "12000.555" } });
+    expect(screen.getByText("Enter an amount with up to 2 decimal places.")).toBeTruthy();
+    expect(
+      (within(dialog).getByRole("button", { name: "Save changes" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    fireEvent.change(amount, { target: { value: "12000.55" } });
+    expect(screen.queryByText(/up to 2 decimal places/)).toBeNull();
+  });
+
   it("saves the override with the acknowledgment and shows the BE's refusal verbatim", async () => {
     payroll.refusals = {
       "PUT /run-override": {

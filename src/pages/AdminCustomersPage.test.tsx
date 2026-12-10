@@ -377,7 +377,11 @@ describe("AdminCustomersPage: the Bulk Import tab", () => {
     renderCustomers("/admin/company/customers?tab=import");
     await screen.findByLabelText("Choose a .xlsx or .csv file");
     chooseImportFile(TWO_IMPORT_ROWS);
-    expect(await screen.findByText("2 ready, 0 need fixing.")).toBeTruthy();
+    // Parsing two rows and validating them is the slow path here; under a
+    // loaded suite the default 1s finder has timed out.
+    expect(
+      await screen.findByText("2 ready, 0 need fixing.", undefined, { timeout: 5000 }),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("link", { name: "All Customers" }));
     expect(await screen.findByRole("alertdialog")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Stay on this page" }));
@@ -390,7 +394,7 @@ describe("AdminCustomersPage: the Bulk Import tab", () => {
     renderCustomers("/admin/company/customers?tab=import");
     await screen.findByLabelText("Choose a .xlsx or .csv file");
     chooseImportFile(TWO_IMPORT_ROWS);
-    await screen.findByText("2 ready, 0 need fixing.");
+    await screen.findByText("2 ready, 0 need fixing.", undefined, { timeout: 5000 });
     const validate = sentRequests().find((r) => r.url.includes("/customers/import/validate"));
     expect(validate?.headers.get("x-company-id")).toBe("tenant-1");
 

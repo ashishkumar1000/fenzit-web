@@ -369,6 +369,9 @@ function OverrideForm({
     }
   }, [result, fetcher.data, field, month]);
   const amountValue = normalizeMoney(amount);
+  // No standing helper line at rest, but a typed amount the field cannot use
+  // says why — Save is disabled, and a disabled control names its reason.
+  const amountMalformed = amount.trim() !== "" && amountValue === null;
   const ready = userId !== "" && amountValue !== null && acknowledged;
   const needle = query.trim().toLowerCase();
   const changedRows = overrides.ok
@@ -513,7 +516,7 @@ function OverrideForm({
           onChange={(value) => setAmount(value.replace(/[^\d.]/g, ""))}
           maxLength={16}
           prefix={<span className={styles.rupee}>₹</span>}
-          hint="Enter numbers only. You can enter up to 2 decimal places."
+          error={amountMalformed ? "Enter an amount with up to 2 decimal places." : undefined}
         />
         {userId !== "" ? (
           <div className={styles.lookup}>
