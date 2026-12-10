@@ -66,6 +66,11 @@ ignorePatterns = [
 # Order matters. happydom.ts registers the DOM first; testing-library.ts then
 # loads React Testing Library, which needs `document` at import time.
 preload = ["./src/testing/happydom.ts", "./src/testing/testing-library.ts"]
+# Coverage (`bun run test:cov`). Bun collects every file a test loads, so skip
+# the test files themselves, the harness, the synced design-system copies, and
+# build scripts — the number should describe app code, not tooling.
+coverageSkipTestFiles = true
+coveragePathIgnorePatterns = ["src/testing/**", "src/theme/**", "scripts/**", "**/*.d.ts"]
 
 [install]
 # The repo rule is exact pins and nothing newer than two weeks old.

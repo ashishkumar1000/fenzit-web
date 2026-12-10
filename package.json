@@ -23,8 +23,10 @@
     "tokens": "bun scripts/build-tokens.ts",
     "sync:design-system": "bun scripts/sync-design-system.ts",
     "check:design-system": "bun scripts/check-design-system.ts",
-    "test": "bun test",
+    "test": "bun test --timeout=15000",
     "test:watch": "bun test --watch",
+    "test:cov": "bun run test --coverage --coverage-reporter=lcov",
+    "coverage:html": "genhtml coverage/lcov.info -o coverage/html",
     "deploy": "bun run build && wrangler deploy"
   },
   "dependencies": {

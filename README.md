@@ -9,6 +9,8 @@
 ![Bun](https://img.shields.io/badge/runtime-Bun-000000?logo=bun)
 ![TypeScript](https://img.shields.io/badge/language-TypeScript-3178c6?logo=typescript&logoColor=white)
 
+[![codecov](https://codecov.io/gh/ashishkumar1000/fenzit-web/branch/main/graph/badge.svg)](https://app.codecov.io/gh/ashishkumar1000/fenzit-web)
+
 [**Live site**](https://fenzit.com) · [**Latest release**](https://github.com/ashishkumar1000/fenzit-web/releases/tag/v0.1.0) · [**Quick start**](#quick-start) · [**Scripts**](#scripts)
 
 </div>
@@ -41,17 +43,31 @@ This repo uses **Bun only**. Do not run `npm`, `yarn` or `pnpm`.
 
 ## Scripts
 
-| Command                           | What it does                                                           |
-| --------------------------------- | ---------------------------------------------------------------------- |
-| `bun run dev`                     | Starts the Vite dev server                                             |
-| `bun run build`                   | Type-checks, builds, and pre-renders every public page                 |
-| `bun run test`                    | Runs the test suite (`bun test`)                                       |
-| `bun run lint`                    | `bun lint`: import direction, no string `className`, recommended rules |
-| `bun run typecheck`               | TypeScript check, no output                                            |
-| `bun run format` / `format:check` | `bun fmt` / `bun fmt --check`                                          |
-| `bun run check:styles`            | Every component has its paired `.module.css`                           |
-| `bun run check:design-system`     | Design tokens match the locked design system                           |
-| `bun run deploy`                  | Build, then `wrangler deploy` (CI runs this on `main`)                 |
+| Command                           | What it does                                                            |
+| --------------------------------- | ----------------------------------------------------------------------- |
+| `bun run dev`                     | Starts the Vite dev server                                              |
+| `bun run build`                   | Type-checks, builds, and pre-renders every public page                  |
+| `bun run test`                    | Runs the test suite (`bun test`)                                        |
+| `bun run test:cov`                | Tests + coverage, writes `coverage/lcov.info`                           |
+| `bun run coverage:html`           | Browsable report in `coverage/html` (needs `lcov`: `brew install lcov`) |
+| `bun run lint`                    | `bun lint`: import direction, no string `className`, recommended rules  |
+| `bun run typecheck`               | TypeScript check, no output                                             |
+| `bun run format` / `format:check` | `bun fmt` / `bun fmt --check`                                           |
+| `bun run check:styles`            | Every component has its paired `.module.css`                            |
+| `bun run check:design-system`     | Design tokens match the locked design system                            |
+| `bun run deploy`                  | Build, then `wrangler deploy` (CI runs this on `main`)                  |
+
+## Tests and coverage
+
+The suite runs on every push to `main` inside the deploy workflow. That run shows the totals on its own page and attaches the full HTML report as the **coverage-html** artifact.
+
+```sh
+bun run test:cov        # tests + coverage/lcov.info
+bun run coverage:html   # browsable report in coverage/html (needs lcov)
+open coverage/html/index.html
+```
+
+Bun's coverage reports functions and lines; it does not collect branch coverage yet. The [Codecov dashboard](https://app.codecov.io/gh/ashishkumar1000/fenzit-web) tracks the trend once the repo is activated on Codecov (public repos need no upload token). The percentage counts app source only — test files, the harness, theme copies and build scripts are excluded — and it is advisory: no threshold fails a run. `gh run download <run-id> -n coverage-html` pulls the report from CI.
 
 ## Pages and contact requests
 

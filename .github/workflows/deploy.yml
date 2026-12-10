@@ -46,7 +46,8 @@ jobs:
   deploy:
     needs: lint
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 25, not 15: the suite now runs with coverage (roughly 2x the runtime).
+    timeout-minutes: 25
     # The Cloudflare secrets live on this environment, not at repo level.
     environment: Fenzit-web
     env:
@@ -63,11 +64,65 @@ jobs:
         run: bun install --frozen-lockfile
 
       # Lint and format already passed in the `lint` job.
-      - name: Styles, design system, and tests
+      - name: Styles and design system
         run: |
           bun run check:styles
           bun run check:design-system
-          bun run test
+
+      # Bun's coverage reporter emits lcov only — genhtml turns it into the
+      # same HTML report the Jest repos produce, so the artifact matches.
+      # Report tooling stays best-effort: it must never block a deploy that
+      # already passed the suite. The tests themselves still block, as before.
+      - name: Install lcov
+        continue-on-error: true
+        run: sudo apt-get update && sudo apt-get install -y lcov
+
+      - name: Tests with coverage
+        run: bun run test:cov
+
+      - name: Build HTML coverage report
+        if: always()
+        continue-on-error: true
+        run: |
+          # Best-effort: a missing genhtml or a broken report must never block
+          # a deploy that already passed the suite.
+          if command -v genhtml >/dev/null && [ -s coverage/lcov.info ]; then
+            bun run coverage:html
+          fi
+
+      # The run page carries the totals, so nobody has to download the
+      # artifact to read the number. Bun writes lcov only, so lcov reads it.
+      - name: Coverage summary
+        if: always()
+        run: |
+          [ -s coverage/lcov.info ] || exit 0
+          command -v lcov >/dev/null || exit 0
+          {
+            echo "### Coverage"
+            echo '```'
+            lcov --summary coverage/lcov.info 2>&1 | grep -v '^Reading tracefile' || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Uploaded even when the suite fails: the uncovered lines are usually
+      # the most useful evidence for the failure.
+      - name: Upload HTML coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-html
+          path: coverage/html
+          if-no-files-found: warn
+
+      # Only on success: a failed suite would upload a partial, artificially
+      # low report and poison the trend baseline. The artifact above still
+      # uploads on failure, where it is useful evidence.
+      - name: Upload to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          files: coverage/lcov.info
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
 
       # `deploy` runs `bun run build` (tsc + vite) and then `wrangler deploy`.
       # VITE_API_BASE_URL is public: it is compiled into the bundle, so it is a

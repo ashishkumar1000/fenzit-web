@@ -3,6 +3,9 @@ dist/
 .wrangler/
 *.log
 
+# Coverage output (bun test --coverage)
+coverage/
+
 # Secrets and local env: never commit.
 .env
 .env.local
