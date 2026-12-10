@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
-import { adminLoader, toConsoleSubscription } from "./adminLoader";
+import { adminLoader, legacyExpired, toConsoleSubscription } from "./adminLoader";
 import type { CurrentUser } from "./adminApi";
 import { resetLeaveSummaryCacheForTests } from "./leaveSummaryCache";
 import { clearSession, writeSession } from "../../services/session";
@@ -228,4 +228,39 @@ describe("adminLoader: only the owner of an expired company is blocked", () => {
       expect(data.pendingLeaves).toBeNull();
     },
   );
+});
+
+describe("legacyExpired: the instant of expiry is already expired", () => {
+  const AT = "2026-12-10T10:00:00.000Z";
+  const at = Date.parse(AT);
+
+  function withNow(now: number, run: () => void): void {
+    const real = Date.now;
+    Date.now = () => now;
+    try {
+      run();
+    } finally {
+      Date.now = real;
+    }
+  }
+
+  it("is false with no date", () => {
+    expect(legacyExpired(null)).toBe(false);
+  });
+
+  it("is false for an unreadable date", () => {
+    expect(legacyExpired("not-a-date")).toBe(false);
+  });
+
+  it("is false one millisecond before the end", () => {
+    withNow(at - 1, () => expect(legacyExpired(AT)).toBe(false));
+  });
+
+  it("is true exactly at the end, matching the server's now >= validUntil", () => {
+    withNow(at, () => expect(legacyExpired(AT)).toBe(true));
+  });
+
+  it("is true after the end", () => {
+    withNow(at + 1, () => expect(legacyExpired(AT)).toBe(true));
+  });
 });

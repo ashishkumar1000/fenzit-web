@@ -12,10 +12,9 @@ import {
   useRouteLoaderData,
   useSearchParams,
 } from "react-router";
-// The phone menu closes when the address changes, and a return to the tab
-// asks the router to revalidate. Both are UI lifecycle tied to a navigation
-// or visibility change, not server data fetched in an effect — the router
-// loader still owns every read.
+// The phone menu closes when the address changes. That is UI lifecycle tied
+// to a navigation, not server data fetched in an effect — the router loader
+// still owns every read.
 // eslint-disable-next-line no-restricted-imports -- UI navigation/visibility sync only; no data fetched here
 import { useEffect, useRef, useState } from "react";
 import {
@@ -32,6 +31,7 @@ import {
   Settings,
   X,
 } from "lucide-react";
+import { useRevalidateOnReturn } from "../hooks/useRevalidateOnReturn";
 import { SALES_PHONE_DISPLAY, SALES_PHONE_HREF } from "../config/contact";
 import { CLIENT_ONLY_TITLES } from "../app/pageMeta";
 import { Button } from "../components/ui/Button";
@@ -40,7 +40,7 @@ import { FullPageLoader } from "../components/ui/FullPageLoader";
 import { LoadingOverlay } from "../components/ui/LoadingOverlay";
 import { SkeletonBlock, SkeletonSlot } from "../components/ui/Skeleton";
 import { ToastHost } from "../components/ui/ToastHost";
-import { sectionGroupsFor, sectionsFor } from "../features/admin/adminLoader";
+import { legacyExpired, sectionGroupsFor, sectionsFor } from "../features/admin/adminLoader";
 import { invalidateIdentityCache } from "../features/admin/identityCache";
 import { SubscriptionExpiredBlock } from "../features/trial/SubscriptionExpiredBlock";
 import { TrialRenewalReminder } from "../features/trial/TrialRenewalReminder";
@@ -402,18 +402,27 @@ export function AdminLayout() {
   );
 
   // A plan can lapse or be renewed while the console stays open. Coming back
-  // to the tab re-runs the loaders, so the block (or the restored shell) is
-  // current without polling or a clock read in the component.
+  // to the tab re-runs the loaders only when it matters: on the blocked screen
+  // (a renewal must lift it) or once the owner's plan end time has passed (so
+  // the block shows). Any other tab switch fires no API (re-running every
+  // loader is a burst on heavy pages).
   const ownerOrBlocked =
     (data.status === "ok" && data.role === "owner") || data.status === "blocked";
-  useEffect(() => {
-    if (!ownerOrBlocked) return;
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") revalidator.revalidate();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, [ownerOrBlocked, revalidator]);
+  // If the server still says "ok" after the end time (a grace period), one
+  // refresh per end date is enough; a renewal changes the date and re-arms it.
+  const refreshedFor = useRef<string | null>(null);
+  useRevalidateOnReturn(
+    ownerOrBlocked,
+    () => {
+      if (data.status === "blocked") return true;
+      if (data.status !== "ok") return false;
+      const until = data.subscription.validUntil;
+      if (!legacyExpired(until) || refreshedFor.current === until) return false;
+      refreshedFor.current = until;
+      return true;
+    },
+    revalidator.revalidate,
+  );
 
   // The failure card replaces the checking screen in place (same route), so
   // focus would stay on a removed element. Put it on the heading that says

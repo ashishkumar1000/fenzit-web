@@ -30,7 +30,7 @@ export interface ConsoleSubscription {
 
 /** A last-resort expiry read for an older backend: the server is the truth,
  *  this only keeps the block working during a rollout. */
-function legacyExpired(validUntil: string | null): boolean {
+export function legacyExpired(validUntil: string | null): boolean {
   if (validUntil === null) return false;
   const until = Date.parse(validUntil);
   // `<=` matches the server rule (`now >= validUntil`): the instant of expiry
