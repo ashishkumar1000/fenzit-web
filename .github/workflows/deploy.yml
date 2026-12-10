@@ -141,6 +141,14 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
 
+      # `deploy` runs `bun run build` (tsc + vite) and then `wrangler deploy`.
+      # VITE_API_BASE_URL is public: it is compiled into the bundle, so it is a
+      # plain value here, not a secret.
+      - name: Build and deploy
+        env:
+          VITE_API_BASE_URL: https://api.fenzit.com
+        run: bun run deploy
+
   pages:
     name: Publish coverage report
     needs: deploy
@@ -154,11 +162,3 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
-
-      # `deploy` runs `bun run build` (tsc + vite) and then `wrangler deploy`.
-      # VITE_API_BASE_URL is public: it is compiled into the bundle, so it is a
-      # plain value here, not a secret.
-      - name: Build and deploy
-        env:
-          VITE_API_BASE_URL: https://api.fenzit.com
-        run: bun run deploy
