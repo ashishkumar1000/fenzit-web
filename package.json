@@ -26,6 +26,8 @@
     "test": "bun test --timeout=15000",
     "test:watch": "bun test --watch",
     "test:cov": "bun run test --coverage --coverage-reporter=lcov",
+    "coverage:check": "node scripts/coverage-ratchet.mjs",
+    "coverage:bump": "node scripts/coverage-ratchet.mjs --update",
     "coverage:html": "genhtml coverage/lcov.info -o coverage/html",
     "deploy": "bun run build && wrangler deploy"
   },

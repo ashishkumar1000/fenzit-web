@@ -50,6 +50,10 @@ jobs:
     timeout-minutes: 25
     # The Cloudflare secrets live on this environment, not at repo level.
     environment: Fenzit-web
+    # The coverage ratchet raises coverage-baseline.json with a bot commit, so
+    # this job writes to the repo; the deploy itself only reads secrets.
+    permissions:
+      contents: write
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -148,6 +152,30 @@ jobs:
         env:
           VITE_API_BASE_URL: https://api.fenzit.com
         run: bun run deploy
+
+      # The ratchet runs after the deploy on purpose: a coverage drop must not
+      # hold back a storefront release, but it does turn this run red. Codecov
+      # posts only its patch status on main, so the committed baseline is what
+      # actually holds the line.
+      - name: Coverage ratchet
+        run: bun run coverage:check
+
+      # Raising the baseline is a bot commit on main. `[skip ci]` keeps it from
+      # starting another deploy; losing a race with a newer push only warns,
+      # because the next green run raises it again.
+      - name: Raise the coverage baseline
+        run: |
+          bun run coverage:bump
+          if [ -z "$(git status --porcelain -- coverage-baseline.json)" ]; then
+            echo "baseline already at the high-water mark"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add coverage-baseline.json
+          git commit -q --no-verify -m "chore(ci): raise the coverage baseline [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}" \
+            || echo "::warning::baseline push rejected — the next green run raises it again"
 
   pages:
     name: Publish coverage report
