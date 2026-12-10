@@ -67,7 +67,7 @@ bun run coverage:html   # browsable report in coverage/html (needs lcov)
 open coverage/html/index.html
 ```
 
-Bun's coverage reports functions and lines; it does not collect branch coverage yet. The [Codecov dashboard](https://app.codecov.io/gh/ashishkumar1000/fenzit-web) tracks the trend once `CODECOV_TOKEN` is added as a repository secret (Codecov requires a token even for public repos). The percentage counts app source only — test files, the harness, theme copies and build scripts are excluded — and it is advisory: no threshold fails a run. `gh run download <run-id> -n coverage-html` pulls the report from CI, and the full report is also published at **https://ashishkumar1000.github.io/fenzit-web/**.
+Bun's coverage reports functions and lines; it does not collect branch coverage yet. The [Codecov dashboard](https://app.codecov.io/gh/ashishkumar1000/fenzit-web) tracks the trend once `CODECOV_TOKEN` is added as a repository secret (Codecov requires a token even for public repos). The percentage counts app source only — test files, the harness, theme copies and build scripts are excluded. Bun applies a threshold per file, not to the total, so none is set locally. Codecov is the ratchet: `target: auto` compares each commit with its parent, so an improvement becomes the new benchmark by itself and a drop fails the check. `gh run download <run-id> -n coverage-html` pulls the report from CI, and the full report is also published at **https://ashishkumar1000.github.io/fenzit-web/**.
 
 ## Pages and contact requests
 
