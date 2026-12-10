@@ -80,6 +80,11 @@ jobs:
       - name: Tests with coverage
         run: bun run test:cov
 
+      # A green suite with no report is the failure this catches: a reporter
+      # config change would otherwise leave every later step silently empty.
+      - name: Verify coverage report
+        run: test -s coverage/lcov.info
+
       - name: Build HTML coverage report
         if: always()
         continue-on-error: true
@@ -114,6 +119,18 @@ jobs:
           path: coverage/html
           if-no-files-found: warn
 
+      # The same report is also published at the Pages URL the README links.
+      - name: Stage the report for Pages
+        if: always()
+        run: |
+          mkdir -p _site
+          if [ -d coverage/html ]; then cp -R coverage/html/. _site/; fi
+
+      - uses: actions/upload-pages-artifact@v5
+        if: always()
+        with:
+          path: _site
+
       # Only on success: a failed suite would upload a partial, artificially
       # low report and poison the trend baseline. The artifact above still
       # uploads on failure, where it is useful evidence.
@@ -123,6 +140,20 @@ jobs:
           files: coverage/lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
+
+  pages:
+    name: Publish coverage report
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
 
       # `deploy` runs `bun run build` (tsc + vite) and then `wrangler deploy`.
       # VITE_API_BASE_URL is public: it is compiled into the bundle, so it is a

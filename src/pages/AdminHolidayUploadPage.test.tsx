@@ -115,6 +115,9 @@ function pickFile(container: HTMLElement, file: File): void {
 async function openConfirmPopup(container: HTMLElement, rows: Array<[string, string | null]>) {
   pickFile(container, await sheetFile(rows));
   await screen.findByText("Add 1 holiday to the calendar?", {}, PAGE_WAIT);
+  // The dialog renders its action row a tick after the heading; click it only
+  // once it exists, or a loaded CI runner races the assertion below.
+  await screen.findByRole("button", { name: "Add 1 holiday" }, PAGE_WAIT);
 }
 
 describe("AdminHolidayUploadPage: the error table", () => {
