@@ -148,6 +148,16 @@ describe("Payroll: the runs tab", () => {
     );
   });
 
+  it("asks before a completed month is calculated again", async () => {
+    payroll.runs.history = [runRow({ month: "2026-11", status: "completed" })];
+    renderPayrollAt("/admin/company/payroll?tab=runs&month=2026-11");
+    fireEvent.click(await screen.findByRole("button", { name: "Calculate Again" }));
+    expect(screen.getByText(/replaces this month.s salary slips/i)).toBeTruthy();
+    expect(sentRequests().some((r) => r.url.includes("/payroll/runs") && r.method === "POST")).toBe(
+      false,
+    );
+  });
+
   it("keeps the month's slips when the confirm is declined", async () => {
     payroll.runs.history = [
       runRow({ month: "2026-11", status: "failed", errorMessage: "the run stopped" }),

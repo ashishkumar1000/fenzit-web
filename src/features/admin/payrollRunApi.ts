@@ -11,10 +11,18 @@ import { ApiError, apiFetch } from "../../services/api";
 
 export type PayrollRunStatus = "queued" | "running" | "completed" | "failed";
 
+/** The run engine's skip codes. The web only links the two it can fix. */
+export type RunSkipReason =
+  "missing_join_date" | "not_configured" | "empty_window" | "never_enrolled";
+
 export interface RunSkip {
   employee: string;
+  /** The skipped member's stable user id. Only this id is trusted; a run
+   *  stored before it was added has none, and gets no link rather than a
+   *  guess by display name. */
+  userId?: string;
   /** missing_join_date | not_configured | empty_window | never_enrolled. */
-  reason: string;
+  reason: RunSkipReason;
   /** The BE's own plain-English sentence — rendered verbatim. */
   detail: string;
 }

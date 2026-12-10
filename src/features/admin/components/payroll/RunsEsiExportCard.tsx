@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { CheckCircle2, TriangleAlert, X } from "lucide-react";
 import { ApiError } from "../../../../services/api";
 import { readSession } from "../../../../services/session";
 import { toastIfSessionEnded } from "../../../../components/ui/toastStore";
@@ -177,6 +177,9 @@ export function RunsEsiExportCard({
       >
         {state.kind === "done" ? (
           <>
+            <span className={styles.noticeIcon} aria-hidden="true">
+              {state.warnings.length > 0 ? <TriangleAlert size={18} /> : <CheckCircle2 size={18} />}
+            </span>
             <div className={styles.noticeText}>
               <p className={styles.saved}>{savedLine}</p>
               {state.warnings.length > 0 ? (

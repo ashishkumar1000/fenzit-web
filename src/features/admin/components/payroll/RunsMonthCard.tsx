@@ -65,10 +65,11 @@ export function MonthCard({
   const busy = useNavigation().state !== "idle";
   const result = action !== undefined && isRunResult(action, "run-trigger") ? action : null;
   const inFlight = run?.status === "queued" || run?.status === "running";
-  // A re-run replaces that month's slips, so it asks first; a first
-  // calculation does not.
+  // A re-run replaces that month's slips, so it asks first — whether the
+  // previous attempt failed or already completed. A first calculation does
+  // not ask.
   const [confirming, setConfirming] = useState(false);
-  const rerun = inFlight || run?.status === "failed";
+  const rerun = inFlight || run?.status === "failed" || run?.status === "completed";
   // D5: the divisor moved after this run, so its slips would freeze a
   // divisor the month is no longer on. A null lastRunDivisor counts as
   // different — the backend's lock rule does the same.

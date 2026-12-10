@@ -7,6 +7,39 @@
   /* Shrinkable: a wide table inside a card must scroll, never widen the page. */
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
+  /* The two-column workspace follows the content width, not the viewport:
+     the console sidebar leaves much less room than the window suggests. */
+  container-type: inline-size;
+}
+
+/* The month's own facts and its primary action, kept together above the
+   run workspace. */
+.monthBlock {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* The run workspace: the calculation and its summary on the left, the
+   approve/lock rail on the right once a run is complete. */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+@container (min-width: 920px) {
+  .workspace[data-rail="true"] {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+  }
+}
+
+.main,
+.rail {
+  display: grid;
+  align-content: start;
+  min-inline-size: 0;
+  gap: var(--space-5);
 }
 
 .card {
@@ -66,10 +99,6 @@
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-strong);
-}
-
-.panelLede {
-  composes: panelLede from "./panelChrome.module.css";
 }
 
 .hint {

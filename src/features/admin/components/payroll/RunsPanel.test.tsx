@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import type { PayrollMonthStatusView } from "../../payrollViews";
-import type { PayrollRunView } from "../../payrollRunApi";
+import type { LockView, PayrollRunView } from "../../payrollRunApi";
 import { RunsPanel } from "./RunsPanel";
 
 // The Runs tab's failed calculation: the month's own retry sits in the month
@@ -41,7 +41,20 @@ function runRow(overrides: Partial<PayrollRunView> = {}): PayrollRunView {
   };
 }
 
-function renderPanel(run: PayrollRunView | null, history: PayrollRunView[] = []) {
+/**
+ * The Runs tab's layout: the finish rail exists for a completed current
+ * month, stays out of a read-only past month, and carries a lock receipt
+ * under its own label. (The failed-calculation cases follow below.)
+ */
+function renderPanel(
+  run: PayrollRunView | null,
+  history: PayrollRunView[] = [],
+  options: {
+    viewingOther?: boolean;
+    lock?: LockView | null;
+    status?: Partial<PayrollMonthStatusView>;
+  } = {},
+) {
   const router = createMemoryRouter(
     [
       {
@@ -50,13 +63,13 @@ function renderPanel(run: PayrollRunView | null, history: PayrollRunView[] = [])
           <RunsPanel
             month="2026-11"
             salaryMonth="2026-11"
-            viewingOther={false}
+            viewingOther={options.viewingOther ?? false}
             isOwner
-            monthStatus={{ ok: true, data: monthStatus() }}
+            monthStatus={{ ok: true, data: monthStatus(options.status) }}
             run={run}
             runStale={false}
             history={history}
-            lock={{ ok: true, data: null }}
+            lock={{ ok: true, data: options.lock ?? null }}
             members={{ ok: true, data: [] }}
           />
         ),
@@ -66,6 +79,41 @@ function renderPanel(run: PayrollRunView | null, history: PayrollRunView[] = [])
   );
   return render(<RouterProvider router={router} />);
 }
+
+describe("Runs tab: the finish workspace", () => {
+  it("puts approve and lock in a finish rail for a completed month", () => {
+    renderPanel(runRow({ status: "completed" }), [runRow({ status: "completed" })]);
+    const rail = screen.getByRole("complementary", { name: "Finish this month" });
+    expect(within(rail).getByRole("heading", { name: "Lock This Month" })).toBeInTheDocument();
+  });
+
+  it("keeps the finish rail out of a read-only past month", () => {
+    renderPanel(runRow({ status: "completed" }), [runRow({ status: "completed" })], {
+      viewingOther: true,
+    });
+    expect(screen.queryByRole("complementary", { name: "Finish this month" })).toBeNull();
+  });
+
+  it("shows a locked month's receipt in a rail labelled for the lock", () => {
+    const lock: LockView = {
+      month: "2026-11",
+      lockedAt: "2026-11-25T03:20:00.000Z",
+      lockedBy: "u-owner",
+      confirmation: {
+        statement: "November 2026's payroll is now final.",
+        permanence: "A lock cannot be undone.",
+        remedy: "Corrections ride the next month's off-cycle lines.",
+        stagedOffCycleLines: [],
+      },
+    };
+    renderPanel(runRow({ status: "completed" }), [runRow({ status: "completed" })], {
+      lock,
+      status: { locked: true },
+    });
+    const rail = screen.getByRole("complementary", { name: "Month lock" });
+    expect(within(rail).getByRole("heading", { name: "Month Locked" })).toBeInTheDocument();
+  });
+});
 
 describe("Runs tab: a failed salary calculation", () => {
   it("shows the failure card with the alert copy and the quiet scene", () => {

@@ -100,89 +100,108 @@ export function RunsPanel({
   // when the month can actually run (otherwise runBlockedReason explains).
   const showLooseEnds =
     !viewingOther && status.canRun && !status.locked && run?.status !== "completed";
+  // The finish rail (approve + lock) exists for a completed, current month;
+  // a lock receipt must still render in any month it is read for.
+  const showRail =
+    lock.data !== null || (!viewingOther && !status.locked && run?.status === "completed");
   return (
     <div className={styles.stack}>
-      <p className={styles.panelLede}>
-        Use this page to calculate employee salaries for a month.
-        <br />
-        You can check salary details, start salary calculations and see the results.
-      </p>
-      <RunsReminder
-        status={status}
-        ownerName={status.ownerName}
-        isOwner={isOwner}
-        month={month}
-        viewingOther={viewingOther}
-      />
-      {viewingOther ? null : (
-        <StagedExtrasNotice
-          month={salaryMonth}
+      <div className={styles.monthBlock}>
+        <RunsReminder
           status={status}
-          hasCompletedRun={
-            run?.status === "completed" ||
-            history.some((r) => r.month === salaryMonth && r.status === "completed")
-          }
+          ownerName={status.ownerName}
+          isOwner={isOwner}
+          month={month}
+          viewingOther={viewingOther}
         />
-      )}
-      {showLooseEnds ? <LooseEnds status={status} /> : null}
-      <MonthCard
-        month={month}
-        salaryMonth={salaryMonth}
-        viewingOther={viewingOther}
-        status={status}
-        run={run}
-        members={members.data}
-      />
-      {run !== null ? <RunCard run={run} /> : null}
-      {run !== null && runStale ? (
-        <div className={styles.card}>
-          <p className={styles.hint} role="status">
-            Salary calculation has been running for more than 15 minutes.
-            <br />
-            It may have stopped working.
-            <br />
-            You can start the salary calculation again. This will start a fresh calculation for the
-            month.
-          </p>
+        {viewingOther ? null : (
+          <StagedExtrasNotice
+            month={salaryMonth}
+            status={status}
+            hasCompletedRun={
+              run?.status === "completed" ||
+              history.some((r) => r.month === salaryMonth && r.status === "completed")
+            }
+          />
+        )}
+        {showLooseEnds ? <LooseEnds status={status} /> : null}
+        <MonthCard
+          month={month}
+          salaryMonth={salaryMonth}
+          viewingOther={viewingOther}
+          status={status}
+          run={run}
+          members={members.data}
+        />
+      </div>
+      <div className={styles.workspace} data-rail={showRail ? "true" : undefined}>
+        <div className={styles.main}>
+          {run !== null ? <RunCard run={run} /> : null}
+          {run !== null && runStale ? (
+            <div className={styles.card}>
+              <p className={styles.hint} role="status">
+                Salary calculation has been running for more than 15 minutes.
+                <br />
+                It may have stopped working.
+                <br />
+                You can start the salary calculation again. This will start a fresh calculation for
+                the month.
+              </p>
+            </div>
+          ) : null}
+          {run !== null && run.status === "completed" ? (
+            <RunsSummaryCard
+              run={run}
+              members={members.data}
+              locked={lock.data !== null || status.locked}
+              readOnly={viewingOther}
+            />
+          ) : null}
+          {run !== null && run.status === "failed" && run.errorMessage !== null ? (
+            <div className={styles.card}>
+              <div className={styles.failedLayout}>
+                <div className={styles.failedBody}>
+                  <h2 className={styles.panelTitle}>Salary Calculation Failed</h2>
+                  <p className={styles.failedCopy} role="alert">
+                    We could not finish this salary calculation. Start it again to retry. If it
+                    keeps failing, send us the month and the time it failed.
+                  </p>
+                </div>
+                <div className={styles.failedArt}>
+                  <RunFailedArt />
+                </div>
+              </div>
+            </div>
+          ) : null}
         </div>
-      ) : null}
-      {run !== null && run.status === "completed" ? <RunsSummaryCard run={run} /> : null}
+        {showRail ? (
+          <aside
+            className={styles.rail}
+            aria-label={lock.data !== null ? "Month lock" : "Finish this month"}
+          >
+            <RunsApprovalCard
+              month={month}
+              status={status}
+              run={run}
+              isOwner={isOwner}
+              viewingOther={viewingOther}
+            />
+            <RunsLockCard
+              month={month}
+              status={status}
+              run={run}
+              lock={lock.data}
+              isOwner={isOwner}
+              viewingOther={viewingOther}
+            />
+          </aside>
+        ) : null}
+      </div>
       <RunsEsiExportCard
         key={month}
         month={month}
         run={run}
         runStale={runStale}
-        viewingOther={viewingOther}
-      />
-      {run !== null && run.status === "failed" && run.errorMessage !== null ? (
-        <div className={styles.card}>
-          <div className={styles.failedLayout}>
-            <div className={styles.failedBody}>
-              <h2 className={styles.panelTitle}>Salary Calculation Failed</h2>
-              <p className={styles.failedCopy} role="alert">
-                We could not finish this salary calculation. Start it again to retry. If it keeps
-                failing, send us the month and the time it failed.
-              </p>
-            </div>
-            <div className={styles.failedArt}>
-              <RunFailedArt />
-            </div>
-          </div>
-        </div>
-      ) : null}
-      <RunsApprovalCard
-        month={month}
-        status={status}
-        run={run}
-        isOwner={isOwner}
-        viewingOther={viewingOther}
-      />
-      <RunsLockCard
-        month={month}
-        status={status}
-        run={run}
-        lock={lock.data}
-        isOwner={isOwner}
         viewingOther={viewingOther}
       />
       <RunsHistoryCard history={history} chosenMonth={month} salaryMonth={salaryMonth} />
