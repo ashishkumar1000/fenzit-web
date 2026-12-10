@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { CheckCircle2, TriangleAlert, X } from "lucide-react";
+import { CheckCircle2, Download, TriangleAlert, X } from "lucide-react";
 import { ApiError } from "../../../../services/api";
 import { readSession } from "../../../../services/session";
 import { toastIfSessionEnded } from "../../../../components/ui/toastStore";
@@ -7,6 +7,7 @@ import { messageForError } from "../../../../utils/errorMessages";
 import { fmtMonthHead } from "../../payrollFormat";
 import type { PayrollRunView } from "../../payrollRunApi";
 import { downloadEsiMcExport } from "../../esiMcExportApi";
+import { RunsNoticeArt } from "./RunsNoticeArt";
 import styles from "./RunsEsiExportCard.module.css";
 
 type ExportState =
@@ -23,18 +24,20 @@ function blockedReason(
 ): string | null {
   if (run === null) {
     return viewingOther
-      ? "This month has no salary run to export."
-      : "Run payroll for this month first.";
+      ? "This month has no salary calculation to export."
+      : "Calculate salary for this month first.";
   }
-  if (runStale) return "Salary calculation may have stopped. Run payroll again before downloading.";
+  if (runStale) {
+    return "The salary calculation may have stopped. Calculate salary again before downloading.";
+  }
   if (run.status === "queued" || run.status === "running") {
-    return "Salary calculation is still running. Download the file once it finishes.";
+    return "The salary calculation is still running. Download the file once it finishes.";
   }
   if (run.status === "completed" && run.summary?.status === "no_employees") {
-    return "No employee was in this month's salary run.";
+    return "This month's calculation had no employees.";
   }
   if (run.status === "failed") {
-    return "The salary calculation did not finish. Run payroll again first.";
+    return "The salary calculation did not finish. Calculate salary again first.";
   }
   return null;
 }
@@ -43,15 +46,15 @@ function blockedReason(
  *  rides the shared map (session, permission, network). */
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError && error.status === 404) {
-    return "Run payroll for this month first.";
+    return "Calculate salary for this month first.";
   }
   if (error instanceof ApiError && error.status === 422) {
-    return "No employee is covered by ESI this month, or the month is invalid.";
+    return "No employee is covered by ESI this month, or the month is not valid.";
   }
   // A 200 that was not the sheet (a proxy interstitial) has no BE code; the
   // generic map would only say "Something went wrong".
   if (error instanceof ApiError && error.status === 200) {
-    return "We could not download the ESIC file. Please try again.";
+    return "We could not download the ESI file. Please try again.";
   }
   return messageForError(error);
 }
@@ -76,8 +79,8 @@ function saveBlob(blob: Blob, filename: string): boolean {
 }
 
 /**
- * The ESIC monthly-contribution file, downloaded from the Runs tab after a
- * salary run. The result (row count plus every person the BE left out) is an
+ * The ESI monthly-contribution file, downloaded from the Runs tab after a
+ * calculation. The result (row count plus every person the BE left out) is an
  * inline notice that stays until the owner dismisses it or exports again —
  * never a toast, because who was left out must be read before filing.
  */
@@ -133,20 +136,23 @@ export function RunsEsiExportCard({
   const savedLine =
     state.kind === "done"
       ? state.rows === null
-        ? "ESIC file saved."
-        : `ESIC file saved: ${state.rows} ${state.rows === 1 ? "employee" : "employees"}.`
+        ? "ESI file saved."
+        : `ESI file saved: ${state.rows} ${state.rows === 1 ? "employee" : "employees"}.`
       : "";
 
   return (
     <section className={styles.card} aria-labelledby={titleId}>
-      <h2 id={titleId} className={styles.panelTitle}>
-        ESIC Monthly Return
-      </h2>
-      <p className={styles.panelLede}>
-        Download the ESIC monthly contribution file for {fmtMonthHead(month)} after the salary
-        calculation has finished.
-      </p>
-      <div className={styles.actionRow}>
+      <div className={styles.head}>
+        <div className={styles.body}>
+          <h2 id={titleId} className={styles.panelTitle}>
+            ESI monthly return
+          </h2>
+          <p className={styles.panelLede}>
+            Download the ESI monthly contribution file for {fmtMonthHead(month)} once the
+            calculation finishes.
+          </p>
+        </div>
+        <RunsNoticeArt kind="esi" />
         <button
           type="button"
           className={styles.button}
@@ -154,7 +160,8 @@ export function RunsEsiExportCard({
           disabled={blocked !== null || working}
           aria-busy={working ? true : undefined}
         >
-          {working ? "Preparing…" : "Download ESIC file"}
+          <Download size={16} aria-hidden="true" />
+          {working ? "Preparing…" : "Download ESI file"}
         </button>
       </div>
       {blocked !== null && state.kind !== "error" ? (
@@ -194,7 +201,7 @@ export function RunsEsiExportCard({
               type="button"
               className={styles.dismiss}
               onClick={() => setState({ kind: "idle" })}
-              aria-label="Dismiss ESIC file result"
+              aria-label="Dismiss ESI file result"
             >
               <X size={16} aria-hidden="true" />
             </button>

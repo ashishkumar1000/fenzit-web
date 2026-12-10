@@ -27,10 +27,7 @@
 }
 
 .panelTitle {
-  margin: 0;
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-strong);
+  composes: panelTitle from "./panelChrome.module.css";
 }
 
 /* The card's head: a tinted chip, then the title and its paragraph on the

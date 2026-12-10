@@ -34,26 +34,26 @@ export function StagedExtrasNotice({
   if (!hasCompletedRun) {
     const one = staged.count === 1;
     return notice(
-      `${count(staged.count)} staged for ${monthName}. ${one ? "It" : "They"} will be included when you run ${monthName}.`,
+      `${count(staged.count)} staged for ${monthName}. ${one ? "It" : "They"} will be included when you calculate salary for ${monthName}.`,
       month,
     );
   }
   if (late > 0 && skipped === 0) {
     const one = late === 1;
     return notice(
-      `${count(late)} added after ${monthName} was calculated. Run ${monthName} again to include ${one ? "it" : "them"}, or cancel any for employees who have left.`,
+      `${count(late)} added after ${monthName} was calculated. Calculate ${monthName} again to include ${one ? "it" : "them"}, or cancel any for employees who have left.`,
       month,
     );
   }
   if (late === 0) {
     const one = skipped === 1;
     return notice(
-      `${count(skipped)} for ${monthName} ${one ? "was" : "were"} skipped by the last salary run. Fix the employee details and run ${monthName} again, or cancel ${one ? "it" : "them"}.`,
+      `${count(skipped)} for ${monthName} ${one ? "was" : "were"} skipped in the last salary calculation. Fix the employee details and calculate ${monthName} again, or cancel ${one ? "it" : "them"}.`,
       month,
     );
   }
   return notice(
-    `${count(staged.count)} for ${monthName} are not in the last salary run: ${late} added after it was calculated and ${skipped} skipped. Fix the employee details and run ${monthName} again, or cancel any for employees who have left.`,
+    `${count(staged.count)} for ${monthName} are not in the last salary calculation: ${late} added after it was calculated and ${skipped} skipped. Fix the employee details and calculate ${monthName} again, or cancel any for employees who have left.`,
     month,
   );
 }

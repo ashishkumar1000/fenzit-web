@@ -49,7 +49,7 @@ describe("Payroll: the statutory tab", () => {
 
     await screen.findByText("PF Deduction");
     expect(pfSwitch().checked).toBe(true);
-    expect(screen.getByText("Enabled")).toBeInTheDocument();
+    expect(screen.getByText("Deducting")).toBeInTheDocument();
     // The count comes from the exclusions on file, not from a guess.
     expect(excludedCount()).toHaveTextContent("2 excluded");
   });
@@ -59,14 +59,14 @@ describe("Payroll: the statutory tab", () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("PF Deduction");
 
-    fireEvent.click(screen.getByRole("button", { name: "PF Rules" }));
+    fireEvent.click(screen.getByRole("button", { name: "PF rules" }));
 
-    const dialog = screen.getByRole("dialog", { name: "PF Rules & Coverage" });
+    const dialog = screen.getByRole("dialog", { name: "PF rules and coverage" });
     expect(dialog).toBeTruthy();
     expect(dialog).toHaveTextContent("12% of Basic Salary");
     expect(dialog).toHaveTextContent("As per government rules");
     expect(dialog).toHaveTextContent(
-      "Deduct PF only for employees with a PF account number and UAN.",
+      "Deduct PF only for employees with a PF account number and a UAN.",
     );
     expect(dialog).toHaveTextContent("Needs a PF account number and a UAN");
     expect(dialog).toHaveTextContent("Both, or no PF is deducted");
@@ -121,7 +121,7 @@ describe("Payroll: the statutory tab", () => {
   it("names the date a first policy will start from", async () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("PF Deduction");
-    fireEvent.click(screen.getByRole("button", { name: "PF Rules" }));
+    fireEvent.click(screen.getByRole("button", { name: "PF rules" }));
     expect(screen.getByRole("dialog")).toHaveTextContent(`Starts from${fmtDay(istToday())}`);
   });
 
@@ -137,13 +137,13 @@ describe("Payroll: the statutory tab", () => {
     expect(excludedCount()).toHaveTextContent("1 excluded");
 
     fireEvent.click(screen.getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by PF" });
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by PF" });
     expect(within(dialog).getByText("Bunty R")).toBeTruthy();
     // Asha has a UAN but no PF account number, and her row is locked.
     expect(within(dialog).getByText("Missing PF account number")).toBeTruthy();
-    expect(within(dialog).queryByLabelText(/Do not apply PF to Asha/)).toBeNull();
+    expect(within(dialog).queryByLabelText(/Do not deduct PF from Asha/)).toBeNull();
     const lockedSwitch = within(dialog).getByLabelText(
-      "PF is not deducted from Asha V — Missing PF account number",
+      "Asha V does not pay PF — Missing PF account number",
     ) as HTMLInputElement;
     expect(lockedSwitch.disabled).toBe(true);
     expect(lockedSwitch.checked).toBe(false);
@@ -158,7 +158,7 @@ describe("Payroll: the statutory tab", () => {
     expect(within(dialog).queryByText("Asha V")).toBeNull();
 
     // Bunty is excluded already; turn it off and save the one change.
-    fireEvent.click(within(dialog).getByLabelText("Do not apply PF to Bunty R"));
+    fireEvent.click(within(dialog).getByLabelText("Do not deduct PF from Bunty R"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
 
     await waitFor(() =>
@@ -178,7 +178,7 @@ describe("Payroll: the statutory tab", () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("PF Deduction");
     fireEvent.click(screen.getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by PF" });
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by PF" });
 
     // Both numbers: only the person PF can apply to.
     fireEvent.click(within(dialog).getByRole("button", { name: "With PF details" }));
@@ -212,10 +212,10 @@ describe("Payroll: the statutory tab", () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("PF Deduction");
     fireEvent.click(screen.getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by PF" });
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by PF" });
 
     fireEvent.click(within(dialog).getByRole("button", { name: "With PF details" }));
-    expect(within(dialog).getByText("No employees have both numbers")).toBeTruthy();
+    expect(within(dialog).getByText("No employee has both numbers")).toBeTruthy();
     expect(
       within(dialog).getByText(
         "Add a PF account number and a UAN in an employee's profile to include them here.",
@@ -233,11 +233,11 @@ describe("Payroll: the statutory tab", () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("PF Deduction");
     fireEvent.click(screen.getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by PF" });
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by PF" });
 
     // One comes out of the list, one goes in, one save carries both.
-    fireEvent.click(within(dialog).getByLabelText("Do not apply PF to Bunty R"));
-    fireEvent.click(within(dialog).getByLabelText("Do not apply PF to Esha K"));
+    fireEvent.click(within(dialog).getByLabelText("Do not deduct PF from Bunty R"));
+    fireEvent.click(within(dialog).getByLabelText("Do not deduct PF from Esha K"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => {
@@ -273,8 +273,8 @@ describe("Payroll: the statutory tab", () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("PF Deduction");
     fireEvent.click(screen.getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by PF" });
-    fireEvent.click(within(dialog).getByLabelText("Do not apply PF to Bunty R"));
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by PF" });
+    fireEvent.click(within(dialog).getByLabelText("Do not deduct PF from Bunty R"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
 
     // The refusal keeps the dialog open, so its reason must be inside it.
@@ -288,7 +288,7 @@ describe("Payroll: the statutory tab", () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("PF Deduction");
     await waitFor(() => expect(pfSwitch().checked).toBe(false));
-    fireEvent.click(screen.getByRole("button", { name: "PF Rules" }));
+    fireEvent.click(screen.getByRole("button", { name: "PF rules" }));
     expect(screen.getByRole("dialog")).toHaveTextContent(`Starts from${fmtDay("2026-11-01")}`);
     fireEvent.click(screen.getByRole("button", { name: "Got it" }));
 
@@ -349,7 +349,7 @@ describe("Payroll: the statutory tab", () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("PF Deduction");
     fireEvent.click(screen.getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by PF" });
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by PF" });
     const sw = within(dialog).getByLabelText(
       "Cannot change PF for Farah K — Only the first admin above them or the owner can change this",
     ) as HTMLInputElement;
@@ -367,7 +367,7 @@ describe("Payroll: the statutory tab", () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("PF Deduction");
     fireEvent.click(screen.getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by PF" });
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by PF" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Missing PF details" }));
     expect(within(dialog).getByText("Everyone has both numbers")).toBeTruthy();
     expect(
@@ -390,7 +390,7 @@ describe("Payroll: the statutory tab", () => {
     expect(screen.getByRole("alert")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try Again" })).toBeTruthy();
     // The policy switch above it still works.
-    expect(screen.getByRole("button", { name: "PF Rules" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "PF rules" })).toBeTruthy();
   });
 
   it("mutes PF Deduction and hides the exclusions while PF is off", async () => {
@@ -435,18 +435,18 @@ describe("Payroll: the statutory tab", () => {
     expect(excludedCount()).toHaveTextContent("0 excluded");
 
     fireEvent.click(screen.getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by PF" });
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by PF" });
     // Each locked row names exactly what is missing.
     expect(within(dialog).getByText("Missing UAN")).toBeTruthy();
     expect(within(dialog).getByText("Missing PF account number")).toBeTruthy();
-    expect(within(dialog).getAllByText("Missing PF account number and UAN")).toHaveLength(2);
+    expect(within(dialog).getAllByText("Missing PF account number or UAN")).toHaveLength(2);
     const asha = within(dialog).getByLabelText(
-      "PF is not deducted from Asha V — Missing UAN",
+      "Asha V does not pay PF — Missing UAN",
     ) as HTMLInputElement;
     expect(asha.disabled).toBe(true);
     expect(asha.checked).toBe(false);
 
-    fireEvent.click(within(dialog).getByLabelText("Do not apply PF to Bunty R"));
+    fireEvent.click(within(dialog).getByLabelText("Do not deduct PF from Bunty R"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => {

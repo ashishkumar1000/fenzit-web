@@ -6,7 +6,7 @@ import { renderRouted, resetFake } from "../../../../testing/extrasKit";
 
 afterEach(resetFake);
 
-const EMPTY_TITLE = "No deductions have been added yet.";
+const EMPTY_TITLE = "No deductions yet.";
 const EMPTY_GUIDANCE = "Add your first deduction and it will apply from the month you choose.";
 
 function head(overrides: Partial<DeductionHeadView> = {}): DeductionHeadView {
@@ -33,7 +33,7 @@ describe("Deductions panel: first run", () => {
 
   it("keeps the add control reachable from the empty state", () => {
     renderRouted(<DeductionsPanel heads={{ ok: true, data: [] }} />);
-    expect(screen.getByRole("button", { name: "Add Deduction" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add deduction" })).toBeInTheDocument();
   });
 
   it("shows the table, and no setup block, once a head exists", () => {

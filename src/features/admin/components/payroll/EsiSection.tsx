@@ -125,7 +125,7 @@ export function EsiSection({
               }}
             >
               <Info size={16} strokeWidth={2} aria-hidden="true" />
-              ESI rules and settings
+              ESI rules
             </button>
             <label className={styles.switch}>
               <input
@@ -165,7 +165,7 @@ export function EsiSection({
             <RuleRow term="Rounding" value={ESI_ROUNDING_WORDS[values.rounding]} />
             <RuleRow term="Wage base" value={ESI_WAGE_BASE_WORDS[values.wageBase]} />
             <RuleRow
-              term="Effective"
+              term="Applies from"
               value={
                 current !== null
                   ? `In force from ${fmtDay(appliedFrom(current.effectiveFrom))}`
@@ -174,19 +174,19 @@ export function EsiSection({
             />
           </dl>
           <p className={styles.note}>
-            ESI is deducted for employees with an ESI number whose monthly wage is within the
-            ceiling, unless you exclude them. Coverage is checked every month.
+            Employees with an ESI number and a monthly wage within the ceiling pay ESI, unless you
+            exclude them. We check coverage every month.
           </p>
           {nextChange === null ? null : (
             <p className={styles.note}>
-              New rules are scheduled from {fmtDay(appliedFrom(nextChange.effectiveFrom))}.
+              New rules start from {fmtDay(appliedFrom(nextChange.effectiveFrom))}.
             </p>
           )}
         </>
       ) : null}
       {!covered && current === null && nextChange !== null ? (
         <p className={styles.note}>
-          Rules are scheduled from {fmtDay(appliedFrom(nextChange.effectiveFrom))}.
+          Rules start from {fmtDay(appliedFrom(nextChange.effectiveFrom))}.
         </p>
       ) : null}
       <dialog
@@ -206,7 +206,7 @@ export function EsiSection({
             <ClipboardCheck size={22} strokeWidth={2} />
           </span>
           <h2 id={rulesTitleId} className={panel.rulesTitle}>
-            ESI Rules &amp; Coverage
+            ESI rules and coverage
           </h2>
           <form method="dialog" className={panel.rulesCloseForm}>
             <button

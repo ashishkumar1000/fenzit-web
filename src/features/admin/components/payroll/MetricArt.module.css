@@ -1,0 +1,18 @@
+/* The tile's faint scene: outline in the tinted blue, watermark strength,
+   anchored low-right so the label and the number keep clean ground. */
+.art {
+  position: absolute;
+  inset-block-end: var(--space-2);
+  inset-inline-end: var(--space-2);
+  inline-size: 80px;
+  block-size: 80px;
+  color: var(--color-primary);
+  opacity: 0.15;
+  pointer-events: none;
+}
+
+.art svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}

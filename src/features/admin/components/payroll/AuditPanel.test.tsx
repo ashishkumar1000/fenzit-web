@@ -82,7 +82,7 @@ function rowControls(): HTMLElement[] {
 function dateBands(): HTMLElement[] {
   return screen
     .getAllByRole("button")
-    .filter((button) => button.closest("h2") !== null) as HTMLElement[];
+    .filter((button) => button.closest("h3") !== null) as HTMLElement[];
 }
 
 describe("Audit panel: first run", () => {
@@ -104,14 +104,21 @@ describe("Audit panel: first run", () => {
     expect(screen.queryByText(EMPTY_GUIDANCE)).toBeNull();
   });
 
-  it("holds one heading outline in both states: h1, then h2", () => {
+  it("holds one heading outline in both states: card title, then date bands", () => {
     const empty = render(<AuditPanel entries={{ ok: true, data: [] }} members={members} />);
-    expect(screen.getAllByRole("heading").map((h) => Number(h.tagName.slice(1)))).toEqual([2]);
+    const headingLevels = screen.getAllByRole("heading").map((h) => Number(h.tagName.slice(1)));
+    // The card title, then the empty state's own heading — both rank 2.
+    expect(headingLevels.every((level) => level === 2)).toBe(true);
+    expect(screen.getByRole("heading", { level: 2, name: "History" })).toBeInTheDocument();
     empty.unmount();
 
+    // The card title is the section; each date band is a subsection under it,
+    // so a band never claims the same rank as the card it sits in.
     renderAudit();
     const levels = screen.getAllByRole("heading").map((h) => Number(h.tagName.slice(1)));
-    expect(levels).toEqual([2, 2]);
+    expect(levels[0]).toBe(2);
+    expect(levels.slice(1).every((level) => level === 3)).toBe(true);
+    expect(levels.length).toBeGreaterThan(1);
   });
 
   it("a failed read reports the failure, never an empty history", () => {
@@ -364,7 +371,7 @@ describe("Audit panel: the date bands", () => {
     ]);
     const bands = screen.getAllByRole("region");
     expect(bands).toHaveLength(2);
-    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent ?? "");
+    const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent ?? "");
     expect(headings[0]).toMatch(/20 Nov/);
     expect(headings[1]).toMatch(/19 Nov/);
   });

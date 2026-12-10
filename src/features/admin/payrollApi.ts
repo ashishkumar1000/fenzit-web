@@ -16,6 +16,7 @@ import type {
   PayrollSettingsView,
   SalaryComponentView,
   SalaryRevisionReportView,
+  SalaryStructurePreviewView,
   SalaryStructureView,
   TdsConfigView,
 } from "./payrollViews";
@@ -106,6 +107,27 @@ export function saveStructure(
       method: "PUT",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      signal,
+    },
+  );
+}
+
+/** What a draft's lines would pay, priced by the BE's own evaluator: the
+ *  monthly gross and each line's computed amount. Nothing is written, and no
+ *  effective date is involved — this is the editor's running figure, so the
+ *  browser never works out a percentage itself. */
+export function previewStructure(
+  token: string,
+  userId: string,
+  lines: StructureLineInput[],
+  signal?: AbortSignal,
+): Promise<SalaryStructurePreviewView> {
+  return apiFetch<SalaryStructurePreviewView>(
+    `/api/v1/members/${encodeURIComponent(userId)}/salary-structures/preview`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ lines }),
       signal,
     },
   );

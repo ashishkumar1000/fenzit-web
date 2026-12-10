@@ -8,10 +8,12 @@ import type { PayrollMonthStatusView } from "./payrollViews";
 import {
   fetchMonthLock,
   fetchPayrollAudit,
+  fetchRunOverrides,
   fetchRuns,
   type AuditEntryView,
   type LockView,
   type PayrollRunView,
+  type RunOverrideRowView,
 } from "./payrollRunApi";
 import type { PayrollTab } from "./payrollLoaders";
 
@@ -44,6 +46,8 @@ export type PayrollRunTabData =
       lock: Slice<LockView | null>;
       /** The team for the override dialog. */
       members: Slice<MemberRow[]>;
+      /** The month's statutory overrides, for the dialog's review list. */
+      overrides: Slice<RunOverrideRowView[]>;
     }
   | {
       state: "ok";
@@ -89,12 +93,13 @@ export async function loadRunsTab(
       run.status === "running" &&
       run.startedAt !== null &&
       Date.now() - new Date(run.startedAt).getTime() > STALE_RUNNING_MS;
-    const [monthStatus, lock, members] = await Promise.all([
+    const [monthStatus, lock, members, overrides] = await Promise.all([
       month === salaryMonth
         ? Promise.resolve({ ok: true as const, data: current.data })
         : settle(() => fetchMonthStatus(token, month, request.signal)),
       settle(() => fetchMonthLock(token, month, request.signal)),
       settle(() => fetchMembers(token, request.signal)),
+      settle(() => fetchRunOverrides(token, month, {}, request.signal)),
     ]);
     return {
       state: "ok",
@@ -108,6 +113,7 @@ export async function loadRunsTab(
       history,
       lock,
       members,
+      overrides: overrides.ok ? { ok: true, data: overrides.data.overrides } : { ok: false },
     };
   } catch (error) {
     return runTabFailure(error, request, tab);

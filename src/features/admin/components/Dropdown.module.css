@@ -14,6 +14,24 @@
   color: var(--color-text-muted);
 }
 
+/* Inline label on the control's top border — the same notch the text
+   fields paint, so a dialog's pickers and inputs share one field shape. */
+.labelFloating {
+  position: absolute;
+  top: 0;
+  left: calc(var(--space-4) - var(--space-1));
+  z-index: 1;
+  transform: translateY(-50%);
+  padding: 0 var(--space-1);
+  background: var(--field-label-bg, var(--color-surface-card));
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.2;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 /* Visually hidden, still the control's accessible name. */
 .labelHidden {
   position: absolute;

@@ -31,6 +31,16 @@ export interface RunSummary {
   month: string;
   employees: number;
   payslips: number;
+  /** The money this run paid, summed from the payslips it created. An
+   *  all-skipped run reports "0.00" totals (it paid nothing); absent or null
+   *  only for a run stored before totals were recorded. */
+  totals?: {
+    /** What the employees are actually paid — the figure the approve and
+     *  lock dialogs show the owner. */
+    netPay: string;
+    grossEarnings: string;
+    totalDeductions: string;
+  } | null;
   skips: RunSkip[];
   warnings: string[];
   offCycle: {
@@ -177,6 +187,56 @@ export function saveRunOverride(
       body: JSON.stringify(body),
       signal,
     },
+  );
+}
+
+/** One override row for the month's review list: who, which amount, and
+ *  when it was last set. `userId` is null only for a membership that no
+ *  longer exists (the override outlived it). */
+export interface RunOverrideRowView {
+  userId: string | null;
+  employeeName: string;
+  employeeCode: string | null;
+  field: "pf_employee" | "esi_employee" | "tds";
+  amount: string;
+  updatedAt: string;
+}
+
+export interface RunOverrideList {
+  month: string;
+  overrides: RunOverrideRowView[];
+}
+
+/** The month's overrides — every employee, every amount type, so the dialog
+ *  can show what is already changed before adding another. */
+export function fetchRunOverrides(
+  token: string,
+  month: string,
+  filters: { userId?: string; field?: "pf_employee" | "esi_employee" | "tds" } = {},
+  signal?: AbortSignal,
+): Promise<RunOverrideList> {
+  const params = new URLSearchParams({ month });
+  if (filters.userId !== undefined) params.set("userId", filters.userId);
+  if (filters.field !== undefined) params.set("field", filters.field);
+  return apiFetch<RunOverrideList>(`/api/v1/payroll/run-overrides?${params.toString()}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal,
+  });
+}
+
+/** Remove one override: the month returns to the company rule. Idempotent
+ *  (204 whether or not a row was there). */
+export function clearRunOverride(
+  token: string,
+  userId: string,
+  month: string,
+  field: "pf_employee" | "esi_employee" | "tds",
+  signal?: AbortSignal,
+): Promise<void> {
+  const params = new URLSearchParams({ month, field });
+  return apiFetch<void>(
+    `/api/v1/payroll/employees/${encodeURIComponent(userId)}/run-override?${params.toString()}`,
+    { method: "DELETE", headers: { Authorization: `Bearer ${token}` }, signal },
   );
 }
 

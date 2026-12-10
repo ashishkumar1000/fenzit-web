@@ -29,9 +29,9 @@ export function RunsReminder({
   if (phase === "overdue") {
     return (
       <div className={styles.overdue} role="alert">
-        <TriangleAlert size={18} className={styles.icon} aria-hidden="true" />
+        <TriangleAlert size={16} className={styles.icon} aria-hidden="true" />
         <p className={styles.overdueText}>
-          {monthLabel} salary is overdue. Wages must be paid by the 7th of the month after.
+          Wages for {monthLabel} are overdue. Pay employees by the 7th of the next month.
         </p>
       </div>
     );
@@ -41,7 +41,7 @@ export function RunsReminder({
   const payBy = fmtNextMonth(month);
   const text =
     phase === "due"
-      ? `Run salary for ${monthLabel} — pay employees by 7 ${payBy}`
+      ? `Calculate salary for ${monthLabel} — pay employees by 7 ${payBy}`
       : isOwner
         ? `Review and lock ${monthLabel} — pay employees by 7 ${payBy}`
         : `${owner} needs to review and lock ${monthLabel}`;

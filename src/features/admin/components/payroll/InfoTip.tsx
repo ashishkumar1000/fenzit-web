@@ -29,12 +29,15 @@ type AnchoredPopover = HTMLElement & {
 export function InfoTip({
   label,
   title,
+  wide = false,
   children,
 }: {
   /** The button's accessible name, e.g. "What does Staged mean?". */
   label: string;
   title: string;
-  /** Short text, lists, and a <small> for a secondary note. */
+  /** Room for a table or a short explainer (up to 440px). */
+  wide?: boolean;
+  /** Short text, lists, tables, and a <small> for a secondary note. */
   children: ReactNode;
 }) {
   const id = useId();
@@ -97,7 +100,7 @@ export function InfoTip({
         ref={tipRef}
         popover="auto"
         role="tooltip"
-        className={styles.tip}
+        className={wide ? `${styles.tip} ${styles.tipWide}` : styles.tip}
         onPointerEnter={cancelClose}
         onPointerLeave={(event) => {
           if (event.pointerType === "mouse" && !hasInterest()) closeHover();

@@ -59,6 +59,7 @@ export function Dropdown({
   hideLabel = false,
   controlWidth = "auto",
   placeholder = "",
+  variant = "stacked",
   buttonRef,
 }: {
   /** The field label, rendered above the control (or screen-reader only, with
@@ -72,6 +73,9 @@ export function Dropdown({
    *  fills the column it is given, for a form field that pairs with a wider
    *  input. */
   controlWidth?: "auto" | "full";
+  /** `floating` puts the label on the control's top border, the same inline
+   *  shape the text fields use in an authored dialog. */
+  variant?: "stacked" | "floating";
   /** Shown, muted, while nothing is picked. */
   placeholder?: string;
   options: DropdownOption[];
@@ -191,7 +195,13 @@ export function Dropdown({
       }}
     >
       <span
-        className={hideLabel ? `${styles.label} ${styles.labelHidden}` : styles.label}
+        className={
+          hideLabel
+            ? `${styles.label} ${styles.labelHidden}`
+            : variant === "floating"
+              ? styles.labelFloating
+              : styles.label
+        }
         id={`${listId}-label`}
       >
         {label}

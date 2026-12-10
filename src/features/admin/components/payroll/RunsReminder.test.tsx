@@ -47,21 +47,21 @@ describe("RunsReminder: the due phase", () => {
   it("tells everyone to run the salary month, owner or not", () => {
     const owner = renderReminder({ reminderPhase: "due" }, { isOwner: true });
     expect(
-      screen.getByText("Run salary for November 2026 — pay employees by 7 December 2026"),
+      screen.getByText("Calculate salary for November 2026 — pay employees by 7 December 2026"),
     ).toBeInTheDocument();
     expect(screen.getByRole("status")).toBeInTheDocument();
     owner.unmount();
 
     renderReminder({ reminderPhase: "due" }, { isOwner: false });
     expect(
-      screen.getByText("Run salary for November 2026 — pay employees by 7 December 2026"),
+      screen.getByText("Calculate salary for November 2026 — pay employees by 7 December 2026"),
     ).toBeInTheDocument();
   });
 
   it("rolls the pay-by month over a year boundary", () => {
     renderReminder({ month: "2026-12", reminderPhase: "due" }, { isOwner: true });
     expect(
-      screen.getByText("Run salary for December 2026 — pay employees by 7 January 2027"),
+      screen.getByText("Calculate salary for December 2026 — pay employees by 7 January 2027"),
     ).toBeInTheDocument();
   });
 });
@@ -104,7 +104,7 @@ describe("RunsReminder: the overdue phase", () => {
     renderReminder({ reminderPhase: "overdue" }, { isOwner });
     expect(
       screen.getByText(
-        "November 2026 salary is overdue. Wages must be paid by the 7th of the month after.",
+        "Wages for November 2026 are overdue. Pay employees by the 7th of the next month.",
       ),
     ).toBeInTheDocument();
     const alert = screen.getByRole("alert");

@@ -1,0 +1,41 @@
+/* One colour: the primary blue, in the console's sketch vocabulary. The
+   dialog sizes the scene; it never takes the width of the words. */
+.art {
+  display: block;
+  inline-size: 150px;
+  block-size: auto;
+  overflow: visible;
+  flex: none;
+}
+
+.tint {
+  fill: var(--color-primary-soft);
+  stroke: var(--color-primary);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.solid {
+  fill: var(--color-primary);
+  stroke: var(--color-primary);
+  stroke-width: 3;
+}
+
+.thin {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+/* The white glyph inside the badge */
+.dot {
+  fill: var(--color-surface-card);
+}
+
+.glyph {
+  fill: none;
+  stroke: var(--color-surface-card);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}

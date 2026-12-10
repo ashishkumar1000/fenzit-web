@@ -26,6 +26,17 @@
   gap: var(--space-4);
 }
 
+.panelTitle {
+  composes: panelTitle from "./panelChrome.module.css";
+}
+
+/* The title and its lede stack; the card action sits beside them. */
+.panelIntro {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
 .panelLede {
   composes: panelLede from "./panelChrome.module.css";
 }

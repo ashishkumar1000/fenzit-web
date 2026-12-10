@@ -1,0 +1,284 @@
+/* The strip's second line: why, and how many per reason. */
+.reasons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.reason {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.separator {
+  margin-inline-end: var(--space-1);
+  color: var(--color-border-default);
+}
+
+.reasonLabel {
+  color: var(--color-text-body);
+}
+
+.reasonDot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-text-muted);
+  align-self: center;
+}
+
+.reasonDot[data-tone="warning"] {
+  background: var(--color-warning);
+}
+
+.reasonDot[data-tone="info"] {
+  background: var(--color-primary);
+}
+
+.reasonDot[data-tone="done"] {
+  background: var(--color-status-done-solid, var(--color-primary));
+}
+
+.reasonCount {
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The skipped employees' dialog: grouped rows, one per person. */
+.list {
+  display: grid;
+  gap: var(--space-4);
+  max-block-size: 58dvh;
+  overflow-y: auto;
+  padding-inline-end: var(--space-1);
+}
+
+.group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.groupIcon {
+  display: inline-flex;
+  color: var(--color-text-muted);
+}
+
+/* The group is a heading in the dialog's outline, not a chip: at 11px caps it
+   was the smallest type in the sheet while naming what the rows below are.
+   The count beside it keeps the pill. */
+.groupTitle {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.rows {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-page);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  flex: none;
+}
+
+.who {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+  flex: 1 1 160px;
+}
+
+.name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* The name is the way to the profile: dark until hovered, then underlined
+   and blue so the affordance is obvious without colouring every row. */
+.nameLink {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.nameLink:hover,
+.nameLink:focus-visible {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.code {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-regular);
+}
+
+.detail {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-snug);
+}
+
+/* The reason the BE gives, followed by where the fix happens — or, for a
+   month that owes nothing, why the row is already settled. Slightly stronger
+   than the muted reason so the next step is the line that gets read, and it
+   wraps freely so the row still holds together at 360px. */
+.aside {
+  margin: 0;
+  color: var(--color-text-body);
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-snug);
+  text-wrap: pretty;
+}
+
+/* The strip's second line when every skip is "no salary due": no accent, no
+   count to chase, just the fact that there is no work here. */
+.calm {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-snug);
+}
+
+.ownerOnly {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-style: italic;
+}
+
+.checking {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.editor {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+/* The dialog's only form control: a 34px box is under this card's own 44px
+   tap minimum. */
+.dateInput {
+  min-block-size: var(--touch-min);
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-strong);
+  font: inherit;
+  /* 16px is the mobile input floor (iOS zooms below it). */
+  font-size: var(--font-size-base);
+}
+
+.dateInput:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 1px;
+}
+
+.saveButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-block-size: var(--touch-min);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.saveButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
+}
+
+.fixed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  margin-inline-start: auto;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-status-done-bg, var(--color-primary-soft));
+  color: var(--color-status-done-fg, var(--color-primary));
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  max-inline-size: 46ch;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.link:hover {
+  text-decoration: underline;
+}

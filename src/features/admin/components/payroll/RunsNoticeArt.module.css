@@ -1,0 +1,66 @@
+/* The notice strips' watermark scenes: one blue, wide and short, sitting in
+   the empty middle of the strip and stepping aside when the strip wraps. */
+.art {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 1 260px;
+  min-inline-size: 0;
+  block-size: 44px;
+  color: var(--color-primary);
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.art svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+/* Cut-outs: the pale card surface, outlined */
+.tint {
+  fill: var(--color-surface-card);
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+/* Open lines */
+.line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dashed {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 4 5;
+}
+
+.head {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The few solid marks: a dot, a keyhole-sized point. */
+.solid {
+  fill: currentColor;
+  stroke: none;
+}
+
+@media (max-width: 900px) {
+  .art {
+    display: none;
+  }
+}

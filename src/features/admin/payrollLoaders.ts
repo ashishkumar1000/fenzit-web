@@ -35,6 +35,8 @@ import type {
   SalaryStructureView,
 } from "./payrollViews";
 import { loadRunsTab, loadAuditTab, type PayrollRunTabData } from "./payrollRunLoaders";
+import { fetchRunOverrides, type RunOverrideRowView } from "./payrollRunApi";
+import type { PayrollOverrideLookup } from "./payrollOverrideResource";
 import { loadExtrasTab, type ExtrasTabData } from "./extrasLoaders";
 
 /**
@@ -119,7 +121,48 @@ export type PayrollData =
       esiConfig: Slice<PayrollEsiConfigListView>;
       /** Everyone excluded from ESI, for the card's count. */
       esiExclusions: Slice<PayrollEsiExclusionsView>;
+      /** The month a one-off government-deduction change applies to. */
+      salaryMonth: string;
+      /** False when the month is locked or its status could not be read: a
+       *  one-off change then has no month it could safely land on. */
+      overrideAllowed: boolean;
+      /** The month's existing overrides, for the dialog's review list. */
+      overrides: Slice<RunOverrideRowView[]>;
     }>;
+
+/**
+ * The override dialog's selection check (`company/payroll/override`): the
+ * stored amount for one employee, one month and one amount type. Answers
+ * "none" as a normal result; a failed read is a state, not an error page,
+ * because the dialog can still be used with the page's month list.
+ */
+export async function payrollOverrideLoader({
+  request,
+}: LoaderFunctionArgs): Promise<PayrollOverrideLookup> {
+  const url = new URL(request.url);
+  const month = url.searchParams.get("month") ?? "";
+  const userId = url.searchParams.get("userId") ?? "";
+  const field = url.searchParams.get("field") ?? "";
+  if (
+    !MONTH_SHAPE.test(month) ||
+    userId === "" ||
+    (field !== "pf_employee" && field !== "esi_employee" && field !== "tds")
+  ) {
+    return { state: "error" };
+  }
+  try {
+    const { token } = await requireConsoleRole(request, ["owner"]);
+    const list = await fetchRunOverrides(token, month, { userId, field }, request.signal);
+    return { state: "ok", override: list.overrides[0] ?? null };
+  } catch (error) {
+    if (error instanceof Response) throw error;
+    if (isAuthError(error)) {
+      clearSession();
+      throw redirect("/login");
+    }
+    return { state: "error" };
+  }
+}
 
 export async function adminPayrollLoader({ request }: LoaderFunctionArgs): Promise<PayrollData> {
   const url = new URL(request.url);
@@ -197,18 +240,30 @@ export async function adminPayrollLoader({ request }: LoaderFunctionArgs): Promi
       case "deductions": {
         // One tab, two sections: the statutory cards and the company's own
         // heads settle independently, so either can fail with its own retry.
-        const [heads, members, pfRows, pfExclusions, esiConfig, esiExclusions] = await Promise.all([
-          settle(() => fetchHeads(token, request.signal)),
-          settle(() => fetchMembers(token, request.signal)),
-          settle(() => fetchPfConfig(token, request.signal)),
-          settle(() => fetchPfExclusions(token, request.signal)),
-          settle(() => fetchEsiConfig(token, request.signal)),
-          settle(() => fetchEsiExclusions(token, request.signal)),
-        ]);
+        const [heads, members, pfRows, pfExclusions, esiConfig, esiExclusions, current] =
+          await Promise.all([
+            settle(() => fetchHeads(token, request.signal)),
+            settle(() => fetchMembers(token, request.signal)),
+            settle(() => fetchPfConfig(token, request.signal)),
+            settle(() => fetchPfExclusions(token, request.signal)),
+            settle(() => fetchEsiConfig(token, request.signal)),
+            settle(() => fetchEsiExclusions(token, request.signal)),
+            settle(() => fetchCurrentMonthStatus(token, request.signal)),
+          ]);
+        const salaryMonth = current.ok ? current.data.runnableMonth : istFirstOfMonth().slice(0, 7);
+        const overrides = current.ok
+          ? await settle(() => fetchRunOverrides(token, salaryMonth, {}, request.signal))
+          : ({ ok: false } as const);
         return {
           state: "ok",
           tab: "deductions",
           isOwner,
+          /** The month a one-off government-deduction change applies to. */
+          salaryMonth,
+          /** A locked month cannot re-run, and a month whose status failed to
+           *  read is not a month to write to. */
+          overrideAllowed: current.ok && !current.data.locked,
+          overrides: overrides.ok ? { ok: true, data: overrides.data.overrides } : { ok: false },
           heads,
           members,
           pfRows,

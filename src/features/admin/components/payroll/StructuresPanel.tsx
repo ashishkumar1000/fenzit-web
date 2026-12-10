@@ -1,7 +1,13 @@
 import { Layers, Plus } from "lucide-react";
-import { useLocation, useNavigate } from "react-router";
-import { useId, useRef, useState } from "react";
+import { useBlocker, useLocation, useNavigate } from "react-router";
+// One effect: it clears the leave-once flag once the address it exempted has
+// actually changed. UI lifecycle only — no data is read or synced here.
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- UI lifecycle only
+import { useEffect, useId, useRef, useState } from "react";
+import { useUnsavedWarning } from "../../../../hooks/useUnsavedWarning";
+import { UnsavedDialog } from "../../../../components/ui/UnsavedDialog";
 import { fmtMoney } from "../../payrollFormat";
+import { isDraftChanged } from "./structureDraft";
 import { shiftMonth } from "../../extrasMath";
 import type {
   FormulaNode,
@@ -53,8 +59,17 @@ export function StructuresPanel({
   const location = useLocation();
   const callerId = useCallerId();
   const [editor, setEditor] = useState<EditorState | null>(null);
+  /** The draft the editor was opened from: the stored revision for that date,
+   *  or the copy a new revision started from. Whatever differs from it is the
+   *  owner's unsaved work. */
+  const [baseline, setBaseline] = useState<EditorState | null>(null);
   const [saveState, setSaveState] = useState<EditorSaveState>("idle");
+  /** A different employee waiting behind the "discard?" question. */
+  const [pendingEmployee, setPendingEmployee] = useState<string | null>(null);
   const editorRef = useRef<HTMLDivElement | null>(null);
+  /** Set for the picker's own `navigate()`, so the blocker does not read the
+   *  draft as still dirty: its function is the previous render's copy. */
+  const leavingRef = useRef(false);
   const dateId = useId();
 
   /** Open the editor inside the card and bring the card's head into view: on a
@@ -63,6 +78,7 @@ export function StructuresPanel({
    *  the scroll waits for that first paint. */
   const openEditor = (next: EditorState): void => {
     setEditor(next);
+    setBaseline(next);
     setSaveState("idle");
     const reduce =
       typeof window.matchMedia === "function" &&
@@ -76,6 +92,41 @@ export function StructuresPanel({
       });
     });
   };
+  /** What the editor would submit, against what it was opened from: the tab
+   *  strip, the picker and a reload must all stop throwing it away silently.
+   *  A saved draft is not unsaved work — the revision now holds those values. */
+  const dirty =
+    editor !== null &&
+    baseline !== null &&
+    saveState !== "saved" &&
+    isDraftChanged(editor, baseline);
+  useUnsavedWarning(dirty);
+  // Tab links are plain route navigations (`?tab=…`), as are the revision
+  // links, so this one guard covers the whole strip; the save's own
+  // revalidation names the same address and is not a move.
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirty &&
+      !leavingRef.current &&
+      (currentLocation.pathname !== nextLocation.pathname ||
+        currentLocation.search !== nextLocation.search),
+  );
+  useEffect(() => {
+    leavingRef.current = false;
+  }, [location.pathname, location.search]);
+
+  /** Throw the draft away on purpose, then move. */
+  const discardDraft = (): void => {
+    setEditor(null);
+    setBaseline(null);
+    setSaveState("idle");
+  };
+  const openEmployee = (userId: string): void => {
+    discardDraft();
+    leavingRef.current = true;
+    navigate(`/admin/company/payroll?tab=structures&employee=${userId}`);
+  };
+
   const roster = members.ok ? payRoster(members.data, callerId, (s) => s === "active") : [];
   const library = components.ok ? components.data : [];
   const activeComponents = library.filter((c) => c.active);
@@ -125,14 +176,52 @@ export function StructuresPanel({
     return `${afterLatest > nextMonth ? afterLatest : nextMonth}-01`;
   };
   // The editor takes over the card's body. The picker stays: switching
-  // employees is still one control away, and it discards the draft exactly as
-  // it did when the editor was a card of its own.
+  // employees is still one control away, and a draft in progress is asked
+  // about before it goes.
   const editing = employee !== null && editor !== null && editor.employeeId === employee.userId;
+
+  /** The one question every discard path asks, worded for what is being left. */
+  const unsavedCopy = (leaving: string): string =>
+    `The salary details you typed${employee === null ? "" : ` for ${employee.name ?? "this employee"}`} are not saved. If you ${leaving}, they are lost.`;
+  const unsavedDialog =
+    blocker.state === "blocked" ? (
+      <UnsavedDialog
+        title="Discard unsaved changes?"
+        body={unsavedCopy("leave this tab")}
+        leaveLabel="Discard"
+        stayLabel="Keep editing"
+        onStay={() => blocker.reset()}
+        onLeave={() => {
+          // Resume the held move BEFORE clearing the draft: clearing it makes
+          // the blocker's predicate false, the router resets the pending move,
+          // and the "Discard" answer then goes nowhere.
+          leavingRef.current = true;
+          blocker.proceed();
+          discardDraft();
+        }}
+      />
+    ) : pendingEmployee !== null ? (
+      <UnsavedDialog
+        title="Discard unsaved changes?"
+        body={unsavedCopy("switch employee")}
+        leaveLabel="Discard"
+        stayLabel="Keep editing"
+        onStay={() => setPendingEmployee(null)}
+        onLeave={() => {
+          const next = pendingEmployee;
+          setPendingEmployee(null);
+          openEmployee(next);
+        }}
+      />
+    ) : null;
 
   if (!members.ok || !components.ok) {
     return (
       <div className={styles.card}>
         <LoadFailed>We could not load the salary structures.</LoadFailed>
+        {/* A draft can be open when a revalidation drops the reads: the move
+            the blocker stopped still needs its answer. */}
+        {unsavedDialog}
       </div>
     );
   }
@@ -168,8 +257,13 @@ export function StructuresPanel({
               options={roster.map((m) => payOption(m, m.userId))}
               value={employee?.userId ?? ""}
               onChange={(value) => {
-                setEditor(null);
-                navigate(`/admin/company/payroll?tab=structures&employee=${value}`);
+                if (value === (employee?.userId ?? "")) return;
+                // Eight typed amounts are not worth losing to a stray pick.
+                if (dirty) {
+                  setPendingEmployee(value);
+                  return;
+                }
+                openEmployee(value);
               }}
             />
           </div>
@@ -361,6 +455,7 @@ export function StructuresPanel({
           </>
         )}
       </div>
+      {unsavedDialog}
     </div>
   );
 }

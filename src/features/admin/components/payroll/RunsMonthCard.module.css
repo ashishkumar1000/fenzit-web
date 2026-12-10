@@ -1,36 +1,349 @@
-/* The Runs tab month blocks (moved out of RunsPanel.module.css). */
+/* The Runs tab's merged month card: title and state, the facts, the actions,
+   the five headline numbers and the owner's approval in one card. */
 
 .card {
   background: var(--color-surface-card);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
-  padding: var(--space-6);
+  padding: var(--space-5);
   display: grid;
   gap: var(--space-4);
+  box-shadow: var(--shadow-sm);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.headText {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .panelTitle {
   margin: 0;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-strong);
 }
 
-.monthHead {
+/* The locked chip is the door to the lock's explanation: blue and clickable,
+   with the same text on hover (the tooltip) and on click (the dialog). */
+.lockedChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.lockedChip:hover {
+  border-color: var(--color-border-default);
+  background: var(--color-surface-sunken);
+}
+
+.lockedChip:disabled {
+  cursor: default;
+}
+
+.infoWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.tooltip {
+  position: absolute;
+  inset-block-start: calc(100% + 10px);
+  inset-inline-start: 0;
+  z-index: 30;
+  display: grid;
+  gap: var(--space-2);
+  inline-size: max-content;
+  max-inline-size: min(360px, 78vw);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  color: var(--color-text-body);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--leading-normal);
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-duration-fast) var(--motion-ease-out),
+    transform var(--motion-duration-fast) var(--motion-ease-out);
+  transform: translateY(-2px);
+}
+
+/* The little caret that ties the card to the icon. */
+.tooltip::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -5px;
+  inset-inline-start: 14px;
+  inline-size: 9px;
+  block-size: 9px;
+  background: var(--color-surface-card);
+  border-inline-start: 1px solid var(--color-border-subtle);
+  border-block-start: 1px solid var(--color-border-subtle);
+  transform: rotate(45deg);
+}
+
+.infoWrap:hover .tooltip,
+.infoWrap:focus-within .tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.tooltipHead {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-1);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tooltipStatement {
+  color: var(--color-text-strong);
+  font-weight: var(--font-weight-medium);
+}
+
+.tooltipMuted {
+  color: var(--color-text-muted);
+}
+
+/* The recovery line gets its own tinted block: it is the one thing the
+   owner must remember after the lock. */
+.tooltipRemedy {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--palette-blue-50);
+  color: var(--color-text-body);
+}
+
+.metaLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.metaLine svg {
+  flex: none;
+}
+
+.metaStrong {
+  color: var(--color-text-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.divider {
+  border: 0;
+  border-block-start: 1px solid var(--color-border-subtle);
+  margin: 0;
 }
 
 .monthLink {
   color: var(--color-text-link);
-  font-size: var(--font-size-sm);
+  font-size: inherit;
   text-decoration: none;
 }
 
 .monthLink:hover {
   text-decoration: underline;
+}
+
+.infoButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--touch-min);
+  block-size: var(--touch-min);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-text-muted);
+}
+
+.infoButton:hover {
+  background: var(--color-surface-sunken);
+  color: var(--color-text-strong);
+}
+
+.lockedChipTime {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The header's actions stack on a phone and sit in one row once there is
+   room; the run form's confirm note stays under its button. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.runForm {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* A slim indeterminate bar: the card says "working" without shouting, and
+   the pill's spinner carries the same message beside the month. */
+.progressTrack {
+  overflow: hidden;
+  block-size: 3px;
+  margin-block-start: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+}
+
+.progressBar {
+  display: block;
+  block-size: 100%;
+  inline-size: 40%;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  animation: month-progress 1.4s var(--motion-ease-in-out) infinite;
+}
+
+@keyframes month-progress {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(350%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progressBar {
+    inline-size: 100%;
+    animation: month-progress-pulse 1.6s ease-in-out infinite;
+  }
+
+  @keyframes month-progress-pulse {
+    0%,
+    100% {
+      opacity: 0.35;
+    }
+
+    50% {
+      opacity: 1;
+    }
+  }
+}
+
+/* The re-run's illustration: the dialog's own width, the scene's own size. */
+.dialogArt {
+  display: flex;
+  justify-content: center;
+}
+
+.saveRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.secondaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-block-size: 36px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-body);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.secondaryButton:hover {
+  background: var(--color-surface-sunken);
+}
+
+/* Deductions opens a settings sheet — a read/change, not an alarm, so it
+   stays a neutral outline beside the month's one filled action. */
+.deductionsButton {
+  composes: secondaryButton;
+}
+
+.primaryButton {
+  min-block-size: 36px;
+  border: none;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-radius: var(--radius-md);
+  padding-inline: var(--space-4);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.primaryButton:hover {
+  background: var(--color-primary-hover);
+}
+
+.primaryButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.quietButton {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: var(--space-2);
+}
+
+.quietButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .noticeLine {
@@ -42,91 +355,17 @@
   font-size: var(--font-size-sm);
 }
 
-.policyFacts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: var(--space-2) var(--space-4);
-  margin: 0;
-}
-
-.policyFacts div {
-  display: grid;
-  gap: 2px;
-}
-
-.policyFacts dt {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-}
-
-.policyFacts dd {
-  margin: 0;
-  color: var(--color-text-strong);
-  font-size: var(--font-size-sm);
-}
-
 .hint {
   margin: 0;
+  max-inline-size: 60ch;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
-}
-
-.lockedLine {
-  margin: 0;
-  color: var(--color-success);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
 }
 
 .errorLine {
   margin: 0;
   color: var(--color-danger);
   font-size: var(--font-size-sm);
-}
-
-.saveForm {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.saveRow {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.saveButton {
-  border: none;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  border-radius: var(--radius-pill);
-  padding: var(--space-2) var(--space-5);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.quietButton {
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-muted);
-  cursor: pointer;
-  padding: var(--space-2) var(--space-5);
-}
-
-.quietButton:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.saveButton:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
 }
 
 .inFlight {
@@ -199,23 +438,4 @@
   gap: var(--space-3);
   flex-wrap: wrap;
   font-size: var(--font-size-sm);
-}
-
-.stateChip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-sunken);
-  padding: 2px var(--space-3);
-  color: var(--color-text-body);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-}
-
-.stateChip[data-locked="false"] {
-  border-color: transparent;
-  background: var(--color-status-done-bg);
-  color: var(--color-status-done-fg);
 }

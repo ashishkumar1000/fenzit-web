@@ -9,12 +9,12 @@ import {
 
 setUpPayrollPageTests();
 
-/** The Deductions tab opens on its statutory section; the heads live under
- *  the Non-Statutory card. */
-async function openNonStatutory(): Promise<void> {
+/** The Deductions tab opens on its government section; the heads live under
+ *  the Your Own Deductions card. */
+async function openYourOwn(): Promise<void> {
   fireEvent.click(
     await screen.findByRole("button", {
-      name: /^Non-Statutory Deductions/,
+      name: /^Your Own Deductions/,
     }),
   );
 }
@@ -44,7 +44,7 @@ describe("Payroll: deduction heads", () => {
       },
     ];
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    await openNonStatutory();
+    await openYourOwn();
     await screen.findByText("Professional tax");
     expect(screen.getByText("Percentage of Total Salary")).toBeTruthy();
     expect(screen.getByText("2%")).toBeTruthy();
@@ -53,13 +53,13 @@ describe("Payroll: deduction heads", () => {
 
   it("saves a flat head without a basis", async () => {
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    await openNonStatutory();
-    await screen.findByRole("button", { name: "Add Deduction" });
-    fireEvent.click(screen.getByRole("button", { name: "Add Deduction" }));
-    fireEvent.change(screen.getByLabelText("Deduction Name"), {
+    await openYourOwn();
+    await screen.findByRole("button", { name: "Add deduction" });
+    fireEvent.click(screen.getByRole("button", { name: "Add deduction" }));
+    fireEvent.change(screen.getByLabelText("Deduction name"), {
       target: { value: "Professional tax" },
     });
-    fireEvent.change(screen.getByLabelText("Amount Per Month"), { target: { value: "200" } });
+    fireEvent.change(screen.getByLabelText("Amount per month"), { target: { value: "200" } });
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
     await screen.findByText(/will be deducted from/);
     const sent = lastSent("/payroll/deduction-heads", "POST");
@@ -74,13 +74,13 @@ describe("Payroll: deduction heads", () => {
 
   it("saves a percent head with its basis", async () => {
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    await openNonStatutory();
-    await screen.findByRole("button", { name: "Add Deduction" });
-    fireEvent.click(screen.getByRole("button", { name: "Add Deduction" }));
-    fireEvent.change(screen.getByLabelText("Deduction Name"), {
+    await openYourOwn();
+    await screen.findByRole("button", { name: "Add deduction" });
+    fireEvent.click(screen.getByRole("button", { name: "Add deduction" }));
+    fireEvent.change(screen.getByLabelText("Deduction name"), {
       target: { value: "Group insurance" },
     });
-    fireEvent.change(screen.getByLabelText("Deduction Type"), { target: { value: "percent" } });
+    fireEvent.change(screen.getByLabelText("Deduction type"), { target: { value: "percent" } });
     fireEvent.change(screen.getByLabelText("Percentage"), { target: { value: "2" } });
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
     await screen.findByText(/will be deducted from/);
@@ -105,11 +105,11 @@ describe("Payroll: deduction heads", () => {
       },
     };
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    await openNonStatutory();
-    await screen.findByRole("button", { name: "Add Deduction" });
-    fireEvent.click(screen.getByRole("button", { name: "Add Deduction" }));
-    fireEvent.change(screen.getByLabelText("Deduction Name"), { target: { value: "Big cut" } });
-    fireEvent.change(screen.getByLabelText("Amount Per Month"), { target: { value: "150" } });
+    await openYourOwn();
+    await screen.findByRole("button", { name: "Add deduction" });
+    fireEvent.click(screen.getByRole("button", { name: "Add deduction" }));
+    fireEvent.change(screen.getByLabelText("Deduction name"), { target: { value: "Big cut" } });
+    fireEvent.change(screen.getByLabelText("Amount per month"), { target: { value: "150" } });
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
     await screen.findByText(/outside the range/);
   });
@@ -128,14 +128,14 @@ describe("Payroll: deduction heads", () => {
       },
     ];
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    await openNonStatutory();
+    await openYourOwn();
     fireEvent.click(await screen.findByRole("button", { name: /^Edit Professional tax from/ }));
     const dialog = await screen.findByRole("dialog");
     // Name and start date read as fixed values, not as fields.
     expect(within(dialog).getByText("Professional tax")).toBeTruthy();
     expect(within(dialog).getByText("2026-04-01")).toBeTruthy();
-    expect(within(dialog).queryByLabelText("Deduction Name")).toBeNull();
-    fireEvent.change(within(dialog).getByLabelText("Amount Per Month"), {
+    expect(within(dialog).queryByLabelText("Deduction name")).toBeNull();
+    fireEvent.change(within(dialog).getByLabelText("Amount per month"), {
       target: { value: "250" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save Changes" }));
@@ -158,7 +158,7 @@ describe("Payroll: deduction heads", () => {
       },
     ];
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    await openNonStatutory();
+    await openYourOwn();
     fireEvent.click(await screen.findByRole("button", { name: /^Edit Group insurance from/ }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText("Percentage"), { target: { value: "3" } });
@@ -197,10 +197,10 @@ describe("Payroll: deduction heads", () => {
       },
     };
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    await openNonStatutory();
+    await openYourOwn();
     fireEvent.click(await screen.findByRole("button", { name: /^Edit Professional tax from/ }));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText("Amount Per Month"), {
+    fireEvent.change(within(dialog).getByLabelText("Amount per month"), {
       target: { value: "1" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save Changes" }));
@@ -221,7 +221,7 @@ describe("Payroll: deduction heads", () => {
       },
     ];
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    await openNonStatutory();
+    await openYourOwn();
     fireEvent.click(await screen.findByRole("button", { name: /^Resume Professional tax from/ }));
     await waitFor(() => {
       lastSent("/deduction-heads/h-pt/resume", "PUT");
@@ -242,11 +242,11 @@ describe("Payroll: deduction heads", () => {
       },
     ];
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    await openNonStatutory();
+    await openYourOwn();
     fireEvent.click(await screen.findByRole("button", { name: /^Stop Professional tax from/ }));
     const dialog = screen.getByRole("dialog");
     const stopButton = within(dialog).getByRole("button", {
-      name: "Stop Deduction",
+      name: "Stop deduction",
     }) as HTMLButtonElement;
     expect(stopButton.disabled).toBe(true);
     fireEvent.click(within(dialog).getByLabelText(/I understand/));
@@ -272,11 +272,11 @@ describe("Payroll: deduction heads", () => {
       },
     ];
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    await openNonStatutory();
+    await openYourOwn();
     fireEvent.click(await screen.findByRole("button", { name: /^Delete Professional tax from/ }));
     const dialog = screen.getByRole("dialog");
     const deleteButton = within(dialog).getByRole("button", {
-      name: "Delete Deduction",
+      name: "Delete deduction",
     }) as HTMLButtonElement;
     expect(deleteButton.disabled).toBe(true);
     fireEvent.click(within(dialog).getByLabelText(/I understand/));
@@ -311,7 +311,7 @@ describe("Payroll: deduction heads", () => {
       },
     ];
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    await openNonStatutory();
+    await openYourOwn();
     const rows = await screen.findAllByRole("button", { name: /^Delete Professional tax from/ });
     fireEvent.click(rows[1]);
     expect(screen.queryByText(/older rule/)).toBeNull();
@@ -342,7 +342,7 @@ describe("Payroll: deduction heads", () => {
       },
     ];
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    await openNonStatutory();
+    await openYourOwn();
     const rows = await screen.findAllByRole("button", { name: /^Delete Professional tax from/ });
     fireEvent.click(rows[1]);
     expect(screen.getByText(/will use the older rule/)).toBeTruthy();

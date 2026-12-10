@@ -6,6 +6,7 @@
  */
 
 import type { DivisorConvention } from "./payrollViews";
+import type { RunSummary } from "./payrollRunApi";
 
 const RUPEES = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -20,6 +21,23 @@ export function fmtMoney(text: string): string {
   const value = Number(text);
   if (!Number.isFinite(value)) return text;
   return RUPEES.format(value);
+}
+
+/** The one sentence the approve and lock dialogs show the owner before the
+ *  irreversible click: the month's net pay. Null when the run carries no
+ *  totals (an older run, or one still running) — the dialogs then say
+ *  nothing rather than print ₹0.00 for an amount nobody knows. An
+ *  all-skipped run has real "0.00" totals and reads as ₹0.00. */
+export function fmtNetPayLine(
+  month: string,
+  summary: RunSummary | null | undefined,
+): string | null {
+  const netPay = summary?.totals?.netPay;
+  // The type says 2dp text; an older BE can still answer null for a total it
+  // never recorded, and `.trim()` on that would blank the whole card. An
+  // unknown amount says nothing, exactly like a missing one.
+  if (typeof netPay !== "string" || netPay.trim() === "") return null;
+  return `Net pay for ${fmtMonthHead(month)} is ${fmtMoney(netPay)}.`;
 }
 
 /** "20000" / "20,000" / "20000.5" → "20000.00", or null when the field does

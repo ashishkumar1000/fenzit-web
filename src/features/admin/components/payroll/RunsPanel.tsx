@@ -5,13 +5,11 @@ import type { PayrollMonthStatusView } from "../../payrollViews";
 import type { LockView, PayrollRunView } from "../../payrollRunApi";
 import { resumePayrollRunWatch, setPayrollRunRevalidator } from "../../payrollRunWatcher";
 import type { MemberRow } from "../../companyApi";
-import { RunsReminder } from "./RunsReminder";
-import { RunsApprovalCard } from "./RunsApprovalCard";
-import { RunsLockCard } from "./RunsLockCard";
-import { LooseEnds, MonthCard, RunCard } from "./RunsMonthCard";
-import { RunsSummaryCard } from "./RunsSummaryCard";
+import { LooseEnds, MonthCard } from "./RunsMonthCard";
+import { RunsFindings } from "./RunsSummaryCard";
 import { RunsEsiExportCard } from "./RunsEsiExportCard";
 import { RunsHistoryCard } from "./RunsHistoryCard";
+import type { RunOverrideRowView } from "../../payrollRunApi";
 import { StagedExtrasNotice } from "./StagedExtrasNotice";
 import styles from "./RunsPanel.module.css";
 import { LoadFailed } from "../LoadFailed";
@@ -45,6 +43,7 @@ export function RunsPanel({
   history,
   lock,
   members,
+  overrides,
 }: {
   month: string;
   /** The backend's salary month — the one the page runs and locks. */
@@ -59,6 +58,8 @@ export function RunsPanel({
   history: PayrollRunView[];
   lock: SliceOf<LockView | null>;
   members: SliceOf<MemberRow[]>;
+  /** The month's statutory overrides, for the dialog's review list. */
+  overrides: SliceOf<RunOverrideRowView[]>;
 }) {
   const revalidator = useRevalidator();
   // The watcher's revalidate closure reads the ref, so the registration (one
@@ -100,20 +101,10 @@ export function RunsPanel({
   // when the month can actually run (otherwise runBlockedReason explains).
   const showLooseEnds =
     !viewingOther && status.canRun && !status.locked && run?.status !== "completed";
-  // The finish rail (approve + lock) exists for a completed, current month;
-  // a lock receipt must still render in any month it is read for.
-  const showRail =
-    lock.data !== null || (!viewingOther && !status.locked && run?.status === "completed");
+  const locked = lock.data !== null || status.locked;
   return (
     <div className={styles.stack}>
       <div className={styles.monthBlock}>
-        <RunsReminder
-          status={status}
-          ownerName={status.ownerName}
-          isOwner={isOwner}
-          month={month}
-          viewingOther={viewingOther}
-        />
         {viewingOther ? null : (
           <StagedExtrasNotice
             month={salaryMonth}
@@ -129,81 +120,57 @@ export function RunsPanel({
           month={month}
           salaryMonth={salaryMonth}
           viewingOther={viewingOther}
+          isOwner={isOwner}
           status={status}
           run={run}
+          lock={lock.data}
           members={members.data}
+          overrides={overrides}
         />
-      </div>
-      <div className={styles.workspace} data-rail={showRail ? "true" : undefined}>
-        <div className={styles.main}>
-          {run !== null ? <RunCard run={run} /> : null}
-          {run !== null && runStale ? (
-            <div className={styles.card}>
-              <p className={styles.hint} role="status">
-                Salary calculation has been running for more than 15 minutes.
-                <br />
-                It may have stopped working.
-                <br />
-                You can start the salary calculation again. This will start a fresh calculation for
-                the month.
-              </p>
-            </div>
-          ) : null}
-          {run !== null && run.status === "completed" ? (
-            <RunsSummaryCard
-              run={run}
-              members={members.data}
-              locked={lock.data !== null || status.locked}
-              readOnly={viewingOther}
-            />
-          ) : null}
-          {run !== null && run.status === "failed" && run.errorMessage !== null ? (
-            <div className={styles.card}>
-              <div className={styles.failedLayout}>
-                <div className={styles.failedBody}>
-                  <h2 className={styles.panelTitle}>Salary Calculation Failed</h2>
-                  <p className={styles.failedCopy} role="alert">
-                    We could not finish this salary calculation. Start it again to retry. If it
-                    keeps failing, send us the month and the time it failed.
-                  </p>
-                </div>
-                <div className={styles.failedArt}>
-                  <RunFailedArt />
-                </div>
+        <RunsEsiExportCard
+          key={month}
+          month={month}
+          run={run}
+          runStale={runStale}
+          viewingOther={viewingOther}
+        />
+        {run !== null && runStale ? (
+          <div className={styles.card}>
+            <p className={styles.hint} role="status">
+              The salary calculation has been running for more than 15 minutes.
+              <br />
+              It may have stopped working.
+              <br />
+              Calculate salary again to start a fresh calculation for the month.
+            </p>
+          </div>
+        ) : null}
+        {run !== null && run.status === "completed" ? (
+          <RunsFindings
+            run={run}
+            members={members.data}
+            locked={locked}
+            readOnly={viewingOther}
+            isOwner={isOwner}
+          />
+        ) : null}
+        {run !== null && run.status === "failed" && run.errorMessage !== null ? (
+          <div className={styles.card}>
+            <div className={styles.failedLayout}>
+              <div className={styles.failedBody}>
+                <h2 className={styles.panelTitle}>Salary calculation failed</h2>
+                <p className={styles.failedCopy} role="alert">
+                  We could not finish this salary calculation. Calculate salary again to retry. If
+                  it keeps failing, send us the month and the time it failed.
+                </p>
+              </div>
+              <div className={styles.failedArt}>
+                <RunFailedArt />
               </div>
             </div>
-          ) : null}
-        </div>
-        {showRail ? (
-          <aside
-            className={styles.rail}
-            aria-label={lock.data !== null ? "Month lock" : "Finish this month"}
-          >
-            <RunsApprovalCard
-              month={month}
-              status={status}
-              run={run}
-              isOwner={isOwner}
-              viewingOther={viewingOther}
-            />
-            <RunsLockCard
-              month={month}
-              status={status}
-              run={run}
-              lock={lock.data}
-              isOwner={isOwner}
-              viewingOther={viewingOther}
-            />
-          </aside>
+          </div>
         ) : null}
       </div>
-      <RunsEsiExportCard
-        key={month}
-        month={month}
-        run={run}
-        runStale={runStale}
-        viewingOther={viewingOther}
-      />
       <RunsHistoryCard history={history} chosenMonth={month} salaryMonth={salaryMonth} />
     </div>
   );

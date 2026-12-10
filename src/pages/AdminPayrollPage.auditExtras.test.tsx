@@ -94,7 +94,7 @@ describe("Audit: extra-payment actions", () => {
       }),
     ]);
     expect(screen.getByText("Extra payment skipped by the salary run")).toBeTruthy();
-    expect(screen.getByText(/Asha V – Bonus – ₹2,000.00 – Salary Structure Missing/)).toBeTruthy();
+    expect(screen.getByText(/Asha V – Bonus – ₹2,000.00 – No salary structure/)).toBeTruthy();
   });
 
   it("offcycle_skipped for a left employee says 'No longer an active employee'", async () => {
@@ -120,7 +120,7 @@ describe("Audit: extra-payment actions", () => {
         reason: "empty_window",
       }),
     ]);
-    expect(screen.getByText(/An employee – Bonus – ₹2,000.00 – No Salary Due/)).toBeTruthy();
+    expect(screen.getByText(/An employee – Bonus – ₹2,000.00 – No salary due/)).toBeTruthy();
   });
 
   it("offcycle_skipped with an unknown reason shows no invented reason", async () => {

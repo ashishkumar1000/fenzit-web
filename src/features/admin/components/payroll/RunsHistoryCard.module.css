@@ -1,54 +1,206 @@
-/* The run history card (moved out of RunsPanel.module.css). */
+/* The run history: one line per month, the month's earlier calculations on a
+   timeline beneath it. The card clips to its own corners so the table's
+   header band and hairlines run edge to edge. */
 
 .card {
   background: var(--color-surface-card);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
-  padding: var(--space-6);
-  display: grid;
-  gap: var(--space-4);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+/* The heading sits over the wide, faint scene, which fills the empty band to
+   the right instead of leaving it blank. */
+.head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-block-size: 78px;
+  padding: var(--space-5);
+  overflow: hidden;
+}
+
+.titleRow {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The same tinted square the notice strips use, so the heading belongs to
+   the family of cards beneath it. */
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  flex: none;
 }
 
 .panelTitle {
   margin: 0;
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-semibold);
   color: var(--color-text-strong);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
 }
 
-.panelLede {
-  composes: panelLede from "./panelChrome.module.css";
+/* On a phone the four columns are wider than the card: they scroll under it
+   rather than pushing the whole page sideways. */
+.tableWrap {
+  overflow-x: auto;
+}
+
+/* Fixed columns: the earlier runs repeat these widths, so a run's status,
+   slips and time sit under the month's own. */
+.table {
+  inline-size: 100%;
+  min-inline-size: 620px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--font-size-sm);
+}
+
+/* The header band: the column names read as a label strip, not as content. */
+.th {
+  inline-size: 16%;
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.thMonth {
+  inline-size: 44%;
+}
+
+.thSlips {
+  inline-size: 14%;
+}
+
+.thWhen {
+  inline-size: 26%;
+  text-align: end;
+}
+
+.cell {
+  padding: var(--space-3) var(--space-5);
+  color: var(--color-text-body);
+  vertical-align: middle;
+}
+
+/* A month starts a group: the only hairline inside the table. */
+.monthRow .cell {
+  padding-block: var(--space-4);
+  border-block-start: 1px solid var(--color-border-subtle);
+}
+
+.monthCell {
+  position: relative;
+}
+
+.monthLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.monthName {
+  color: var(--color-text-strong);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
 }
 
 .monthLink {
   color: var(--color-text-link);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
   text-decoration: none;
 }
 
-.monthLink:hover {
+.monthLink:hover,
+.monthLink:focus-visible {
   text-decoration: underline;
 }
 
-.hint {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+/* The newest calculation, and the lock: badges, not controls. */
+.latestChip {
+  padding: 1px var(--space-2);
+  border: 1px solid var(--palette-blue-100);
+  border-radius: 999px;
+  background: var(--palette-blue-50);
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
 }
 
+.lockChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px var(--space-2);
+  border: 1px solid var(--color-border-default);
+  border-radius: 999px;
+  background: var(--color-surface-sunken);
+  color: var(--color-text-body);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+/* The toggle is the way into the month's earlier runs: a bordered pill, so
+   it reads as a control beside two quiet badges. */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: 30px;
+  margin-inline-start: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--palette-blue-200);
+  border-radius: 999px;
+  background: var(--color-surface-card);
+  color: var(--color-primary);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.toggle:hover {
+  background: var(--palette-blue-50);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+/* The run's state: the same four words and colours the month card uses. */
 .statusPill {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  border-radius: var(--radius-pill);
-  padding: 2px var(--space-3);
-  font-size: var(--font-size-2xs);
+  padding: 1px var(--space-3);
+  border-radius: 999px;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
+  white-space: nowrap;
 }
 
 .statusDot {
-  width: 6px;
-  height: 6px;
+  inline-size: 6px;
+  block-size: 6px;
   border-radius: 999px;
   background: currentColor;
 }
@@ -69,81 +221,164 @@
   color: var(--color-status-progress-fg);
 }
 
-/* On a phone the four columns are wider than the card: they scroll under it
-   rather than pushing the whole page sideways. */
-.tableWrap {
-  overflow-x: auto;
+.slipsCell {
+  font-variant-numeric: tabular-nums;
 }
 
-.historyTable {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--font-size-sm);
+/* A td cannot become a flex container without dropping out of the table's
+   column widths, so the pair sits in its own row inside the cell. */
+.whenRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  white-space: nowrap;
 }
 
-.historyTable th {
-  text-align: left;
-  color: var(--color-text-muted);
-  font-weight: var(--font-weight-medium);
-  padding: var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--color-border-subtle);
-}
-
-.historyTable td {
-  padding: var(--space-2);
-  border-bottom: 1px solid var(--color-border-subtle);
+.when {
   color: var(--color-text-body);
 }
 
-.quietCell {
-  color: var(--color-text-muted);
-}
-
-.lockChip {
+.viewMore {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  margin-left: var(--space-2);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-sunken);
-  padding: 2px var(--space-2);
-  color: var(--color-text-body);
-  font-size: var(--font-size-2xs);
-  font-weight: var(--font-weight-medium);
-}
-
-.earlierRow td {
-  background: var(--color-surface-sunken);
-  color: var(--color-text-muted);
-}
-
-.earlierNote {
-  padding-left: var(--space-4);
-  font-size: var(--font-size-2xs);
-}
-
-/* Quiet as a link, but a real tap target: the text sits inside a 44px box. */
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch-min);
-  margin-left: var(--space-3);
-  border: 0;
-  background: none;
-  padding: 0 var(--space-1);
   color: var(--color-text-link);
-  font: inherit;
-  font-size: var(--font-size-2xs);
-  cursor: pointer;
+  font-size: var(--font-size-sm);
+  text-decoration: none;
 }
 
-.toggle:hover {
+.viewMore:hover,
+.viewMore:focus-visible {
   text-decoration: underline;
 }
 
-.toggle:focus-visible {
-  outline: 2px solid var(--color-border-focus);
-  outline-offset: -2px;
-  border-radius: var(--radius-sm);
+/* ── Earlier calculations ─────────────────────────────────────────────── */
+
+.railRow {
+  border: 0;
+}
+
+.railCell {
+  padding: 0;
+  border: 0;
+}
+
+/* The unfold: the wrapper's row track grows from 0 to the block's own height,
+   so the table moves down with it instead of snapping. */
+.railWrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.railWrap[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.railInner {
+  overflow: hidden;
+  /* Hidden after the fold, so a collapsed month is not read out or tabbed. */
+  visibility: hidden;
+  transition: visibility 0s linear 240ms;
+}
+
+.railWrap[data-open="true"] .railInner {
+  visibility: visible;
+  transition: visibility 0s;
+}
+
+/* The list repeats the table's column widths, so a run's status, slips and
+   time sit under the month's own. */
+.earlierList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 44% 16% 14% 26%;
+}
+
+.earlierItem {
+  position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.listCell {
+  display: flex;
+  align-items: center;
+  padding: var(--space-2) var(--space-5);
+  color: var(--color-text-body);
+  min-inline-size: 0;
+}
+
+.whenCell {
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+
+/* The month's own title sits at the cell's padding; the timeline starts a
+   little inside it, then the run's name. */
+.runCell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  min-inline-size: 0;
+  padding-inline: calc(var(--space-5) + var(--space-12)) var(--space-2);
+}
+
+.rail {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--space-5) + var(--space-4));
+  inline-size: 1px;
+  background: var(--color-border-default);
+}
+
+.railDot {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(var(--space-5) + var(--space-4));
+  inline-size: 8px;
+  block-size: 8px;
+  margin-block-start: -4px;
+  margin-inline-start: -3px;
+  border-radius: 999px;
+  background: var(--color-border-strong);
+}
+
+/* The line begins at the first dot and ends at the last, rather than running
+   past the month above or below. */
+.earlierItem:first-child .rail {
+  inset-block-start: 50%;
+}
+
+.earlierItem:last-child .rail {
+  inset-block-end: 50%;
+}
+
+.runNo {
+  color: var(--color-text-strong);
+  font-weight: var(--font-weight-semibold);
+}
+
+.runNote {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+@media (max-width: 640px) {
+  .head {
+    min-block-size: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .railWrap,
+  .railInner {
+    transition: none;
+  }
 }

@@ -89,8 +89,8 @@
 
 .dialogTitle {
   margin: 0;
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-strong);
 }
 
@@ -127,6 +127,15 @@
   accent-color: var(--color-primary);
   margin-top: var(--space-1);
   flex-shrink: 0;
+}
+
+/* The one sentence that changes the decision ("you cannot undo this"). It
+   must not read as small print next to the explanation above it. */
+.dialogConsequence {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
 }
 
 .dialogError {

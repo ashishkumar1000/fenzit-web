@@ -1,0 +1,48 @@
+/* The month header's lock action: a quiet outline button beside the primary
+   run action, plus the backend's reason when the caller may not lock. */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-block-size: 36px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-body);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.button:hover {
+  background: var(--color-surface-sunken);
+}
+
+/* The month's one filled action when locking is the next step: the same
+   primary the run used, so the row never shows two solid buttons. */
+.buttonPrimary {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.buttonPrimary:hover {
+  border-color: var(--color-primary-hover);
+  background: var(--color-primary-hover);
+}
+
+.button:disabled {
+  border-color: var(--color-border-subtle);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-disabled);
+}
+
+.reason {
+  margin: 0;
+  max-inline-size: 36ch;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

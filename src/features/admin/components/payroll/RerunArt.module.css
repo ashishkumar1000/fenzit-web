@@ -1,0 +1,49 @@
+/* One colour: the primary blue. Lines and solid parts use it; cut-outs use
+ * the pale tint of the same hue. The scene sits on the dialog's own surface,
+ * and the dialog sizes it. */
+.art {
+  display: block;
+  width: 100%;
+  max-width: 190px;
+  height: auto;
+  overflow: visible;
+}
+
+/* Solid shapes */
+.solid {
+  fill: var(--color-primary);
+  stroke: var(--color-primary);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+/* Cut-outs: the pale tint, outlined in the primary colour */
+.tint {
+  fill: var(--color-primary-soft);
+  stroke: var(--color-primary);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.thin {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+/* The white refresh glyph inside the badge */
+.glyph {
+  fill: none;
+  stroke: var(--color-surface-card);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.glyphHead {
+  fill: none;
+  stroke: var(--color-surface-card);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

@@ -1,0 +1,156 @@
+/* The messages dialog: wider and taller than the form dialogs, because it is
+   a read. The header carries the scene; the notes sit in one bordered panel
+   with the person lifted out of the sentence. */
+
+.dialog {
+  max-inline-size: 760px;
+}
+
+.body {
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.heroText {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  flex: 1 1 280px;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.hint {
+  margin: 0;
+  max-inline-size: 60ch;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+}
+
+.heroArt {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.heroArt svg {
+  inline-size: 118px;
+}
+
+/* A panel, not a stack of boxes: the rows are the same list, read top down. */
+/* A hundred notes are still one list: the panel hugs its rows, then scrolls. */
+.list {
+  display: grid;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-block-size: 56dvh;
+  overflow-y: auto;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.note + .note {
+  border-block-start: 1px solid var(--color-border-subtle);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  flex: none;
+}
+
+/* Name and note share the line; the sentence wraps only when it must. */
+.noteText {
+  margin: 0;
+  padding-block-start: 3px;
+  min-inline-size: 0;
+  color: var(--color-text-body);
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+}
+
+/* The name is a link to the profile when the run's name resolves to one
+   member; quiet until hovered, like the fix queue's names. */
+.who {
+  color: var(--color-text-strong);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+
+a.who:hover,
+a.who:focus-visible {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* The note's category: colour says what it touches before the sentence is
+   read — amber for a statutory deduction, blue for tax, grey for a payment
+   detail or anything else. */
+.tag {
+  display: inline-block;
+  margin-inline-end: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  vertical-align: 1px;
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+}
+
+.tag[data-tone="warning"] {
+  background: var(--palette-amber-100);
+  color: var(--palette-amber-900);
+}
+
+.tag[data-tone="info"] {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+/* A quiet separator between the person and the note, so a wrapped sentence
+   never reads as part of the name. */
+.who::after {
+  content: " — ";
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.sentence {
+  color: var(--color-text-body);
+}

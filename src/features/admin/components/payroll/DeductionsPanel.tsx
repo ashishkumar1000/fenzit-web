@@ -21,7 +21,7 @@ import { EmptyState } from "../EmptyState";
  * revision for good.
  */
 
-const HEADS_EMPTY_TITLE = "No deductions have been added yet.";
+const HEADS_EMPTY_TITLE = "No deductions yet.";
 const HEADS_EMPTY_GUIDANCE =
   "Add your first deduction and it will apply from the month you choose.";
 
@@ -41,7 +41,7 @@ export function DeductionsPanel({ heads }: { heads: HeadsSlice }) {
       text:
         head.kind === "percent"
           ? `Percentage of ${head.basis === "basic" ? "Basic Salary" : "Total Salary"}`
-          : "Fixed Amount",
+          : "Fixed amount",
     },
     {
       text: head.kind === "percent" ? `${trimPercent(head.amount)}%` : fmtMoney(head.amount),
@@ -57,19 +57,19 @@ export function DeductionsPanel({ heads }: { heads: HeadsSlice }) {
     <div className={styles.card}>
       <div className={styles.panelHead}>
         <p className={styles.panelLede}>
-          These are taken after PF and ESI. The latest saved rule is used for the selected month.
+          We take these after PF and ESI. The latest saved rule is the one that applies.
         </p>
-        <HeadDialog className={styles.addButton} name="Add Deduction" trigger="Add Deduction" />
+        <HeadDialog className={styles.addButton} name="Add deduction" trigger="Add deduction" />
       </div>
       {rows.length === 0 ? (
         <EmptyState art="setup" title={HEADS_EMPTY_TITLE} description={HEADS_EMPTY_GUIDANCE} />
       ) : (
         <DataTable
           columns={[
-            "Deduction Name",
-            "Deduction Type",
+            "Deduction name",
+            "Deduction type",
             "Amount",
-            "Starts From",
+            "Starts from",
             "Status",
             "Actions",
           ]}
@@ -301,7 +301,7 @@ function StopControl({ head }: { head: DeductionHeadView }) {
             </button>
             <button type="submit" className={dialogStyles.saveButton} disabled={busy || !confirm}>
               {busy ? <Spinner size={13} /> : null}
-              {busy ? "Stopping…" : "Stop Deduction"}
+              {busy ? "Stopping…" : "Stop deduction"}
             </button>
           </div>
         </fetcher.Form>
@@ -383,7 +383,7 @@ function DeleteControl({
             </button>
             <button type="submit" className={dialogStyles.saveButton} disabled={busy || !confirm}>
               {busy ? <Spinner size={13} /> : null}
-              {busy ? "Deleting…" : "Delete Deduction"}
+              {busy ? "Deleting…" : "Delete deduction"}
             </button>
           </div>
         </fetcher.Form>

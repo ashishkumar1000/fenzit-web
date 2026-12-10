@@ -1,0 +1,57 @@
+/* The History heading's banner: a wide, single-blue scene at watermark
+   strength, anchored to the right so the heading keeps clean ground. It is
+   decoration only, and it steps aside on a narrow screen. */
+.art {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: min(82%, 940px);
+  block-size: 100%;
+  color: var(--color-primary);
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.art svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+/* Cut-outs: the pale tint, outlined */
+.tint {
+  fill: var(--color-surface-card);
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+/* Open lines */
+.line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.head {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The few solid marks: month points and the keyhole */
+.solid {
+  fill: currentColor;
+  stroke: none;
+}
+
+@media (max-width: 640px) {
+  .art {
+    display: none;
+  }
+}

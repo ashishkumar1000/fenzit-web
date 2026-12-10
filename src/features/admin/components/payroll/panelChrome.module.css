@@ -2,6 +2,16 @@
    copying the rules, so the intro line and the card-footer save stay one
    shape across every tab. */
 
+/* The tab card's one title. It used to be 22px on Structure, 18px on Revisions
+   and Extra Payments, and absent on Components and History, so the top of the
+   screen moved with the tab. */
+.panelTitle {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
 /* The intro line every payroll card carries under its heading. */
 .panelLede {
   margin: 0;

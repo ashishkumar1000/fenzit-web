@@ -25,11 +25,18 @@ import type {
   PayrollSettingsView,
   SalaryComponentView,
   SalaryRevisionReportRow,
+  SalaryStructurePreviewView,
   SalaryStructureView,
   TdsConfigView,
 } from "../features/admin/payrollViews";
-import type { AuditEntryView, LockView, PayrollRunView } from "../features/admin/payrollRunApi";
+import type {
+  AuditEntryView,
+  LockView,
+  PayrollRunView,
+  RunOverrideRowView,
+} from "../features/admin/payrollRunApi";
 import type { OffCycleLineView } from "../features/admin/extrasApi";
+import type { StructureLineInput } from "../features/admin/payrollApi";
 import { resetPayrollRunWatcherForTests } from "../features/admin/payrollRunWatcher";
 import { resetToastsForTests } from "../components/ui/toastStore";
 
@@ -145,6 +152,8 @@ export const payroll = {
   /** GET /payroll/pf-exclusions — neither number on file. */
   pfMissingBothMembershipIds: [] as string[],
   pfExclusions: {} as Record<string, PayrollPfExclusionView>,
+  /** GET /payroll/run-overrides — the month's statutory overrides. */
+  runOverrides: [] as RunOverrideRowView[],
   /** GET /payroll/esi-config — the dated ESI revisions the fake serves. */
   esiRows: [] as PayrollEsiConfigView[],
   /** GET /payroll/esi-config — the government figures the owner starts from. */
@@ -182,6 +191,10 @@ export const payroll = {
    *  200 with the view it created) carries the view itself. Keyed by
    *  `METHOD <path substring>` so an entry on POST never poisons the GET. */
   refusals: {} as Record<string, { status: number; body: Record<string, unknown> }>,
+  /** POST /members/:id/salary-structures/preview — prices the draft it is
+   *  handed. Null answers the BE's refusal, so a test that does not care
+   *  about the figure never sees a number the fake invented. */
+  previewAnswer: null as ((lines: StructureLineInput[]) => SalaryStructurePreviewView) | null,
   runs: {
     /** Newest first, as the BE answers. */
     history: [] as PayrollRunView[],
@@ -200,6 +213,11 @@ export function runRow(overrides: Partial<PayrollRunView> & { month: string }): 
       month: overrides.month,
       employees: 5,
       payslips: 5,
+      totals: {
+        netPay: "245300.00",
+        grossEarnings: "289150.00",
+        totalDeductions: "43850.00",
+      },
       skips: [],
       warnings: [],
       offCycle: { staged: 0, applied: 0, orphaned: [] },
@@ -272,6 +290,20 @@ function answerGet(path: string, pathname: string, method: string): Response | u
     }
   }
   if (pathname.endsWith("/payroll/components")) return jsonResponse(payroll.components);
+  // The structure editor's draft price. This fake does no arithmetic: a test
+  // seeds the calculator, so the answer follows the lines the request carried
+  // and an unseeded file gets the BE's "cannot be priced" refusal instead of
+  // a made-up total.
+  if (method === "POST" && /\/members\/[^/]+\/salary-structures\/preview$/.test(pathname)) {
+    const sent = sentRequests().at(-1)?.body as { lines?: StructureLineInput[] } | undefined;
+    const answer = payroll.previewAnswer?.(sent?.lines ?? []);
+    return answer === undefined
+      ? jsonResponse(
+          { error_code: "VALIDATION_ERROR", message: "This draft cannot be priced." },
+          422,
+        )
+      : jsonResponse(answer);
+  }
   if (/\/members\/[^/]+\/salary-structures$/.test(pathname)) {
     const userId = pathname.split("/")[4];
     // The BE 404s a person who is not a member — the loader maps that to
@@ -280,6 +312,30 @@ function answerGet(path: string, pathname: string, method: string): Response | u
       return jsonResponse({ error_code: "RESOURCE_NOT_FOUND", message: "gone" }, 404);
     }
     return jsonResponse(payroll.structures[userId] ?? []);
+  }
+  if (pathname.endsWith("/payroll/run-overrides")) {
+    const params = new URL(path, "http://localhost").searchParams;
+    const asked = params.get("month") ?? payroll.monthStatus.runnableMonth;
+    // The dialog's selection check sends a userId and a field; the review
+    // list sends neither. Filter like the BE does.
+    const userId = params.get("userId");
+    const field = params.get("field");
+    const overrides = payroll.runOverrides.filter(
+      (row) =>
+        (userId === null || row.userId === userId) && (field === null || row.field === field),
+    );
+    return jsonResponse({ month: asked, overrides });
+  }
+  // Reset: the fake forgets the row, so the follow-up read shows what the
+  // owner now sees (the BE deletes it too).
+  const cleared = /\/payroll\/employees\/([^/]+)\/run-override$/.exec(pathname);
+  if (cleared !== null && method === "DELETE") {
+    const params = new URL(path, "http://localhost").searchParams;
+    const userId = cleared[1];
+    payroll.runOverrides = payroll.runOverrides.filter(
+      (row) => !(row.userId === userId && row.field === params.get("field")),
+    );
+    return jsonResponse({ ok: true });
   }
   if (pathname.endsWith("/payroll/deduction-heads")) return jsonResponse(payroll.heads);
   if (pathname.endsWith("/payroll/pf-config")) return jsonResponse(payroll.pfRows);
@@ -444,6 +500,7 @@ export function setUpPayrollPageTests(): void {
     payroll.pfMissingUanMembershipIds = [];
     payroll.pfMissingBothMembershipIds = [];
     payroll.pfExclusions = {};
+    payroll.runOverrides = [];
     payroll.esiRows = [];
     payroll.esiDefaults = {
       employeeRate: "0.7500",
@@ -465,6 +522,7 @@ export function setUpPayrollPageTests(): void {
     };
     payroll.employment = { "u-a": employment("u-a") };
     payroll.refusals = {};
+    payroll.previewAnswer = null;
     payroll.revisions = [];
     payroll.monthStatus = defaultMonthStatus();
     payroll.runs = {

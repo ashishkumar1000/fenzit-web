@@ -26,6 +26,9 @@
 .tip {
   display: none;
   max-inline-size: min(340px, calc(100vw - 32px));
+  max-block-size: min(70dvh, 40rem);
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: var(--space-4);
   border: 1px solid var(--color-border-default);
   border-top: 3px solid var(--color-primary);
@@ -33,15 +36,54 @@
   background: var(--color-surface-card);
   color: var(--color-text-strong);
   box-shadow: var(--shadow-lg);
-  font-size: var(--font-size-xs);
-  line-height: 1.5;
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-snug);
   text-align: left;
   white-space: normal;
+}
+
+.tipWide {
+  max-inline-size: min(440px, calc(100vw - 32px));
 }
 
 .tip:popover-open {
   display: grid;
   gap: var(--space-2);
+}
+
+/* A small illustration row at the top of a rich tip. */
+.tipArt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tipArtTile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid var(--color-status-progress-border);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.tipLead {
+  margin: 0;
+}
+
+/* The table's coloured words: amber = the owner's amount, blue = the
+   system's calculated amount. */
+.neutral {
+  display: inline-block;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-status-progress-bg);
+  color: var(--color-status-progress-fg);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
 }
 
 .title {
@@ -73,6 +115,16 @@
   padding: var(--space-2) var(--space-3);
   text-align: left;
   vertical-align: top;
+}
+
+.table caption {
+  padding-block-end: var(--space-2);
+  text-align: start;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
 }
 
 .table thead th {

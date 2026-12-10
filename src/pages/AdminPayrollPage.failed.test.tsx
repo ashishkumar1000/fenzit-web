@@ -48,7 +48,7 @@ describe("Payroll: the page-level failed load", () => {
     payroll.refusals = {};
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-    expect(await screen.findByText("Salary Calculation Summary")).toBeTruthy();
+    expect(await screen.findByText("Payslips created")).toBeTruthy();
     await waitFor(() => expect(monthReads()).toBeGreaterThan(readsBefore));
     expect(screen.queryByRole("alert")).toBeNull();
     // The retry button unmounted; focus lands on the page heading, not <body>.

@@ -1,141 +1,125 @@
-/* The run summary card (moved out of RunsPanel.module.css). */
+/* The run's findings: the five headline numbers (inside the month card),
+   then the skipped employees grouped by reason and the run's messages. */
 
-.card {
-  background: var(--color-surface-card);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
-  padding: var(--space-6);
+/* The five headline numbers. */
+.metrics {
   display: grid;
-  gap: var(--space-4);
-}
-
-.panelTitle {
-  margin: 0;
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-strong);
-}
-
-.policyFacts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: var(--space-2) var(--space-4);
-  margin: 0;
-}
-
-.policyFacts div {
-  display: grid;
-  gap: 2px;
-}
-
-.policyFacts dt {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-}
-
-.policyFacts dd {
-  margin: 0;
-  color: var(--color-text-strong);
-  font-size: var(--font-size-sm);
-}
-
-.empty {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.listBlock {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.listTitle {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-strong);
-}
-
-.lineItems {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-
-.lineItem {
-  display: flex;
-  align-items: baseline;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
-  flex-wrap: wrap;
-  font-size: var(--font-size-sm);
+  margin: 0;
 }
 
-/* A skipped employee is one compact, tinted row: reason, person + code,
-   the BE's sentence, and the one record action. */
-.skipItem {
+.metric {
+  position: relative;
+  overflow: hidden;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
+  align-content: space-between;
+  gap: var(--space-3);
+  min-block-size: 132px;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
   background: var(--color-surface-sunken);
-  font-size: var(--font-size-sm);
-}
-
-.skipBody {
-  display: grid;
-  gap: var(--space-1);
   min-inline-size: 0;
 }
 
-.skipNameRow {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  flex-wrap: wrap;
+/* A count is a number, not a mood: counts sit on the card surface. */
+.metric[data-kind="count"] {
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-card);
 }
 
-.itemCode {
+/* The one tile that asks the owner to act carries the accent. */
+.metric[data-kind="recovery"] {
+  background: var(--color-primary-soft);
+}
+
+.metric[data-kind="recovery"] dd,
+.metric[data-kind="recovery"] .metricFlow span {
+  color: var(--color-status-progress-fg);
+}
+
+.metric dt {
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.metric dd {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
-.skipAction {
-  grid-column: 1 / -1;
-  justify-self: stretch;
-  min-inline-size: 0;
-  display: inline-flex;
+.metric dd.metricFlow {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  min-height: var(--touch-min);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-card);
-  color: var(--color-text-link);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
-  white-space: nowrap;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-lg);
 }
 
-.skipAction:hover {
-  background: var(--color-surface-sunken);
+.metricFlow span {
+  color: var(--color-text-strong);
+}
+
+.metric dd.metricNote {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--leading-snug);
+}
+
+.metricCount {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
 }
 
 @media (min-width: 640px) {
-  .skipItem {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
-  .skipAction {
-    grid-column: auto;
-    justify-self: auto;
+@media (min-width: 1100px) {
+  .metrics {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
+}
+
+/* A named section: heading, count, then its cards. */
+.section {
+  display: grid;
+  gap: var(--space-3);
+  padding-block-start: var(--space-2);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 22px;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
 }
 
 .itemName {
@@ -143,19 +127,53 @@
 }
 
 .itemDetail {
+  margin: 0;
   color: var(--color-text-body);
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-snug);
 }
 
-.skipPill {
-  border-radius: var(--radius-pill);
-  padding: 1px var(--space-2);
-  font-size: var(--font-size-2xs);
-  font-weight: var(--font-weight-medium);
-  background: var(--palette-gray-100, var(--color-surface-sunken));
-  color: var(--color-text-muted);
+/* Important Messages: one card, a row per sentence. */
+.messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.messageRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.messageRow + .messageRow {
+  border-block-start: 1px solid var(--color-border-subtle);
+}
+
+.messageIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-link);
 }
 
 .link {
   color: var(--color-text-link);
   white-space: nowrap;
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
 }

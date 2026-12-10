@@ -63,16 +63,16 @@ describe("Payroll: the tabs fetch only their own section", () => {
 
   it("reads both deduction sections for the merged tab and switches the card", async () => {
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    await screen.findByText("Statutory Deductions");
-    expect(screen.getByText("Non-Statutory Deductions")).toBeInTheDocument();
+    await screen.findByText("Government Deductions");
+    expect(screen.getByText("Your Own Deductions")).toBeInTheDocument();
     await screen.findByText("PF Deduction");
     await screen.findByText("ESI Deduction");
     expect(
-      screen.getByRole("button", { name: /^Statutory Deductions/ }).getAttribute("aria-pressed"),
+      screen.getByRole("button", { name: /^Government Deductions/ }).getAttribute("aria-pressed"),
     ).toBe("true");
     // Nothing is switched on in the fixture, so no section claims to be
     // showing anything below.
-    expect(screen.getByRole("button", { name: /^Statutory Deductions/ })).not.toHaveTextContent(
+    expect(screen.getByRole("button", { name: /^Government Deductions/ })).not.toHaveTextContent(
       "Showing below",
     );
     // The own heads are read even while their card is not the selected one.
@@ -84,13 +84,11 @@ describe("Payroll: the tabs fetch only their own section", () => {
     expect(sentRequests().some((r) => r.url.includes("/payroll/esi-config"))).toBe(true);
     expect(sentRequests().some((r) => r.url.includes("/payroll/esi-exclusions"))).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: /^Non-Statutory Deductions/ }));
-    expect(await screen.findByText("No deductions have been added yet.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Your Own Deductions/ }));
+    expect(await screen.findByText("No deductions yet.")).toBeInTheDocument();
     expect(screen.queryByText("PF Deduction")).toBeNull();
     expect(
-      screen
-        .getByRole("button", { name: /^Non-Statutory Deductions/ })
-        .getAttribute("aria-pressed"),
+      screen.getByRole("button", { name: /^Your Own Deductions/ }).getAttribute("aria-pressed"),
     ).toBe("true");
   });
 
@@ -115,22 +113,22 @@ describe("Payroll: the tabs fetch only their own section", () => {
       },
     ];
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    await screen.findByText("Statutory Deductions");
-    expect(screen.getByRole("button", { name: /^Statutory Deductions/ })).toHaveTextContent(
+    await screen.findByText("Government Deductions");
+    expect(screen.getByRole("button", { name: /^Government Deductions/ })).toHaveTextContent(
       "Showing below",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /^Non-Statutory Deductions/ }));
-    expect(
-      await screen.findByRole("button", { name: /^Non-Statutory Deductions/ }),
-    ).toHaveTextContent("Showing below");
+    fireEvent.click(screen.getByRole("button", { name: /^Your Own Deductions/ }));
+    expect(await screen.findByRole("button", { name: /^Your Own Deductions/ })).toHaveTextContent(
+      "Showing below",
+    );
   });
 
   it("keeps an old Government Rules link on the merged Deductions tab", async () => {
     // The tab was merged away; an old link names it and must still land on
     // the deductions screen with its own tab selected.
     renderPayrollAt("/admin/company/payroll?tab=statutory");
-    await screen.findByText("Statutory Deductions");
+    await screen.findByText("Government Deductions");
     expect(screen.getByRole("link", { name: "Deductions" }).getAttribute("aria-current")).toBe(
       "page",
     );

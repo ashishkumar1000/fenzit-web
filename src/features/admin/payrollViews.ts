@@ -46,6 +46,22 @@ export interface SalaryStructureView {
   updatedAt: string;
 }
 
+/** One draft line's contribution to the monthly gross, as the BE's own
+ *  evaluator prices it — the figure the editor shows before saving. */
+export interface SalaryStructurePreviewLineView {
+  componentId: string;
+  componentName: string;
+  /** The amount this line adds to the monthly gross, 2dp text. */
+  computedAmount: string;
+}
+
+/** A draft structure's monthly gross and per-line amounts. A calculation over
+ *  what the save would carry: nothing is written, and no date is involved. */
+export interface SalaryStructurePreviewView {
+  monthlyGross: string;
+  lines: SalaryStructurePreviewLineView[];
+}
+
 /** One row of the company-wide revision report: a revision that starts in
  *  the chosen month, the pay it brings, and the revision it replaces. */
 export interface SalaryRevisionReportRow {

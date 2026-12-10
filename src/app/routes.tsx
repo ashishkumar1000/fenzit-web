@@ -369,6 +369,15 @@ export const routes: RouteObject[] = [
             },
           },
           {
+            // The override dialog's selection check: one employee's stored
+            // amount for one month, with no page of its own.
+            path: "company/payroll/override",
+            lazy: async () => {
+              const module = await import("../features/admin/payrollLoaders");
+              return { loader: module.payrollOverrideLoader };
+            },
+          },
+          {
             // Payroll configuration — components, structures, deductions,
             // statutory switches, calendar. Owner only, tabs like the jobs
             // page.

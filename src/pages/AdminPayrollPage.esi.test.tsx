@@ -52,8 +52,8 @@ const esiExcludedCount = () =>
 async function openRules() {
   renderPayrollAt("/admin/company/payroll?tab=statutory");
   await screen.findByText("ESI Deduction");
-  fireEvent.click(screen.getByRole("button", { name: "ESI rules and settings" }));
-  return screen.getByRole("dialog", { name: "ESI Rules & Coverage" });
+  fireEvent.click(screen.getByRole("button", { name: "ESI rules" }));
+  return screen.getByRole("dialog", { name: "ESI rules and coverage" });
 }
 
 setUpPayrollPageTests();
@@ -64,7 +64,7 @@ describe("Payroll: the ESI card", () => {
     await screen.findByText("ESI Deduction");
 
     expect(esiSwitch().checked).toBe(false);
-    expect(within(esiCard()).getByText("Disabled")).toBeInTheDocument();
+    expect(within(esiCard()).getByText("Not deducting")).toBeInTheDocument();
     // Disabled ESI does not claim a rule set: the table waits until it is on.
     expect(esiCard()).not.toHaveTextContent("Employee share");
     expect(esiCard()).not.toHaveTextContent("ESI is not deducted from anyone right now.");
@@ -92,7 +92,7 @@ describe("Payroll: the ESI card", () => {
       }),
     );
     expect(esiSwitch().checked).toBe(true);
-    expect(within(esiCard()).getByText("Enabled")).toBeInTheDocument();
+    expect(within(esiCard()).getByText("Deducting")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Exclusions" })).toBeInTheDocument();
   });
 
@@ -159,7 +159,7 @@ describe("Payroll: the ESI card", () => {
 
     expect(esiSwitch().checked).toBe(false);
     expect(esiCard()).not.toHaveTextContent("Employee share");
-    expect(esiCard()).toHaveTextContent(`Rules are scheduled from ${fmtDay("2099-01-01")}.`);
+    expect(esiCard()).toHaveTextContent(`Rules start from ${fmtDay("2099-01-01")}.`);
 
     // Switching on must apply today's defaults, never the scheduled rates
     // early; the scheduled row stays for its own date.
@@ -202,14 +202,14 @@ describe("Payroll: the ESI rules dialog", () => {
     expect(within(dialog).getByLabelText("Rules start from")).toHaveValue(istFirstOfMonth(1));
     expect(dialog).toHaveTextContent("No revision yet");
 
-    expect(dialog).toHaveTextContent("Coverage is checked every month.");
-    expect(dialog).toHaveTextContent("Changes apply from the next month start.");
+    expect(dialog).toHaveTextContent("We check coverage every month.");
+    expect(dialog).toHaveTextContent("Changes apply from the start of the next month.");
     expect(dialog).toHaveTextContent(`Starts from ${fmtDay(istFirstOfMonth(1))}.`);
     expect(dialog).toHaveTextContent("The default wage base is Basic.");
     expect(dialog).toHaveTextContent("Gross");
     expect(dialog).toHaveTextContent("No one");
     expect(dialog).toHaveTextContent(
-      "ESI is deducted only when the employee has an ESI number and is covered.",
+      "Employees pay ESI only when they have an ESI number and are covered.",
     );
   });
 
@@ -375,10 +375,10 @@ describe("Payroll: ESI exclusions", () => {
     expect(esiExcludedCount()).toHaveTextContent("0 excluded");
 
     fireEvent.click(within(esiCard()).getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by ESI" });
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by ESI" });
 
     const locked = within(dialog).getByLabelText(
-      "ESI is not deducted from Bunty R — Missing ESI number",
+      "Bunty R does not pay ESI — Missing ESI number",
     ) as HTMLInputElement;
     expect(locked.disabled).toBe(true);
     expect(locked.checked).toBe(false);
@@ -386,7 +386,7 @@ describe("Payroll: ESI exclusions", () => {
     // The exclusions read can lag the member read; those rows still lock with
     // the honest generic note rather than calling the person covered.
     expect(within(dialog).getAllByText("Missing ESI details")).toHaveLength(2);
-    expect(within(dialog).getByLabelText("Do not apply ESI to Asha V")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Do not deduct ESI from Asha V")).toBeInTheDocument();
     // The name is the way to the profile, where the missing number is added.
     expect(within(dialog).getByRole("link", { name: "View Bunty R" }).getAttribute("href")).toBe(
       "/admin/company/employees/u-b?tab=master",
@@ -401,8 +401,8 @@ describe("Payroll: ESI exclusions", () => {
     await screen.findByText("ESI Deduction");
 
     fireEvent.click(within(esiCard()).getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by ESI" });
-    fireEvent.click(within(dialog).getByLabelText("Do not apply ESI to Bunty R"));
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by ESI" });
+    fireEvent.click(within(dialog).getByLabelText("Do not deduct ESI from Bunty R"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
 
     await waitFor(() =>
@@ -421,11 +421,11 @@ describe("Payroll: ESI exclusions", () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("ESI Deduction");
     fireEvent.click(within(esiCard()).getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by ESI" });
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by ESI" });
 
     // One comes out of the list, one goes in, one save carries both.
-    fireEvent.click(within(dialog).getByLabelText("Do not apply ESI to Bunty R"));
-    fireEvent.click(within(dialog).getByLabelText("Do not apply ESI to Esha K"));
+    fireEvent.click(within(dialog).getByLabelText("Do not deduct ESI from Bunty R"));
+    fireEvent.click(within(dialog).getByLabelText("Do not deduct ESI from Esha K"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => {
@@ -455,10 +455,10 @@ describe("Payroll: ESI exclusions", () => {
 
     expect(esiExcludedCount()).toHaveTextContent("1 excluded");
     fireEvent.click(within(esiCard()).getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by ESI" });
-    expect(within(dialog).getByText("1 excluded")).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by ESI" });
+    expect(within(dialog).getByText("1 excluded after saving")).toBeInTheDocument();
     expect(
-      (within(dialog).getByLabelText("Do not apply ESI to Bunty R") as HTMLInputElement).checked,
+      (within(dialog).getByLabelText("Do not deduct ESI from Bunty R") as HTMLInputElement).checked,
     ).toBe(true);
   });
 
@@ -469,7 +469,7 @@ describe("Payroll: ESI exclusions", () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("ESI Deduction");
     fireEvent.click(within(esiCard()).getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by ESI" });
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by ESI" });
 
     fireEvent.click(within(dialog).getByRole("button", { name: "With ESI number" }));
     expect(within(dialog).getByText("Asha V")).toBeInTheDocument();
@@ -499,7 +499,7 @@ describe("Payroll: ESI exclusions", () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("ESI Deduction");
     fireEvent.click(within(esiCard()).getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by ESI" });
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by ESI" });
 
     fireEvent.click(within(dialog).getByRole("button", { name: "With ESI number" }));
     expect(within(dialog).getByText("No employees have an ESI number")).toBeInTheDocument();
@@ -515,7 +515,7 @@ describe("Payroll: ESI exclusions", () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("ESI Deduction");
     fireEvent.click(within(esiCard()).getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by ESI" });
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by ESI" });
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Missing ESI number" }));
     expect(within(dialog).getByText("Everyone has an ESI number")).toBeInTheDocument();
@@ -540,9 +540,9 @@ describe("Payroll: ESI exclusions", () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("ESI Deduction");
     fireEvent.click(within(esiCard()).getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by ESI" });
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by ESI" });
 
-    fireEvent.click(within(dialog).getByLabelText("Do not apply ESI to Bunty R"));
+    fireEvent.click(within(dialog).getByLabelText("Do not deduct ESI from Bunty R"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
@@ -550,7 +550,7 @@ describe("Payroll: ESI exclusions", () => {
     );
     expect((dialog as HTMLDialogElement).open).toBe(true);
     expect(
-      (within(dialog).getByLabelText("Do not apply ESI to Bunty R") as HTMLInputElement).checked,
+      (within(dialog).getByLabelText("Do not deduct ESI from Bunty R") as HTMLInputElement).checked,
     ).toBe(true);
   });
 
@@ -570,10 +570,10 @@ describe("Payroll: ESI exclusions", () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("ESI Deduction");
     fireEvent.click(within(esiCard()).getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by ESI" });
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by ESI" });
 
-    fireEvent.click(within(dialog).getByLabelText("Do not apply ESI to Asha V"));
-    fireEvent.click(within(dialog).getByLabelText("Do not apply ESI to Bunty R"));
+    fireEvent.click(within(dialog).getByLabelText("Do not deduct ESI from Asha V"));
+    fireEvent.click(within(dialog).getByLabelText("Do not deduct ESI from Bunty R"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(/has no ESI number/);
@@ -598,7 +598,7 @@ describe("Payroll: ESI exclusions", () => {
 
     expect(await screen.findByText("We could not load the ESI exclusions.")).toBeInTheDocument();
     expect(screen.getByText("ESI Deduction")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "ESI rules and settings" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ESI rules" })).toBeInTheDocument();
   });
 
   it("disables a row the admin may not pay-edit, with the reason", async () => {
@@ -611,7 +611,7 @@ describe("Payroll: ESI exclusions", () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("ESI Deduction");
     fireEvent.click(within(esiCard()).getByRole("button", { name: "Manage exclusions" }));
-    const dialog = screen.getByRole("dialog", { name: "Employees Not Covered by ESI" });
+    const dialog = screen.getByRole("dialog", { name: "Employees not covered by ESI" });
 
     const sw = within(dialog).getByLabelText(
       "Cannot change ESI for Farah K — Only the first admin above them or the owner can change this",

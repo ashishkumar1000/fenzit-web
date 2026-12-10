@@ -51,7 +51,7 @@ export function StatutoryPanel({
   if (!members.ok || !pfRows.ok) {
     return (
       <div className={styles.card}>
-        <LoadFailed>We could not load the government rule settings.</LoadFailed>
+        <LoadFailed>We could not load the government deduction settings.</LoadFailed>
       </div>
     );
   }
@@ -140,7 +140,7 @@ function PfSettingsSection({
               }}
             >
               <Info size={16} strokeWidth={2} aria-hidden="true" />
-              PF Rules
+              PF rules
             </button>
             <label className={styles.switch}>
               <input
@@ -180,7 +180,7 @@ function PfSettingsSection({
             <ClipboardCheck size={22} strokeWidth={2} />
           </span>
           <h2 id={rulesTitleId} className={styles.rulesTitle}>
-            PF Rules &amp; Coverage
+            PF rules and coverage
           </h2>
           <form method="dialog" className={styles.rulesCloseForm}>
             <button type="submit" className={styles.rulesClose} aria-label="Close PF rules">
@@ -192,10 +192,10 @@ function PfSettingsSection({
         <div className={styles.rulesBody}>
           <p className={styles.rulesCallout}>
             <Info size={18} strokeWidth={2} aria-hidden="true" />
-            Deduct PF only for employees with a PF account number and UAN.
+            Deduct PF only for employees with a PF account number and a UAN.
           </p>
           <div className={styles.rulesSectionHead}>
-            <h3 className={styles.rulesSectionTitle}>PF Rules</h3>
+            <h3 className={styles.rulesSectionTitle}>PF rules</h3>
             <span className={styles.ratePill}>12% of Basic Salary</span>
           </div>
           <dl className={styles.rulesTable}>
@@ -216,7 +216,7 @@ function PfSettingsSection({
             </div>
           </dl>
 
-          <h3 className={styles.rulesSectionTitle}>Who Will Have PF Deducted?</h3>
+          <h3 className={styles.rulesSectionTitle}>Who pays PF?</h3>
           <dl className={styles.rulesTable}>
             <div className={styles.rulesRow}>
               <dt className={styles.rulesTerm}>Employees covered</dt>
@@ -232,8 +232,8 @@ function PfSettingsSection({
 
           <p className={styles.rulesNote}>
             {policy.covered
-              ? "Employees who have both a PF account number and a UAN will have 12% of their Basic Salary deducted in the next salary payment, unless you stop PF for them in the section below. Everyone else is not deducted."
-              : "PF will not be deducted from anyone in the next salary payment, even employees who have a PF account number and a UAN."}
+              ? "Employees with both a PF account number and a UAN pay 12% of Basic Salary from the next salary payment, unless you stop PF for them below. Everyone else pays no PF."
+              : "Nobody pays PF in the next salary payment, even employees who have a PF account number and a UAN."}
           </p>
         </div>
 
@@ -276,7 +276,7 @@ function PfExclusionSection({
   // Say exactly what is missing; the fallback covers an older payload that
   // predates the split (everyone without both numbers still locks).
   const missingNote = (row: MemberRow): string => {
-    if (missingBoth.has(row.membershipId)) return "Missing PF account number and UAN";
+    if (missingBoth.has(row.membershipId)) return "Missing PF account number or UAN";
     if (missingPfAccount.has(row.membershipId)) return "Missing PF account number";
     if (missingUan.has(row.membershipId)) return "Missing UAN";
     return "Missing PF details";
@@ -375,11 +375,11 @@ function PfExclusionSection({
         <div className={styles.exclusionDialogHead}>
           <div>
             <h2 id={titleId} className={styles.exclusionDialogTitle}>
-              Employees Not Covered by PF
+              Employees not covered by PF
             </h2>
             <p id={ledeId} className={styles.exclusionDialogLede}>
-              Turn on the employees who should not have PF deducted. Employees missing a PF account
-              number or a UAN are locked, because PF is never deducted from them.
+              Turn on the employees who should not pay PF. Employees missing a PF account number or
+              a UAN stay locked, because PF never applies to them.
             </p>
           </div>
           <button
@@ -460,6 +460,11 @@ function PfExclusionSection({
                         {note}
                       </small>
                     ) : null}
+                    {lockedNow || blockedNow ? null : (
+                      <span className={styles.rosterMeaning} data-excluded={draftOf(row)}>
+                        {draftOf(row) ? "Does not pay PF" : "Pays PF"}
+                      </span>
+                    )}
                     <label className={styles.rowSwitch} data-locked={lockedNow || blockedNow}>
                       <input
                         type="checkbox"
@@ -467,10 +472,10 @@ function PfExclusionSection({
                         disabled={lockedNow || blockedNow}
                         aria-label={
                           lockedNow
-                            ? `PF is not deducted from ${row.name ?? "this employee"} — ${note ?? "Missing PF details"}`
+                            ? `${row.name ?? "This employee"} does not pay PF — ${note ?? "Missing PF details"}`
                             : blockedNow
                               ? `Cannot change PF for ${row.name ?? "this employee"} — ${PAY_BLOCKED_REASON}`
-                              : `Do not apply PF to ${row.name ?? "this employee"}`
+                              : `Do not deduct PF from ${row.name ?? "this employee"}`
                         }
                         onChange={(event) =>
                           setDrafts(
@@ -506,7 +511,7 @@ function PfExclusionSection({
             />
           ))}
           <div className={styles.exclusionDialogFooter}>
-            <span className={styles.toolbarCount}>{draftCount} excluded</span>
+            <span className={styles.toolbarCount}>{draftCount} excluded after saving</span>
             <div className={styles.dialogActions}>
               <button
                 type="button"
@@ -550,7 +555,7 @@ function initialsOf(name: string | null): string {
  *  category with nobody in it, or a company with no pay roster yet. */
 function emptyTitle(needle: string, scope: RosterScope): string {
   if (needle !== "") return "No one matches";
-  if (scope === "both") return "No employees have both numbers";
+  if (scope === "both") return "No employee has both numbers";
   if (scope === "missing") return "Everyone has both numbers";
   return "No one on the pay roster yet";
 }

@@ -281,6 +281,7 @@ export function AuditPanel({
     });
   return (
     <div className={styles.card}>
+      <h2 className={styles.panelTitle}>History</h2>
       <p className={styles.panelLede}>
         See all changes made to salary settings in your company. You can check who made the change,
         which employee it was for and what was changed.
@@ -391,7 +392,7 @@ function DayBand({
   };
   return (
     <section className={styles.group} aria-labelledby={headingId}>
-      <h2 className={styles.groupHead} id={headingId}>
+      <h3 className={styles.groupHead} id={headingId}>
         <button
           ref={headerRef}
           type="button"
@@ -411,7 +412,7 @@ function DayBand({
             aria-hidden="true"
           />
         </button>
-      </h2>
+      </h3>
       <div className={styles.groupBody} data-open={!collapsed}>
         <ul ref={listRef} id={listId} className={styles.entries} inert={collapsed}>
           {children}

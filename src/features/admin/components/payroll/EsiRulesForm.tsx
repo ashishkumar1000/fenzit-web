@@ -107,7 +107,7 @@ export function EsiRulesForm({
       <div className={panel.rulesBody}>
         <p className={panel.rulesCallout}>
           <Info size={18} strokeWidth={2} aria-hidden="true" />
-          ESI is deducted only when the employee has an ESI number and is covered.
+          Employees pay ESI only when they have an ESI number and are covered.
         </p>
 
         <dl className={panel.rulesTable}>
@@ -131,7 +131,7 @@ export function EsiRulesForm({
           </div>
           {scheduledFrom === null ? null : (
             <div className={panel.rulesRow}>
-              <dt className={panel.rulesTerm}>Scheduled from</dt>
+              <dt className={panel.rulesTerm}>Starts from</dt>
               <dd className={panel.rulesValue}>{fmtDay(scheduledFrom)}</dd>
             </div>
           )}
@@ -231,7 +231,7 @@ export function EsiRulesForm({
               value={draft.effectiveFrom}
               onChange={(value) => set("effectiveFrom", value)}
               error={shown.effectiveFrom}
-              hint={`Changes apply from the next month start. Coverage is checked every month. Starts from ${
+              hint={`Changes apply from the start of the next month. We check coverage every month. Starts from ${
                 startsFrom === null ? "the date you pick" : fmtDay(startsFrom)
               }.`}
             />
@@ -239,10 +239,9 @@ export function EsiRulesForm({
         </div>
 
         <p className={panel.rulesNote}>
-          The default wage base is Basic. ESIC practice usually uses total wages, so Basic may
-          deduct less. Choose Gross to follow that practice. Saving adds a new dated revision.
-          Earlier dates change the months they cover, so pick next month unless you are correcting
-          history.
+          The default wage base is Basic. ESI practice usually uses total wages, so Basic may deduct
+          less. Choose Gross to follow that practice. Saving adds a new dated revision. An earlier
+          date changes the months it covers, so pick next month unless you are correcting history.
         </p>
         {result?.state === "error" ? (
           <p className={panel.dialogError} role="alert">

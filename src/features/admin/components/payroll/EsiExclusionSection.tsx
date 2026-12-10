@@ -150,11 +150,11 @@ export function EsiExclusionSection({
         <div className={panel.exclusionDialogHead}>
           <div>
             <h2 id={titleId} className={panel.exclusionDialogTitle}>
-              Employees Not Covered by ESI
+              Employees not covered by ESI
             </h2>
             <p id={ledeId} className={panel.exclusionDialogLede}>
-              Turn on the employees who should not have ESI deducted. Employees missing an ESI
-              number are locked, because ESI is never deducted from them.
+              Turn on the employees who should not pay ESI. Employees missing an ESI number stay
+              locked, because ESI never applies to them.
             </p>
           </div>
           <button
@@ -235,6 +235,11 @@ export function EsiExclusionSection({
                         {note}
                       </small>
                     ) : null}
+                    {lockedNow || blockedNow ? null : (
+                      <span className={panel.rosterMeaning} data-excluded={draftOf(row)}>
+                        {draftOf(row) ? "Does not pay ESI" : "Pays ESI"}
+                      </span>
+                    )}
                     <label className={panel.rowSwitch} data-locked={lockedNow || blockedNow}>
                       <input
                         type="checkbox"
@@ -242,10 +247,10 @@ export function EsiExclusionSection({
                         disabled={lockedNow || blockedNow}
                         aria-label={
                           lockedNow
-                            ? `ESI is not deducted from ${row.name ?? "this employee"} — ${note ?? "Missing ESI details"}`
+                            ? `${row.name ?? "This employee"} does not pay ESI — ${note ?? "Missing ESI details"}`
                             : blockedNow
                               ? `Cannot change ESI for ${row.name ?? "this employee"} — ${PAY_BLOCKED_REASON}`
-                              : `Do not apply ESI to ${row.name ?? "this employee"}`
+                              : `Do not deduct ESI from ${row.name ?? "this employee"}`
                         }
                         onChange={(event) =>
                           setDrafts(
@@ -281,7 +286,7 @@ export function EsiExclusionSection({
             />
           ))}
           <div className={panel.exclusionDialogFooter}>
-            <span className={panel.toolbarCount}>{draftCount} excluded</span>
+            <span className={panel.toolbarCount}>{draftCount} excluded after saving</span>
             <div className={panel.dialogActions}>
               <button
                 type="button"

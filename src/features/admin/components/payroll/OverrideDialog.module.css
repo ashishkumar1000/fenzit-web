@@ -1,45 +1,625 @@
 /* The statutory override control: a quiet card action + a dialog wider
-   than the shared 420px box (the picker needs room). Chrome is shared
-   with JobSettingsDialog.module.css. */
+   than the shared 420px box (the picker needs room). The box chrome is
+   shared with JobSettingsDialog.module.css; the dialog's own sheet — a
+   header band, a warning, the fields, a tinted acknowledgment and a footer
+   rule — lives here, so the form reads as one authored panel rather than a
+   stack of loose fields. */
 
 .wideDialog {
-  max-width: 560px;
+  /* Wide enough for the footer to hold the acknowledgment and both buttons
+     on one line; the fields breathe with it. */
+  max-width: 840px;
 }
 
-.controlButton {
-  border: 1px solid var(--color-border-default);
-  background: var(--color-surface-page);
+/* One child inside the shared grid dialog: the sheet's own sections divide
+   the panel, never the dialog's gap. */
+.sheet {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-inline-size: 0;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-block-end: 1px solid var(--color-border-subtle);
+}
+
+/* The tinted tile the hand-drawn mark sits in — the same 36px-square family
+   the notice strips use, scaled up for a dialog heading. */
+.headArt {
+  display: grid;
+  place-items: center;
+  inline-size: 56px;
+  block-size: 56px;
+  flex: none;
+  border: 1px solid var(--color-status-progress-border);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.headText {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  flex-wrap: wrap;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
   color: var(--color-text-strong);
-  border-radius: var(--radius-pill);
-  padding: var(--space-2) var(--space-4);
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  margin: 0;
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  flex: none;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
   cursor: pointer;
+}
+
+.close:hover {
+  background: var(--color-surface-sunken);
+  color: var(--color-text-strong);
+}
+
+.close:disabled {
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  min-inline-size: 0;
+}
+
+/* The small in-place loader while the save posts: the dialog stays open and
+   says what it is doing, so the owner never wonders whether it landed. */
+.saving {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-strong);
+}
+
+/* The liability warning is the form's one loud block: amber border and wash,
+   dark amber copy that passes AA, and the same triangle the strips use. */
+/* The one warning outranks every hint in the sheet: content size, semibold,
+   and a solid amber edge that reads as an interrupt rather than a tip. */
+.warning {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-status-scheduled-border);
+  border-inline-start: 3px solid var(--color-warning);
+  border-radius: var(--radius-sm);
+  background: var(--color-status-scheduled-bg);
+  color: var(--color-status-scheduled-fg);
+}
+
+.warningIcon {
+  flex: none;
+  color: var(--color-warning);
+}
+
+.warning p {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.45;
+}
+
+/* The rupee mark inside the amount field, muted like a unit, with the typed
+   number taking the space after it. */
+.rupee {
+  padding-inline-start: var(--space-4);
+  padding-inline-end: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-base);
+}
+
+/* What is saved right now for the chosen employee and amount type: a small
+   line under the field, so the owner never has to open the list below. */
+.lookup {
+  display: grid;
+  gap: var(--space-1);
+  margin: calc(-1 * var(--space-2)) 0 0;
+}
+
+.lookupLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.lookup b {
+  color: var(--color-text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.lookupError {
+  color: var(--color-danger);
+}
+
+/* The acknowledgment is a condition of the save, so it rides the sticky
+   footer beside the buttons — small, but impossible to scroll past. */
+.ackFoot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  flex: 1;
+  cursor: pointer;
+}
+
+.ackFoot input[type="checkbox"] {
+  inline-size: 18px;
+  block-size: 18px;
+  margin-block-start: 1px;
+  flex: none;
+  accent-color: var(--color-primary);
+}
+
+.ackFootText {
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+  color: var(--color-text-muted);
+  text-wrap: balance;
+}
+
+/* The month's existing changes: a card whose header names the month, counts
+   the changes and clears the lot, then one hairline row per change — who,
+   which amount, how much, the way back. */
+.existing {
+  overflow: hidden;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+}
+
+.existingHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.existingTitle {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.01em;
+  color: var(--color-text-strong);
+}
+
+/* The tinted count that trails the title ("5 overrides"). */
+.existingCount {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* "Reset all": the header's quiet outline button, pushed to the far right. */
+/* The list's own finder: one compact field, so a long month still fits. */
+.existingSearch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 0 1 220px;
+  min-inline-size: 130px;
+  margin-inline-start: auto;
+  block-size: 30px;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-muted);
+}
+
+.existingSearch:focus-within {
+  border-color: var(--color-border-focus);
+  box-shadow: 0 0 0 2px var(--color-ring-focus);
+}
+
+.existingSearchIcon {
+  flex: none;
+}
+
+.existingSearchInput {
+  flex: 1;
+  min-inline-size: 0;
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-strong);
+  outline: none;
+}
+
+.existingSearchInput::placeholder {
+  color: var(--color-text-muted);
+}
+
+/* "Reset all": the header's quiet bulk undo. Grey shoulders keep it smaller
+   than the primary in the card, and the danger ink alone says it changes
+   everyone — the weight itself waits for the confirmation. The per-row
+   "Reset" stays blue: one row reopened is cheap, the whole month is not. */
+.resetAll {
+  flex: none;
+  padding: 4px var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-danger);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.resetAll:hover:not(:disabled) {
+  background: var(--color-status-cancelled-bg);
+  border-color: var(--color-status-cancelled-border);
+  color: var(--palette-red-700);
+}
+
+.resetAll:disabled {
+  color: var(--color-text-disabled);
+  border-color: var(--color-border-subtle);
+  cursor: progress;
+}
+
+.resetAll:focus-visible {
+  outline: 2px solid var(--color-ring-focus);
+  outline-offset: 2px;
+  border-color: var(--color-border-focus);
+}
+
+.existingNote {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-3);
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+.existingList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.existingRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 10rem 6rem auto;
+  grid-template-areas: "avatar who chip amount action";
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px var(--space-4);
+  border-block-start: 1px solid var(--color-border-subtle);
+  min-inline-size: 0;
+}
+
+/* The small person tile: initials on the sunken tone, matching the design. */
+.existingAvatar {
+  grid-area: avatar;
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.03em;
+}
+
+.existingWho {
+  grid-area: who;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.existingName {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.existingCode {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-caps);
+  white-space: nowrap;
+}
+
+/* Type is identity, not status: the words already say PF / ESI / income tax,
+   so the chip stays neutral rather than borrowing the warning amber or the
+   primary blue. Colour here tells the owner nothing and can imply a problem. */
+.existingChip {
+  grid-area: chip;
+  justify-self: start;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.existingAmount {
+  grid-area: amount;
+  justify-self: end;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-strong);
+  white-space: nowrap;
+}
+
+.existingAction {
+  grid-area: action;
+  justify-self: end;
+}
+
+/* A phone stacks the row: who and Reset on one line, the amount type and the
+   figure beneath the name. */
+@media (max-width: 640px) {
+  .existingHead {
+    flex-wrap: wrap;
+  }
+
+  .existingRow {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "avatar who action"
+      ". chip amount";
+    row-gap: var(--space-1);
+  }
+}
+
+.clearWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.clearButton {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.clearButton:hover:not(:disabled) {
+  color: var(--color-primary-hover);
+}
+
+.clearButton:disabled {
+  color: var(--color-text-muted);
+  cursor: progress;
+}
+
+.clearButton:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.clearError {
+  flex-basis: 100%;
+  font-size: var(--font-size-xs);
+  color: var(--color-danger);
+}
+
+.foot {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  border-block-start: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-card);
+}
+
+.footActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+  flex: none;
+}
+
+/* The reset confirmation: a small sheet over the form's own dialog. */
+.confirm {
+  max-width: 380px;
+  padding: var(--space-5);
+}
+
+.confirmTitle {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+}
+
+.confirmBody {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+.confirmFoot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.cancel {
+  min-block-size: 44px;
+  padding-inline: var(--space-5);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.cancel:hover:not(:disabled) {
+  background: var(--color-surface-sunken);
+}
+
+.save {
+  min-block-size: 44px;
+  padding-inline: var(--space-5);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.save:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.save:disabled,
+.cancel:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Saving is not loading: a dimmed primary reads as progress, so the disabled
+   Save switches to the sunken surface with readable ink instead. */
+.save:disabled {
+  border-color: var(--color-border-subtle);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+/* The bulk/subject undo confirmation is the one destructive primary: red,
+   so it can never be mistaken for the plain Save on the form behind it. */
+.danger,
+.danger:hover:not(:disabled) {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: var(--color-text-on-color);
+}
+
+.danger:hover:not(:disabled) {
+  border-color: var(--palette-red-700);
+  background: var(--palette-red-700);
+}
+
+.cancel:focus-visible,
+.save:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+/* The card's one action: the same quiet bordered button the notice strips
+   use for "Review", so it reads as a way in, not a second primary. */
+.controlButton {
+  min-block-size: 36px;
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-primary);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+  margin-inline-start: auto;
 }
 
 .controlButton:hover {
   border-color: var(--color-primary);
-  color: var(--color-primary);
+  background: var(--color-primary-soft);
 }
 
-.pickerRow {
-  max-width: 420px;
-}
-
-.fieldLabel {
-  display: grid;
-  gap: var(--space-1);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-strong);
-}
-
-.select {
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-sm);
-  padding: var(--space-1) var(--space-2);
-  min-height: var(--touch-comfort);
-  font-size: var(--font-size-base);
-  background: var(--color-surface-page);
-  color: var(--color-text-strong);
+.controlButton:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }

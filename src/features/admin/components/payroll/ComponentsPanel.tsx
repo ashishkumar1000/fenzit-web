@@ -38,18 +38,21 @@ export function ComponentsPanel({
   const rows = components.data;
   const tableRows: TableCell[][] = rows.map((component) => [
     { text: component.name },
-    { text: component.isBasic ? "Basic" : "—" },
+    { text: component.isBasic ? "Basic" : "" },
     { text: component.active ? "Active" : "Inactive", status: true },
     { text: "Edit component", node: <ComponentEditControl component={component} /> },
   ]);
   return (
     <div className={styles.card}>
       <div className={styles.panelHead}>
-        <p className={styles.panelLede}>
-          Salary components are the different parts that make up an employee's salary. For example:
-          Basic Salary, House Rent Allowance, Travel Allowance and Bonus. Every salary structure
-          must have Basic Salary.
-        </p>
+        <div className={styles.panelIntro}>
+          <h2 className={styles.panelTitle}>Salary components</h2>
+          <p className={styles.panelLede}>
+            Salary components are the different parts that make up an employee's salary. For
+            example: Basic Salary, House Rent Allowance, Travel Allowance and Bonus. Every salary
+            structure must have Basic Salary.
+          </p>
+        </div>
         <AddComponentControl />
       </div>
       {rows.length === 0 ? (
@@ -59,10 +62,7 @@ export function ComponentsPanel({
           description={COMPONENTS_EMPTY_GUIDANCE}
         />
       ) : (
-        <DataTable
-          columns={["Component Name", "Basic Salary", "Status", "Actions"]}
-          rows={tableRows}
-        />
+        <DataTable columns={["Component name", "Basic", "Status", "Actions"]} rows={tableRows} />
       )}
     </div>
   );
@@ -284,10 +284,12 @@ function ComponentEditControl({ component }: { component: SalaryComponentView })
             />
             <span>
               This is Basic Salary.
-              <small>
-                Another component is already marked as Basic Salary. Remove that mark first if you
-                want to select this component.
-              </small>
+              {component.isBasic ? null : (
+                <small>
+                  Only one component can be Basic Salary. If another one is already marked, remove
+                  that mark first.
+                </small>
+              )}
             </span>
           </label>
           <label className={dialogStyles.switchRow}>

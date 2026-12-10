@@ -18,7 +18,7 @@
   font-size: var(--font-size-2xs);
   font-weight: var(--font-weight-semibold);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-caps);
   border-bottom: 1px solid var(--color-border-subtle);
   white-space: nowrap;
 }
@@ -57,6 +57,8 @@
 .cell {
   color: var(--color-text-body);
   overflow-wrap: anywhere;
+  /* Money and counts must line up down the column, not just within a cell. */
+  font-variant-numeric: tabular-nums;
 }
 
 .quiet {

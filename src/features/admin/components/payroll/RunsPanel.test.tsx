@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import type { PayrollMonthStatusView } from "../../payrollViews";
 import type { LockView, PayrollRunView } from "../../payrollRunApi";
@@ -42,9 +42,10 @@ function runRow(overrides: Partial<PayrollRunView> = {}): PayrollRunView {
 }
 
 /**
- * The Runs tab's layout: the finish rail exists for a completed current
- * month, stays out of a read-only past month, and carries a lock receipt
- * under its own label. (The failed-calculation cases follow below.)
+ * The Runs tab's layout: the finished month keeps its one primary action and
+ * the lock in the header, the approval as a strip and the ESI file below the
+ * summary; a read-only past month drops the actions; a locked month shows the
+ * receipt in place of the approval. (The failed-calculation cases follow.)
  */
 function renderPanel(
   run: PayrollRunView | null,
@@ -71,6 +72,7 @@ function renderPanel(
             history={history}
             lock={{ ok: true, data: options.lock ?? null }}
             members={{ ok: true, data: [] }}
+            overrides={{ ok: true, data: [] }}
           />
         ),
       },
@@ -80,21 +82,39 @@ function renderPanel(
   return render(<RouterProvider router={router} />);
 }
 
-describe("Runs tab: the finish workspace", () => {
-  it("puts approve and lock in a finish rail for a completed month", () => {
-    renderPanel(runRow({ status: "completed" }), [runRow({ status: "completed" })]);
-    const rail = screen.getByRole("complementary", { name: "Finish this month" });
-    expect(within(rail).getByRole("heading", { name: "Lock This Month" })).toBeInTheDocument();
+describe("Runs tab: the month workspace", () => {
+  it("keeps the calculate-again and the lock in the header for a completed month", () => {
+    renderPanel(runRow({ status: "completed" }), [runRow({ status: "completed" })], {
+      status: { canLock: true },
+    });
+    expect(screen.getByRole("button", { name: "Calculate again" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lock" })).toBeInTheDocument();
   });
 
-  it("keeps the finish rail out of a read-only past month", () => {
+  it("shows the approval strip once the run can be approved", () => {
+    renderPanel(runRow({ status: "completed" }), [runRow({ status: "completed" })], {
+      status: {
+        approval: { state: "pending", approvedAt: null, approvedByName: null, canApprove: true },
+      },
+    });
+    const strip = screen.getByRole("region", { name: "Owner approval" });
+    expect(within(strip).getByRole("button", { name: "Approve this run" })).toBeInTheDocument();
+  });
+
+  it("keeps the run and lock actions out of a read-only past month", () => {
     renderPanel(runRow({ status: "completed" }), [runRow({ status: "completed" })], {
       viewingOther: true,
+      status: { canLock: true },
     });
-    expect(screen.queryByRole("complementary", { name: "Finish this month" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Calculate again" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Lock" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Owner approval" })).toBeNull();
+    // The record still reads, and the way back to the salary month is there.
+    expect(screen.getByRole("heading", { name: "November 2026" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to November 2026" })).toBeInTheDocument();
   });
 
-  it("shows a locked month's receipt in a rail labelled for the lock", () => {
+  it("puts the lock's explanation and time in the month header, not a second card", () => {
     const lock: LockView = {
       month: "2026-11",
       lockedAt: "2026-11-25T03:20:00.000Z",
@@ -108,10 +128,22 @@ describe("Runs tab: the finish workspace", () => {
     };
     renderPanel(runRow({ status: "completed" }), [runRow({ status: "completed" })], {
       lock,
-      status: { locked: true },
+      status: { locked: true, canLock: false },
     });
-    const rail = screen.getByRole("complementary", { name: "Month lock" });
-    expect(within(rail).getByRole("heading", { name: "Month Locked" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Locked on/ })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Month lock" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Month Locked" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Lock" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Calculate again" })).toBeNull();
+    // The sentences ride on the info icon as a tooltip, and the same text
+    // opens as a dialog from the icon or from the locked chip.
+    expect(screen.getByRole("tooltip")).toHaveTextContent("A lock cannot be undone.");
+    fireEvent.click(screen.getByRole("button", { name: "What the lock means" }));
+    const info = screen.getByRole("dialog");
+    expect(within(info).getByText("A lock cannot be undone.")).toBeInTheDocument();
+    fireEvent.click(within(info).getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: /Locked on/ }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });
 
@@ -119,9 +151,9 @@ describe("Runs tab: a failed salary calculation", () => {
   it("shows the failure card with the alert copy and the quiet scene", () => {
     const { container } = renderPanel(runRow({ status: "failed", errorMessage: "worker exited" }));
 
-    expect(screen.getByRole("heading", { name: "Salary Calculation Failed" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Salary calculation failed" })).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "We could not finish this salary calculation. Start it again to retry.",
+      "We could not finish this salary calculation. Calculate salary again to retry.",
     );
 
     // The drawing is decoration: it is skipped by assistive tech and never
@@ -136,19 +168,19 @@ describe("Runs tab: a failed salary calculation", () => {
   it("keeps the retry in the month card, out of the failure card", () => {
     renderPanel(runRow({ status: "failed", errorMessage: "worker exited" }));
 
-    expect(screen.getByRole("button", { name: "Calculate Again" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Calculate again" })).toBeInTheDocument();
     expect(screen.getByRole("alert").querySelector("button")).toBeNull();
   });
 
   it("shows no failure card for a failed run with no message on the wire", () => {
     renderPanel(runRow({ status: "failed", errorMessage: null }));
 
-    expect(screen.queryByRole("heading", { name: "Salary Calculation Failed" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Salary calculation failed" })).toBeNull();
   });
 
   it("shows no failure card once the month's run completes", () => {
     renderPanel(runRow({ status: "completed" }), [runRow({ status: "completed" })]);
 
-    expect(screen.queryByRole("heading", { name: "Salary Calculation Failed" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Salary calculation failed" })).toBeNull();
   });
 });

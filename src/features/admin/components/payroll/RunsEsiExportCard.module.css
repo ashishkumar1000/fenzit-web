@@ -1,33 +1,59 @@
 /* The ESIC monthly file card on the Runs tab: one download and the result
    notice. The card chrome matches the run summary and lock cards. */
 
+/* A compact strip under the month card: one line of what the file is, one
+   button. It never competes with the month's own numbers. */
 .card {
   background: var(--color-surface-card);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
-  padding: var(--space-6);
+  padding: var(--space-3) var(--space-4);
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-2);
+  box-shadow: var(--shadow-sm);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.body {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
 }
 
 .panelTitle {
   margin: 0;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-strong);
 }
 
+/* The shared lede caps itself at 66ch, which splits this sentence on a wide
+   card; the compact strip wants it on one line, so it carries its own. */
 .panelLede {
-  composes: panelLede from "./panelChrome.module.css";
-}
-
-.actionRow {
-  display: flex;
-  justify-content: flex-end;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-snug);
 }
 
 .button {
   composes: footerSave from "./panelChrome.module.css";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+  flex: none;
 }
 
 .button:disabled {
@@ -38,13 +64,13 @@
 .hint {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
 }
 
 .error {
   margin: 0;
   color: var(--color-danger);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
 }
 
 /* The result stays on screen: the owner must read who was left out before
@@ -58,7 +84,7 @@
 }
 
 .notice[data-show="true"] {
-  padding: var(--space-4);
+  padding: var(--space-3);
   border: 1px solid var(--color-border-subtle);
   background: var(--color-surface-sunken);
 }
@@ -88,17 +114,17 @@
 .saved {
   margin: 0;
   color: var(--color-text-strong);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
 }
 
 .warnings {
   margin: 0;
-  padding-inline-start: var(--space-5);
+  padding-inline-start: var(--space-4);
   display: grid;
   gap: var(--space-1);
   color: var(--color-text-body);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
 }
 
 .dismiss {

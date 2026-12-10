@@ -81,13 +81,16 @@
 }
 
 /* Phone: the component and its delete share the first line, and the controls
-   take the width below — four stacked lines read as four separate rows. */
+   take the width below — four stacked lines read as four separate rows. The
+   line's computed money, when there is one, takes a line of its own at the
+   right, so it never squeezes the controls or the delete tap target. */
 .lineRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     "name remove"
-    "body body";
+    "body body"
+    "figure figure";
   align-items: center;
   gap: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border-subtle);
@@ -104,8 +107,8 @@
    too long for it wraps rather than widening its own row. */
 @media (min-width: 768px) {
   .lineRow {
-    grid-template-columns: 10rem minmax(0, 1fr) auto;
-    grid-template-areas: "name body remove";
+    grid-template-columns: 10rem minmax(0, 1fr) auto auto;
+    grid-template-areas: "name body figure remove";
     /* Name and delete stay on the row's first line while the controls wrap
        under themselves, so a two-line formula reads as one entry. */
     align-items: start;
@@ -257,10 +260,69 @@
   max-inline-size: 100%;
 }
 
+/* The computed money for one line: the BE's answer, read down the list. Quiet
+   and right-aligned so it reads as a result beside the rows, not as a fourth
+   field the owner can type into. */
+.lineAmount {
+  grid-area: figure;
+  justify-self: end;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-body);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 /* Why Save is disabled, sitting over the button it blocks. */
 .saveBlocked {
   margin: 0;
   text-align: end;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* The save row: what the draft pays on the left, the buttons that commit it on
+   the right. It wraps, so on a 360px screen the figure takes its own line and
+   the Save button keeps the full width below it instead of going off-screen. */
+.saveRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* Always mounted, so its sentence is announced when the figure lands. Empty
+   while Save is blocked. */
+.grossLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.grossLabel {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* The figure itself: the price of the draft, at the weight of a total. */
+.grossFigure {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Working it out, or the honest admission that we could not. Same weight, so
+   a failed preview never looks like a warning about the draft itself. */
+.grossNote {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
@@ -270,6 +332,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-3);
+  margin-inline-start: auto;
 }
 
 .saveForm {

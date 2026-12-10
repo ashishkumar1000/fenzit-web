@@ -17,16 +17,18 @@ import type {
   PayrollPfExclusionsView,
 } from "../../payrollViews";
 import type { MemberRow } from "../../companyApi";
+import type { RunOverrideRowView } from "../../payrollRunApi";
 import { istFirstOfMonth, istToday } from "../../format";
 import { esiPolicyForMonth } from "../../esiForm";
 import { StatutoryPanel } from "./StatutoryPanel";
 import { EsiSection } from "./EsiSection";
 import { DeductionsPanel } from "./DeductionsPanel";
+import { OverrideControl } from "./OverrideDialog";
 import styles from "./DeductionSections.module.css";
 
 /**
  * The Deductions tab, in the leave-settings master-detail idiom: two section
- * cards — Statutory Deductions (PF and ESI) and Non-Statutory Deductions (the
+ * cards — Government Deductions (PF and ESI) and Your Own Deductions (the
  * company's own heads) — with the selected section's cards below. The retired
  * Government Rules tab lives inside the statutory section, so every deduction
  * is set up in one place. Both sections' data is loaded once; switching the
@@ -44,14 +46,14 @@ const SECTIONS: ReadonlyArray<{
 }> = [
   {
     key: "statutory",
-    name: "Statutory Deductions",
+    name: "Government Deductions",
     rate: "PF and ESI",
-    chip: "Government rules",
+    chip: "PF and ESI rules",
     Glyph: ShieldCheck,
   },
   {
     key: "non-statutory",
-    name: "Non-Statutory Deductions",
+    name: "Your Own Deductions",
     rate: "Your own deductions",
     chip: "Your rules",
     Glyph: ReceiptText,
@@ -71,6 +73,9 @@ function pfIsOn(rows: PayrollPfConfigView[]): boolean {
 }
 
 export function DeductionSections({
+  month,
+  overrideAllowed,
+  overrides,
   heads,
   members,
   pfRows,
@@ -78,6 +83,12 @@ export function DeductionSections({
   esiConfig,
   esiExclusions,
 }: {
+  /** The salary month a one-off government deduction would apply to. */
+  month: string;
+  /** The month can take a one-off change (unlocked, and its status read). */
+  overrideAllowed: boolean;
+  /** The month's existing overrides, for the dialog's review list. */
+  overrides: Slice<RunOverrideRowView[]>;
   heads: Slice<DeductionHeadView[]>;
   members: Slice<MemberRow[]>;
   pfRows: Slice<PayrollPfConfigView[]>;
@@ -120,7 +131,7 @@ export function DeductionSections({
                 {active ? null : (
                   <span className={styles.badgeEdit}>
                     <Circle size={11} aria-hidden="true" />
-                    Click to Edit
+                    Edit
                   </span>
                 )}
               </span>
@@ -160,10 +171,27 @@ export function DeductionSections({
           {current?.name} settings
         </h2>
         {selected === "statutory" ? (
-          <div className={styles.statutoryGrid}>
-            <StatutoryPanel members={members} pfRows={pfRows} pfExclusions={pfExclusions} />
-            <EsiSection members={members} esiConfig={esiConfig} esiExclusions={esiExclusions} />
-          </div>
+          <>
+            <div className={styles.statutoryGrid}>
+              <StatutoryPanel members={members} pfRows={pfRows} pfExclusions={pfExclusions} />
+              <EsiSection members={members} esiConfig={esiConfig} esiExclusions={esiExclusions} />
+            </div>
+            {members.ok && overrideAllowed ? (
+              <div className={styles.overrideCard}>
+                <span className={styles.overrideIcon} aria-hidden="true">
+                  <SlidersHorizontal size={18} />
+                </span>
+                <div className={styles.overrideText}>
+                  <h3 className={styles.overrideTitle}>Change a government deduction</h3>
+                  <p className={styles.overrideLede}>
+                    Set what one employee pays for PF, ESI or income tax in this month only. The
+                    next month returns to the company rule.
+                  </p>
+                </div>
+                <OverrideControl month={month} members={members.data} overrides={overrides} />
+              </div>
+            ) : null}
+          </>
         ) : (
           <DeductionsPanel heads={heads} />
         )}

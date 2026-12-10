@@ -68,7 +68,7 @@ export function HeadForm({ head, close }: { head?: DeductionHeadView; close: () 
         <TextInput
           id={`${titleId}-name`}
           name="name"
-          label="Deduction Name"
+          label="Deduction name"
           value={name}
           onChange={setName}
           autoComplete="off"
@@ -76,7 +76,7 @@ export function HeadForm({ head, close }: { head?: DeductionHeadView; close: () 
         />
       )}
       <label className={styles.fieldLabel}>
-        Deduction Type
+        Deduction type
         <select
           name="kind"
           className={styles.select}
@@ -90,7 +90,7 @@ export function HeadForm({ head, close }: { head?: DeductionHeadView; close: () 
       <TextInput
         id={`${titleId}-amount`}
         name="amount"
-        label={kind === "percent" ? "Percentage" : "Amount Per Month"}
+        label={kind === "percent" ? "Percentage" : "Amount per month"}
         inputMode="decimal"
         value={amount}
         onChange={setAmount}
@@ -120,7 +120,7 @@ export function HeadForm({ head, close }: { head?: DeductionHeadView; close: () 
         <TextInput
           id={`${titleId}-date`}
           name="effectiveFrom"
-          label="Starts From"
+          label="Starts from"
           type="date"
           value={effectiveFrom}
           onChange={setEffectiveFrom}

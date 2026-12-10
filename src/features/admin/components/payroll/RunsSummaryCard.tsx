@@ -1,65 +1,100 @@
+import { useId } from "react";
 import { Link } from "react-router";
+import { ArrowRight, Info } from "lucide-react";
 import { fmtMoney } from "../../payrollFormat";
+import { MetricArt } from "./MetricArt";
+import { RunsMessagesCard } from "./RunsMessagesCard";
+import { RunsSkippedCard } from "./RunsSkippedCard";
 import type { MemberRow } from "../../companyApi";
-import type { PayrollRunView, RunSkip } from "../../payrollRunApi";
+import type { PayrollRunView, RunSkip, RunSummary } from "../../payrollRunApi";
 import styles from "./RunsSummaryCard.module.css";
 
 /** Why the run left an employee out (the BE's skip reason codes). Shared
  *  with the History tab's skipped-extra line. */
 export const SKIP_LABELS: Record<string, string> = {
-  missing_join_date: "Joining Date Missing",
-  not_configured: "Salary Structure Missing",
-  empty_window: "No Salary Due",
-  never_enrolled: "Attendance Not Enrolled",
+  missing_join_date: "No joining date",
+  not_configured: "No salary structure",
+  empty_window: "No salary due",
+  never_enrolled: "Attendance not enrolled",
 };
 
-/** What to do about an extra payment the run skipped (28-15). A skip the
- *  admin can fix (joining date, enrolment, structure) is fixed and run
- *  again; an employee who is gone (no skip row: inactive or left) has the
- *  payment cancelled before the month can lock. */
+/** What to do about an extra payment the run skipped (28-15): a skip the
+ *  admin can fix is fixed and run again; anything else is cancelled before
+ *  the month can lock. */
 function orphanAdvice(skip: RunSkip | undefined): string {
   if (skip !== undefined && skip.reason !== "empty_window") {
     const why = SKIP_LABELS[skip.reason] ?? skip.reason;
-    return `The salary run skipped this employee (${why}). Fix their record and run again, or cancel this extra payment.`;
+    return `The calculation left out this employee (${why}). Fix their record and calculate again, or cancel this extra payment.`;
   }
-  return "The salary run skipped this employee. Cancel this extra payment before locking the month.";
+  return `The calculation left out this employee. Cancel this extra payment before locking the month.`;
 }
 
-/** The member behind a skip. Only the BE's stable user id is trusted: an
- *  older run has no id, and a name match can land on a renamed or removed
- *  person's namesake, so it gets no link rather than the wrong profile. */
-function matchedMember(skip: RunSkip, members: MemberRow[]): MemberRow | null {
-  if (skip.userId === undefined || skip.userId === "") return null;
-  return members.find((member) => member.userId === skip.userId) ?? null;
+/**
+ * The five headline numbers, as the merged month card shows them. Every
+ * number comes from the BE's summary — nothing is recomputed.
+ */
+export function RunsMetrics({ summary }: { summary: RunSummary }) {
+  if (summary.status === "no_employees") {
+    return (
+      <p className={styles.empty} role="status">
+        This month&rsquo;s calculation found no employees.
+        <br />
+        To pay an employee, add their joining date and salary structure.
+      </p>
+    );
+  }
+  return (
+    <dl className={styles.metrics}>
+      <div className={styles.metric} data-kind="count">
+        <MetricArt kind="employees" />
+        <dt>Employees</dt>
+        <dd>{summary.employees}</dd>
+      </div>
+      <div className={styles.metric} data-kind="count">
+        <MetricArt kind="slips" />
+        <dt>Payslips created</dt>
+        <dd>{summary.payslips}</dd>
+      </div>
+      <div className={styles.metric} data-kind="recovery">
+        <MetricArt kind="recovery" />
+        <dt>Amounts to recover</dt>
+        <dd className={styles.metricFlow}>
+          <span>{fmtMoney(summary.recovery.outstandingBefore)}</span>
+          <ArrowRight size={16} aria-hidden="true" />
+          <span>{fmtMoney(summary.recovery.outstandingAfter)}</span>
+        </dd>
+      </div>
+      <div className={styles.metric} data-kind="money">
+        <MetricArt kind="raised" />
+        <dt>New recoveries this month</dt>
+        <dd>{fmtMoney(summary.recovery.raisedThisRun)}</dd>
+      </div>
+      <div className={styles.metric} data-kind="money">
+        <MetricArt kind="extras" />
+        <dt>Extra salary payments</dt>
+        <dd className={styles.metricNote}>
+          <span className={styles.metricCount}>{summary.offCycle.applied}</span> in payslips
+          {summary.offCycle.orphaned.length > 0
+            ? `, ${summary.offCycle.orphaned.length} left out (see below)`
+            : ""}
+        </dd>
+      </div>
+    </dl>
+  );
 }
 
-/** The record that fixes a skip, or null when there is no web path for it.
- *  `never_enrolled` has no editable surface in the console yet, so it keeps
- *  its BE sentence and gets no dead-end link. */
-function skipFixLink(skip: RunSkip, member: MemberRow): { to: string; label: string } | null {
-  if (skip.reason === "missing_join_date") {
-    return {
-      to: `/admin/company/employees/${encodeURIComponent(member.userId)}`,
-      label: "Add joining date",
-    };
-  }
-  if (skip.reason === "not_configured") {
-    return {
-      to: `/admin/company/payroll?tab=structures&employee=${encodeURIComponent(member.userId)}`,
-      label: "Open salary structure",
-    };
-  }
-  return null;
-}
-
-/** The summary exactly as the BE built it — every number on the page comes
- *  from here, nothing is recomputed. The members list is used only to turn a
- *  skip's stable employee id into a link to the record that fixes it. */
-export function RunsSummaryCard({
+/**
+ * What the run left behind, below the month card: the employees it skipped
+ * (grouped by reason, the fixable one lifted into a highlighted card) and the
+ * run's messages. The members list is used only to turn a skip's stable
+ * employee id into a link to the record that fixes it.
+ */
+export function RunsFindings({
   run,
   members,
   locked = false,
   readOnly = false,
+  isOwner,
 }: {
   run: PayrollRunView;
   members: MemberRow[];
@@ -68,127 +103,52 @@ export function RunsSummaryCard({
   locked?: boolean;
   /** A past month opened read-only: the record fix is not the job here. */
   readOnly?: boolean;
+  /** Employment is owner-only; the joining date is saved from the dialog. */
+  isOwner: boolean;
 }) {
+  // A hard-coded id would be duplicated the moment two runs are on screen.
+  const extrasLabelId = useId();
   const summary = run.summary;
-  if (summary === null) return null;
-  if (summary.status === "no_employees") {
-    return (
-      <div className={styles.card}>
-        <h2 className={styles.panelTitle}>Salary Calculation Summary</h2>
-        <p className={styles.empty} role="status">
-          No employees were included in this month's salary calculation.
-          <br />
-          To include an employee, make sure their joining date and salary structure have been added.
-        </p>
-      </div>
-    );
-  }
+  if (summary === null || summary.status === "no_employees") return null;
   return (
-    <div className={styles.card}>
-      <h2 className={styles.panelTitle}>Salary Calculation Summary</h2>
-      <dl className={styles.policyFacts}>
-        <div>
-          <dt>Total Employees</dt>
-          <dd>{summary.employees}</dd>
-        </div>
-        <div>
-          <dt>Salary Slips Created</dt>
-          <dd>{summary.payslips}</dd>
-        </div>
-        <div>
-          <dt>Pending Amounts to Recover</dt>
-          <dd>
-            {fmtMoney(summary.recovery.outstandingBefore)} →{" "}
-            {fmtMoney(summary.recovery.outstandingAfter)}
-          </dd>
-        </div>
-        <div>
-          <dt>New Amounts to Recover This Month</dt>
-          <dd>{fmtMoney(summary.recovery.raisedThisRun)}</dd>
-        </div>
-        <div>
-          <dt>Extra Salary Payments</dt>
-          <dd>
-            {summary.offCycle.applied} included in salary slips
-            {summary.offCycle.orphaned.length > 0
-              ? `, ${summary.offCycle.orphaned.length} not included (see below)`
-              : ""}
-          </dd>
-        </div>
-      </dl>
-      {summary.skips.length > 0 ? (
-        <div className={styles.listBlock}>
-          <h3 className={styles.listTitle}>Employees Not Included</h3>
-          <ul className={styles.lineItems}>
-            {summary.skips.map((skip) => {
-              const member = matchedMember(skip, members);
-              const fix = locked || readOnly || member === null ? null : skipFixLink(skip, member);
-              return (
-                <li
-                  key={skip.userId ?? `${skip.employee}-${skip.reason}`}
-                  className={styles.skipItem}
-                >
-                  <span className={styles.skipPill}>{SKIP_LABELS[skip.reason] ?? skip.reason}</span>
-                  <div className={styles.skipBody}>
-                    <span className={styles.skipNameRow}>
-                      <strong className={styles.itemName}>{skip.employee}</strong>
-                      {member !== null ? (
-                        <span
-                          className={styles.itemCode}
-                          aria-label={`Employee code ${member.employeeCode}`}
-                        >
-                          {member.employeeCode}
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className={styles.itemDetail}>{skip.detail}</span>
-                  </div>
-                  {fix !== null ? (
-                    <Link
-                      to={fix.to}
-                      className={styles.skipAction}
-                      aria-label={`${fix.label} for ${skip.employee}`}
-                    >
-                      {fix.label}
-                    </Link>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : null}
-      {summary.warnings.length > 0 ? (
-        <div className={styles.listBlock}>
-          <h3 className={styles.listTitle}>Important Messages</h3>
-          <ul className={styles.lineItems}>
-            {summary.warnings.map((warning) => (
-              <li key={warning} className={styles.lineItem}>
-                <span className={styles.itemDetail}>{warning}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+    <>
+      <RunsSkippedCard
+        run={run}
+        members={members}
+        locked={locked}
+        readOnly={readOnly}
+        isOwner={isOwner}
+      />
+
+      <RunsMessagesCard warnings={summary.warnings} members={members} />
+
       {summary.offCycle.orphaned.length > 0 ? (
-        <div className={styles.listBlock}>
-          <h3 className={styles.listTitle}>Extra Payments Not Included</h3>
-          <ul className={styles.lineItems}>
+        <section className={styles.section} aria-labelledby={extrasLabelId}>
+          <div className={styles.sectionHead}>
+            <h3 className={styles.sectionTitle} id={extrasLabelId}>
+              Extra payments left out
+            </h3>
+            <span className={styles.count}>{summary.offCycle.orphaned.length}</span>
+          </div>
+          <ul className={styles.messages}>
             {summary.offCycle.orphaned.map((orphan) => (
-              <li key={`${orphan.employee}-${orphan.label}`} className={styles.lineItem}>
-                <strong className={styles.itemName}>{orphan.employee}</strong>
-                <span className={styles.itemDetail}>
-                  "{orphan.label}" – {fmtMoney(String(orphan.amount))}.{" "}
+              <li key={`${orphan.employee}-${orphan.label}`} className={styles.messageRow}>
+                <span className={styles.messageIcon} aria-hidden="true">
+                  <Info size={16} />
+                </span>
+                <p className={styles.itemDetail}>
+                  <strong className={styles.itemName}>{orphan.employee}</strong> &ldquo;
+                  {orphan.label}&rdquo; – {fmtMoney(String(orphan.amount))}.{" "}
                   {orphanAdvice(summary.skips.find((skip) => skip.employee === orphan.employee))}{" "}
                   <Link to="/admin/company/payroll?tab=extras" className={styles.link}>
-                    Open Extra Payments
+                    Open extra payments
                   </Link>
-                </span>
+                </p>
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       ) : null}
-    </div>
+    </>
   );
 }

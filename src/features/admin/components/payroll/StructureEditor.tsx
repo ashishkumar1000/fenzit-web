@@ -5,11 +5,12 @@ import { useFetcher } from "react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import type { adminPayrollAction } from "../../payrollAction";
-import { normalizeMoney, normalizePercent } from "../../payrollFormat";
+import { fmtMoney, normalizeMoney, normalizePercent } from "../../payrollFormat";
 import type { FormulaNode, SalaryComponentView, SalaryStructureView } from "../../payrollViews";
 import { fmtDay } from "../../format";
 import { Dropdown } from "../Dropdown";
 import { describeFormula } from "./StructuresPanel";
+import { useStructurePreview } from "./useStructurePreview";
 import { Spinner } from "../../../../components/ui/Spinner";
 import { TextInput } from "../../../../components/ui/TextInput";
 import styles from "./StructureEditor.module.css";
@@ -23,6 +24,12 @@ import styles from "./StructureEditor.module.css";
  * plus/minus a flat amount; deeper ASTs validate on the BE but are not
  * offered here yet — and a stored deep formula shows as a caption so the
  * owner replaces it knowingly.
+ *
+ * The save row shows the monthly gross these lines add up to, and each row its
+ * own computed amount — both priced by the BE (`previewStructure`), never
+ * worked out here, so the figure the owner commits is the figure the run will
+ * use. An unfinished draft sends nothing and shows Save's own reason; a failed
+ * preview says so and leaves Save alone.
  */
 
 export interface EditorLine {
@@ -325,6 +332,17 @@ export function StructureEditorCard({
   const startLabel = dateValid ? fmtDay(editor.effectiveFrom) : "the date you pick";
   const ready = dateValid && editor.lines.length > 0 && json !== null;
 
+  // What these exact lines pay, priced by the BE: the figure the owner is
+  // about to commit. Asked only while Save is possible, so an unfinished
+  // draft shows Save's own reason instead of a request.
+  const preview = useStructurePreview(employeeId, ready ? json : null);
+  const previewView = preview.status === "ready" ? preview.view : null;
+  const gross = previewView === null ? null : previewView.monthlyGross;
+  const amounts =
+    previewView === null
+      ? null
+      : new Map(previewView.lines.map((line) => [line.componentId, line.computedAmount] as const));
+
   // Why Save is disabled, named per component and per gap: a generic sentence
   // sends the reader hunting, and "enter an amount" is wrong when the piece
   // that is missing is the component a percentage is taken of.
@@ -437,6 +455,9 @@ export function StructureEditorCard({
               (_, i) => i !== index && editor.lines[i].mode !== "pinned",
             );
             const lineLabel = component?.name ?? line.componentName ?? "Component";
+            // The BE's number for this line, when it has answered for this
+            // draft. No answer yet stays blank rather than reading as ₹0.00.
+            const lineAmount = amounts?.get(line.componentId) ?? null;
             return (
               <div key={line.componentId} className={styles.lineRow}>
                 <span className={styles.lineName}>{lineLabel}</span>
@@ -564,6 +585,15 @@ export function StructureEditorCard({
                     )}
                   </span>
                 )}
+                {/* The row's own figure, so a wrong line is visible before the
+                    save rather than after it. A labelled, quiet caption under
+                    the controls: it is a result, not a field. */}
+                {lineAmount === null ? null : (
+                  <span className={styles.lineAmount}>
+                    <span className={styles.srOnly}>{`${lineLabel} monthly amount`}</span>
+                    <span>{fmtMoney(lineAmount)}</span>
+                  </span>
+                )}
                 <button
                   type="button"
                   ref={(node) => {
@@ -601,30 +631,55 @@ export function StructureEditorCard({
         <p className={styles.saveBlocked} id={`${titleId}-blocked`} role="status">
           {saveReason}
         </p>
-        <div className={styles.editorActions}>
-          <button
-            type="button"
-            className={styles.quietButton}
-            onClick={() => setEditor(null)}
-            disabled={busy}
-          >
-            Cancel
-          </button>
-          <fetcher.Form method="post" className={styles.saveForm}>
-            <input type="hidden" name="intent" value="structure-save" />
-            <input type="hidden" name="userId" value={employeeId} />
-            <input type="hidden" name="effectiveFrom" value={editor.effectiveFrom} />
-            <input type="hidden" name="lines" value={json ?? ""} />
+        {/* The save row: what the draft pays, beside the button that commits
+            it. Always mounted, so the figure is announced when it lands and
+            the row does not jump as it arrives; empty while Save is blocked,
+            because the reason above already says why nothing can be priced. */}
+        <div className={styles.saveRow}>
+          <p className={styles.grossLine} role="status">
+            {ready ? (
+              <>
+                <span className={styles.grossLabel}>Monthly gross</span>
+                {gross !== null ? (
+                  <span className={styles.grossFigure}>{fmtMoney(gross)}</span>
+                ) : preview.status === "failed" ? (
+                  <span className={styles.grossNote}>
+                    We could not work out the monthly gross yet.
+                  </span>
+                ) : (
+                  <span className={styles.grossNote}>
+                    <Spinner size={12} />
+                    <span>Working it out…</span>
+                  </span>
+                )}
+              </>
+            ) : null}
+          </p>
+          <div className={styles.editorActions}>
             <button
-              type="submit"
-              className={styles.saveButton}
-              disabled={busy || !ready}
-              aria-describedby={saveReason !== "" ? `${titleId}-blocked` : undefined}
+              type="button"
+              className={styles.quietButton}
+              onClick={() => setEditor(null)}
+              disabled={busy}
             >
-              {busy ? <Spinner size={13} /> : null}
-              {busy ? "Saving…" : "Save Salary Structure"}
+              Cancel
             </button>
-          </fetcher.Form>
+            <fetcher.Form method="post" className={styles.saveForm}>
+              <input type="hidden" name="intent" value="structure-save" />
+              <input type="hidden" name="userId" value={employeeId} />
+              <input type="hidden" name="effectiveFrom" value={editor.effectiveFrom} />
+              <input type="hidden" name="lines" value={json ?? ""} />
+              <button
+                type="submit"
+                className={styles.saveButton}
+                disabled={busy || !ready}
+                aria-describedby={saveReason !== "" ? `${titleId}-blocked` : undefined}
+              >
+                {busy ? <Spinner size={13} /> : null}
+                {busy ? "Saving…" : "Save Salary Structure"}
+              </button>
+            </fetcher.Form>
+          </div>
         </div>
       </div>
     </div>

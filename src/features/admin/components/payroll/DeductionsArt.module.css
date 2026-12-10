@@ -1,0 +1,23 @@
+/* The Modify deductions header mark: line art in the console ink, one blue
+   accent on the tuning dial, sized to the dialog's 56px tinted tile. */
+
+.art {
+  display: block;
+  inline-size: 56px;
+  block-size: 56px;
+}
+
+.ink {
+  stroke: var(--color-text-body);
+  stroke-width: 1.96;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dial {
+  fill: var(--color-status-progress-border);
+  stroke: var(--color-primary);
+  stroke-width: 1.96;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

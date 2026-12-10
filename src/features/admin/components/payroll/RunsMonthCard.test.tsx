@@ -1,11 +1,15 @@
 import { describe, expect, it } from "bun:test";
 import { render, screen } from "@testing-library/react";
-import type { PayrollRunView } from "../../payrollRunApi";
-import { RunCard } from "./RunsMonthCard";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import type { PayrollMonthStatusView } from "../../payrollViews";
+import type { PayrollRunView, RunSummary } from "../../payrollRunApi";
+import { MonthCard } from "./RunsMonthCard";
 
-// The run card's status pill stays words only. The failed calculation's scene
-// lives in the failure card above it, so the pill must not grow a drawing or
-// an icon of its own — and it still names the state plainly.
+// The merged month card's title row: the month, the run's state in words
+// beside it, and the times as plain facts. The failed calculation's scene
+// lives in the failure card below, so the pill must not grow a drawing or an
+// icon of its own — but a run that is genuinely working gets a small spinner
+// and a slim progress bar beneath the header.
 
 function runRow(overrides: Partial<PayrollRunView> = {}): PayrollRunView {
   return {
@@ -20,34 +24,126 @@ function runRow(overrides: Partial<PayrollRunView> = {}): PayrollRunView {
   };
 }
 
-describe("Run card: the status pill", () => {
-  it("names a failed run in words alone, with no drawing inside the pill", () => {
-    const { container } = render(
-      <RunCard run={runRow({ status: "failed", errorMessage: "worker exited" })} />,
-    );
+function monthStatus(overrides: Partial<PayrollMonthStatusView> = {}): PayrollMonthStatusView {
+  return {
+    month: "2026-11",
+    runnableMonth: "2026-11",
+    canRun: true,
+    runBlockedReason: null,
+    reminderPhase: "awaitingLock",
+    pendingLeaveRequests: 0,
+    missingCheckouts: 0,
+    divisorConvention: "fixed-26",
+    lastRunDivisor: "fixed-26",
+    locked: false,
+    canLock: false,
+    lockBlockedReason: null,
+    ownerName: "Ravi Kumar",
+    ...overrides,
+  };
+}
+
+function renderMonth(run: PayrollRunView | null, status: Partial<PayrollMonthStatusView> = {}) {
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/",
+        element: (
+          <MonthCard
+            month="2026-11"
+            salaryMonth="2026-11"
+            viewingOther={false}
+            isOwner
+            status={monthStatus(status)}
+            run={run}
+            lock={null}
+            members={[]}
+            overrides={{ ok: true, data: [] }}
+          />
+        ),
+      },
+    ],
+    { initialEntries: ["/"] },
+  );
+  return render(<RouterProvider router={router} />);
+}
+
+describe("Month card: the state and the times", () => {
+  it("names a failed run beside the month, with no drawing inside the pill", () => {
+    const { container } = renderMonth(runRow({ status: "failed", errorMessage: "worker exited" }));
 
     const pill = screen.getByText("Failed");
     expect(pill.tagName).toBe("SPAN");
     expect(pill.textContent).toBe("Failed");
     expect(pill.querySelector("svg")).toBeNull();
-    // The scene belongs to the failure card, never to this one.
+    // The scene belongs to the failure card, never to the header.
     expect(container.querySelector('svg[viewBox="0 0 340 300"]')).toBeNull();
   });
 
   it("keeps the other states in words too", () => {
-    const { unmount } = render(<RunCard run={runRow({ status: "queued" })} />);
-    expect(screen.getByText("Waiting to Start")).toBeInTheDocument();
-    unmount();
+    const first = renderMonth(runRow({ status: "queued" }));
+    expect(screen.getByText("Waiting to start")).toBeInTheDocument();
+    first.unmount();
 
-    render(<RunCard run={runRow({ status: "completed" })} />);
+    renderMonth(runRow({ status: "completed" }));
     expect(screen.getByText("Completed")).toBeInTheDocument();
+  });
+
+  it("shows a small spinner and a progress bar while the calculation runs", () => {
+    renderMonth(runRow({ status: "running", finishedAt: null }));
+
+    const pill = screen.getByText("In progress");
+    expect(pill.querySelector("svg")).not.toBeNull();
+    expect(screen.getByRole("progressbar", { name: "Calculating salary" })).toBeInTheDocument();
+  });
+
+  it("shows a dash for a finished time the wire has not answered yet", () => {
+    renderMonth(runRow({ status: "running", finishedAt: null }));
+
+    expect(screen.getByText(/Finished at/)).toHaveTextContent("Finished at —");
+  });
+
+  it("puts the month's one calculation link beside the times", () => {
+    renderMonth(runRow());
+    const divisor = screen.getByRole("link", { name: "Change" });
+    expect(divisor.getAttribute("href")).toBe("/admin/company/payroll?tab=structures");
+    expect(screen.getByText(/Started at/)).toHaveTextContent("Started at");
   });
 });
 
-describe("Run card: the times", () => {
-  it("shows a dash for a finished time the wire has not answered yet", () => {
-    render(<RunCard run={runRow({ status: "running", finishedAt: null })} />);
+/** The BE's summary for a normal month; the workbook needs slips to hold. */
+function summary(overrides: Partial<RunSummary> = {}): RunSummary {
+  return {
+    month: "2026-11",
+    employees: 5,
+    payslips: 5,
+    totals: { netPay: "245300.00", grossEarnings: "289150.00", totalDeductions: "43850.00" },
+    skips: [],
+    warnings: [],
+    offCycle: { staged: 0, applied: 0, orphaned: [] },
+    recovery: { outstandingBefore: "0.00", outstandingAfter: "0.00", raisedThisRun: "0.00" },
+    ...overrides,
+  };
+}
 
-    expect(screen.getByText("Finished At").nextElementSibling).toHaveTextContent("—");
+describe("Month card: the salary workbook", () => {
+  const excel = () => screen.queryByRole("button", { name: "Download Excel" });
+
+  it("offers the download for a completed run that created payslips", () => {
+    renderMonth(runRow({ summary: summary() }));
+    expect(excel()).toBeInTheDocument();
+  });
+
+  it("offers no download when the run created no payslips", () => {
+    renderMonth(runRow({ summary: summary({ payslips: 0 }) }));
+    // The card rendered — the absence below is the rule, not a blank page.
+    expect(screen.getByText("Payslips created")).toBeInTheDocument();
+    expect(excel()).toBeNull();
+  });
+
+  it("offers no download for a calculation that found nobody to pay", () => {
+    renderMonth(runRow({ summary: summary({ payslips: 0, status: "no_employees" }) }));
+    expect(screen.getByText(/found no employees/)).toBeInTheDocument();
+    expect(excel()).toBeNull();
   });
 });

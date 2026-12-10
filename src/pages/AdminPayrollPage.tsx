@@ -108,7 +108,7 @@ export function AdminPayrollPage() {
               <RolePill role="company_admin" isOwner={data.isOwner} size="heading" />
             </h1>
             <p className={styles.lede}>
-              Set up how employee salaries are calculated and paid. You can manage salary details,
+              Set up how employee salaries are calculated and paid. Manage salary details,
               deductions and extra payments from here.
             </p>
           </div>
@@ -139,6 +139,9 @@ export function AdminPayrollPage() {
         ) : null}
         {data.tab === "deductions" ? (
           <DeductionSections
+            month={data.salaryMonth}
+            overrideAllowed={data.overrideAllowed}
+            overrides={data.overrides}
             heads={data.heads}
             members={data.members}
             pfRows={data.pfRows}
@@ -159,6 +162,7 @@ export function AdminPayrollPage() {
             history={data.history}
             lock={data.lock}
             members={data.members}
+            overrides={data.overrides}
           />
         ) : null}
         {data.tab === "extras" ? <ExtrasPanel data={data} /> : null}
