@@ -227,6 +227,19 @@ export function MonthCard({
               </span>
             </p>
           ) : null}
+          {/* Why there is no Calculate button: a fact about the month, said
+              once under the facts, instead of a sentence squeezed beside the
+              action row. */}
+          {!viewingOther &&
+          !status.locked &&
+          !status.canRun &&
+          !inFlight &&
+          status.runBlockedReason !== null ? (
+            <p className={styles.metaNote} role="status">
+              <Info size={16} aria-hidden="true" />
+              <span>{status.runBlockedReason}</span>
+            </p>
+          ) : null}
         </div>
         {viewingOther || status.locked ? (
           canExport ? (
@@ -296,13 +309,7 @@ export function MonthCard({
                   </div>
                 </Form>
               )
-            ) : inFlight ? null : (
-              // Never a dead button: the backend's own reason stands in when
-              // the month cannot run (SR10) and no run is already going.
-              <p className={styles.hint} role="status">
-                {status.runBlockedReason}
-              </p>
-            )}
+            ) : null}
           </div>
         )}
       </div>

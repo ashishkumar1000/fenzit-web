@@ -157,6 +157,17 @@
   flex: none;
 }
 
+/* A sentence rather than a value: it wraps, so the icon sits with its first
+   line instead of halfway down the paragraph. */
+.metaNote {
+  composes: metaLine;
+  align-items: flex-start;
+}
+
+.metaNote svg {
+  margin-block-start: 2px;
+}
+
 .metaStrong {
   color: var(--color-text-body);
   font-weight: var(--font-weight-medium);
