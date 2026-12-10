@@ -34,7 +34,7 @@ describe("Payroll: the tabs fetch only their own section", () => {
       ]),
     ];
     renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
-    await screen.findByRole("button", { name: /Revision/ });
+    await screen.findByRole("group", { name: "Choose a salary revision" });
     expect(sentRequests().some((r) => r.url.includes("/members/u-a/salary-structures"))).toBe(true);
     // The picker needs the team and the line builder needs the library.
     expect(sentRequests().some((r) => r.url.endsWith("/members"))).toBe(true);

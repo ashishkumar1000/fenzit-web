@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import {
   lastSent,
   payroll,
@@ -45,9 +45,11 @@ describe("Payroll: the company-wide salary revisions report", () => {
     expect(screen.getByRole("link", { name: /Bala K/ })).toBeTruthy();
     expect(screen.getAllByText(fmtDay("2026-12-01")).length).toBeGreaterThan(0);
     expect(screen.getByText("₹12,000.00")).toBeTruthy();
-    // A change states both the difference and what it replaced.
-    expect(screen.getByText(/\+₹2,000\.00/)).toBeTruthy();
-    expect(screen.getByText(/was ₹10,000\.00 since/)).toBeTruthy();
+    // A change states both the difference and what it replaced. Scoped to
+    // the row: the month's summary band also names the net change.
+    const balaRow = screen.getByRole("link", { name: /Bala K/ }).closest("tr") as HTMLElement;
+    expect(within(balaRow).getByText(/\+₹2,000\.00/)).toBeTruthy();
+    expect(within(balaRow).getByText(/was ₹10,000\.00 since/)).toBeTruthy();
     // A first salary is named, not compared against nothing.
     expect(screen.getByText("First salary")).toBeTruthy();
   });
@@ -98,5 +100,66 @@ describe("Payroll: the company-wide salary revisions report", () => {
 
     const back = await screen.findByRole("link", { name: /Back to/ });
     expect(back.getAttribute("href")).toContain(`month=${payroll.monthStatus.runnableMonth}`);
+  });
+
+  it("summarises the month before the rows, with the net change", async () => {
+    payroll.revisions = [
+      row(),
+      row({
+        userId: "u-b",
+        employeeName: "Bala K",
+        employeeCode: "EMP-003",
+        monthlyGross: "12000.00",
+        previousFrom: "2026-09-01",
+        previousGross: "10000.00",
+      }),
+    ];
+    renderPayrollAt("/admin/company/payroll?tab=revisions");
+    await screen.findByRole("link", { name: /Bala K/ });
+
+    expect(screen.getByText("2 revisions")).toBeTruthy();
+    expect(screen.getByText("1 first salary")).toBeTruthy();
+    expect(screen.getByText("1 raise")).toBeTruthy();
+    // The band's net and the row's own change both state the same figure.
+    expect(screen.getAllByText("+₹2,000.00").length).toBe(2);
+  });
+
+  it("states a reduction in words and with a minus sign", async () => {
+    payroll.revisions = [
+      row({ monthlyGross: "8000.00", previousFrom: "2026-09-01", previousGross: "10000.00" }),
+    ];
+    renderPayrollAt("/admin/company/payroll?tab=revisions");
+    await screen.findByRole("link", { name: /Asha V/ });
+
+    expect(screen.getByText("1 reduction")).toBeTruthy();
+    // The band and the row both state the fall.
+    expect(screen.getAllByText("−₹2,000.00").length).toBe(2);
+  });
+
+  it("says No change when the month nets to zero", async () => {
+    payroll.revisions = [
+      row({ monthlyGross: "10000.00", previousFrom: "2026-09-01", previousGross: "10000.00" }),
+    ];
+    renderPayrollAt("/admin/company/payroll?tab=revisions");
+    await screen.findByRole("link", { name: /Asha V/ });
+
+    // The row and the band each say it.
+    expect(screen.getAllByText("No change").length).toBe(2);
+    expect(screen.queryByText(/Net change on revised salaries \+/)).toBeNull();
+  });
+
+  it("keeps the net change unknown when a revision does not add up", async () => {
+    payroll.revisions = [
+      row({
+        monthlyGross: null,
+        previousFrom: "2026-09-01",
+        previousGross: "10000.00",
+      }),
+    ];
+    renderPayrollAt("/admin/company/payroll?tab=revisions");
+    await screen.findByText(/Does not add up/);
+
+    // A partial total would read as the month's net change when it is not.
+    expect(screen.queryByText(/Net change on revised salaries/)).toBeNull();
   });
 });

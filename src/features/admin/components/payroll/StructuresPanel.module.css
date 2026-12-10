@@ -9,6 +9,20 @@
   gap: var(--space-5);
 }
 
+/* The revision strip's legend is for screen readers only: the visible dates
+   already name the choice. */
+.srOnly {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 .card {
   background: var(--color-surface-card);
   border: 1px solid var(--color-border-subtle);
@@ -39,14 +53,7 @@
 }
 
 .iconChip {
-  flex: none;
-  display: grid;
-  place-items: center;
-  inline-size: 40px;
-  block-size: 40px;
-  border-radius: var(--radius-md);
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
+  composes: iconChip from "./panelChrome.module.css";
 }
 
 .headText {
@@ -55,12 +62,9 @@
   min-inline-size: 0;
 }
 
-/* The title and its explanation trigger sit on one line, the tip flush with
-   the words it explains. */
+/* The title and its explanation trigger sit on one line (shared chrome). */
 .titleRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  composes: titleRow from "./panelChrome.module.css";
 }
 
 /* The employee's name and the one action that adds a revision. */
@@ -211,19 +215,102 @@
   color: var(--color-primary);
 }
 
-/* The revision viewer: the picker, the state it names, and Edit on one
-   line from 480px up; on a phone the pill and Edit follow the picker. */
-.revisionViewRow {
+/* The dated revisions, one scrollable row of pick-one blocks. A radio is the
+   control (native arrow keys, one choice), the block is its look. */
+.revisionStrip {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
+  /* A fieldset carries the UA's min-inline-size: min-content, which would
+     widen the card instead of scrolling. */
+  min-inline-size: 0;
+  gap: var(--space-2);
+  margin: 0;
+  /* Inline padding keeps the focus ring unclipped by the scroller. */
+  padding: 0 var(--space-1) var(--space-1);
+  border: 0;
+  overflow-x: auto;
+  scroll-snap-type: inline proximity;
 }
 
-.revisionPicker {
-  flex: 1 1 14rem;
-  max-inline-size: 22rem;
+.stripItem {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-body);
+  cursor: pointer;
+  scroll-snap-align: start;
+  white-space: nowrap;
+}
+
+.stripItem:hover {
+  border-color: var(--color-border-default);
+}
+
+/* The revision being read keeps the underline idiom the page tabs use, so
+   "which one am I reading" never rests on colour alone. The state (Current /
+   Scheduled / Past) is the chip's words, not a second highlight. */
+.stripItem:has(:checked) {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+  border-color: var(--color-primary);
+  box-shadow: inset 0 -2px 0 var(--color-primary);
+}
+
+.stripItem:has(:focus-visible) {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+/* The radio itself is the accessible control; the block is the visible one. */
+.stripRadio {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stripDate {
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The viewed revision, named in money: the number the owner came for. */
+.revisionHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  flex-wrap: wrap;
+}
+
+.revisionHeadText {
+  display: grid;
+  gap: var(--space-1);
   min-inline-size: 0;
+}
+
+.grossHeadline {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.revisionMeta {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
 }
 
 /* A replaced revision is history, not a thing to edit; the note says why. */

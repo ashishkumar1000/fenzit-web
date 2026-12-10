@@ -1,13 +1,16 @@
 import { Link } from "react-router";
-import type { SalaryRevisionReportView } from "../../payrollViews";
+import { Info, ReceiptText } from "lucide-react";
+import type { SalaryRevisionReportRow, SalaryRevisionReportView } from "../../payrollViews";
+import { type MonthSummary, summarise } from "../../revisionMath";
 import { fmtDay } from "../../format";
-import { fmtMoney, fmtMonthHead } from "../../payrollFormat";
+import { fmtMoney, fmtMonthHead, plural } from "../../payrollFormat";
 import { salaryChange } from "../../extrasMath";
 import type { Slice } from "../../slice";
 import { DataTable, type TableCell } from "../Table";
 import { EmptyState } from "../EmptyState";
 import { LoadFailed } from "../LoadFailed";
 import { ExtrasMonthNav } from "./ExtrasMonthNav";
+import { InfoTip } from "./InfoTip";
 import styles from "./RevisionsPanel.module.css";
 
 /**
@@ -59,12 +62,27 @@ export function RevisionsPanel({
         changeCell(row),
       ])
     : [];
+  const summary = report.ok ? summarise(report.data.rows) : null;
 
   return (
     <div className={styles.card}>
       <div className={styles.head}>
+        <span className={styles.iconChip} aria-hidden="true">
+          <ReceiptText size={20} strokeWidth={1.75} />
+        </span>
         <div className={styles.headText}>
-          <h2 className={styles.title}>Salary revisions</h2>
+          <div className={styles.titleRow}>
+            <h2 className={styles.title}>Salary revisions</h2>
+            <InfoTip label="What is a salary revision?" title="Salary revisions">
+              <span>
+                A revision is one dated salary for one employee. The newest revision dated on or
+                before a month&rsquo;s first day is the salary that month&rsquo;s run pays.
+              </span>
+              <small>
+                A revision dated after the 1st is first paid from the next month&rsquo;s salary run.
+              </small>
+            </InfoTip>
+          </div>
           <p className={styles.lede}>
             See every salary change that starts in a month, the pay it brings, and the pay it
             replaces.
@@ -89,11 +107,47 @@ export function RevisionsPanel({
         />
       ) : (
         <>
+          {summary === null ? null : <SummaryBand summary={summary} />}
           <DataTable columns={["Employee", "Starts from", "Monthly gross", "Change"]} rows={rows} />
           <p className={styles.hint}>
-            A revision dated after the 1st is first paid from the next month's salary run.
+            <Info size={14} strokeWidth={1.75} aria-hidden="true" />A revision dated after the 1st
+            is first paid from the next month&rsquo;s salary run.
           </p>
         </>
+      )}
+    </div>
+  );
+}
+
+function SummaryBand({ summary }: { summary: MonthSummary }) {
+  const direction =
+    summary.net === null || summary.net === 0 ? "flat" : summary.net > 0 ? "up" : "down";
+  return (
+    <div className={styles.summary}>
+      <span className={styles.fact}>{plural(summary.revisions, "revision", "revisions")}</span>
+      {summary.first > 0 ? (
+        <span className={styles.fact}>
+          {plural(summary.first, "first salary", "first salaries")}
+        </span>
+      ) : null}
+      {summary.raises > 0 ? (
+        <span className={styles.fact}>{plural(summary.raises, "raise", "raises")}</span>
+      ) : null}
+      {summary.cuts > 0 ? (
+        <span className={styles.fact}>{plural(summary.cuts, "reduction", "reductions")}</span>
+      ) : null}
+      {summary.unchanged > 0 ? (
+        <span className={styles.fact}>{plural(summary.unchanged, "unchanged", "unchanged")}</span>
+      ) : null}
+      {summary.net === null ? null : (
+        <span className={styles.fact} data-direction={direction}>
+          Net change on revised salaries{" "}
+          <strong className={styles.net}>
+            {summary.net === 0
+              ? "No change"
+              : `${summary.net > 0 ? "+" : "−"}${fmtMoney(Math.abs(summary.net).toFixed(2))}`}
+          </strong>
+        </span>
       )}
     </div>
   );
@@ -102,7 +156,7 @@ export function RevisionsPanel({
 /** The change cell: the signed difference against the revision this one
  *  replaces, with that earlier gross underneath. A first salary says so
  *  instead of comparing against nothing. */
-function changeCell(row: SalaryRevisionReportView["rows"][number]): TableCell {
+function changeCell(row: SalaryRevisionReportRow): TableCell {
   if (row.previousFrom === null) {
     return {
       text: "First salary",

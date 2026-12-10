@@ -253,16 +253,14 @@ describe("Structures panel: an employee whose salary already exists", () => {
     );
 
     // The salary being paid now, not the raise dated ahead.
-    const picker = screen.getByRole("button", { name: /Revision/ });
-    expect(picker).toHaveTextContent(fmtDay(lastMonth));
-    expect(screen.getByText("Current")).toBeInTheDocument();
-    expect(screen.queryByText("Scheduled")).toBeNull();
+    expect(screen.getByRole("radio", { name: `${fmtDay(lastMonth)}, Current` })).toBeChecked();
+    const scheduled = screen.getByRole("radio", { name: `${fmtDay(nextMonth)}, Scheduled` });
+    expect(scheduled).not.toBeChecked();
 
     // The scheduled raise is listed and can be looked at without changing it.
-    fireEvent.click(picker);
-    fireEvent.click(screen.getByRole("option", { name: /Scheduled/ }));
-    expect(screen.getByText("Scheduled")).toBeInTheDocument();
-    expect(screen.queryByText("Current")).toBeNull();
+    fireEvent.click(scheduled);
+    expect(scheduled).toBeChecked();
+    expect(screen.getByRole("radio", { name: `${fmtDay(lastMonth)}, Current` })).not.toBeChecked();
   });
 
   it("anchors the in-force revision to the month's first day, not to today", () => {
@@ -274,10 +272,7 @@ describe("Structures panel: an employee whose salary already exists", () => {
       }),
     );
 
-    expect(screen.getByRole("button", { name: /Revision/ })).toHaveTextContent(
-      fmtDay(firstOfMonth),
-    );
-    expect(screen.getByText("Current")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: `${fmtDay(firstOfMonth)}, Current` })).toBeChecked();
   });
 
   it("treats a revision dated inside this month as scheduled, not current", () => {
@@ -291,12 +286,10 @@ describe("Structures panel: an employee whose salary already exists", () => {
     );
 
     // The in-force revision is anchored to the 1st, as the BE resolves it.
-    expect(screen.getByRole("button", { name: /Revision/ })).toHaveTextContent(fmtDay(lastMonth));
-    expect(screen.getByText("Current")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Revision/ }));
-    fireEvent.click(screen.getByRole("option", { name: /Scheduled/ }));
-    expect(screen.getByText("Scheduled")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: `${fmtDay(lastMonth)}, Current` })).toBeChecked();
+    const scheduled = screen.getByRole("radio", { name: `${fmtDay(midThisMonth)}, Scheduled` });
+    fireEvent.click(scheduled);
+    expect(scheduled).toBeChecked();
   });
 
   it("shows a replaced revision as a past record, with no Edit", () => {
@@ -312,15 +305,12 @@ describe("Structures panel: an employee whose salary already exists", () => {
       }),
     );
 
-    const picker = screen.getByRole("button", { name: /Revision/ });
-    fireEvent.click(picker);
-    fireEvent.click(screen.getByRole("option", { name: new RegExp(fmtDay(twoMonthsAgo)) }));
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(fmtDay(twoMonthsAgo)) }));
 
-    expect(screen.getByText("Past")).toBeInTheDocument();
     // The record is readable, but editing it would rewrite what was paid.
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     expect(screen.getByText(/This revision has been replaced/)).toBeInTheDocument();
-    expect(screen.getByText("₹10,000.00")).toBeInTheDocument();
+    expect(screen.getAllByText("₹10,000.00").length).toBe(1);
   });
 
   it("keeps Edit on the current revision", () => {
@@ -328,6 +318,59 @@ describe("Structures panel: an employee whose salary already exists", () => {
     renderRouted(panel({ employee, structures: { ok: true, data: [revision(lastMonth)] } }));
 
     expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+  });
+
+  it("names what the viewed revision pays, once", () => {
+    const lastMonth = istFirstOfMonth(-1);
+    renderRouted(panel({ employee, structures: { ok: true, data: [revision(lastMonth)] } }));
+
+    // The line carries its own amount, the headline names the total; the
+    // exact-money text appears once, in the table.
+    expect(screen.getAllByText("₹30,000.00").length).toBe(1);
+    expect(screen.getByText("₹30,000.00 monthly gross")).toBeInTheDocument();
+    expect(screen.queryByText("Monthly gross")).toBeNull();
+  });
+
+  it("says it does not know the gross rather than printing a partial total", () => {
+    const lastMonth = istFirstOfMonth(-1);
+    // A line the BE could not price: no computed amount and no stored amount.
+    const unpriced = structureRow(lastMonth, [
+      {
+        componentId: BASIC_ID,
+        componentName: "Basic salary",
+        formula: { kind: "const", value: 30000 },
+      },
+    ]);
+    renderRouted(panel({ employee, structures: { ok: true, data: [unpriced] } }));
+
+    expect(screen.getByText("This salary does not add up.")).toBeInTheDocument();
+    expect(screen.queryByText("Monthly gross")).toBeNull();
+  });
+
+  it("does not price a revision that has no lines at all", () => {
+    const lastMonth = istFirstOfMonth(-1);
+    renderRouted(
+      panel({ employee, structures: { ok: true, data: [structureRow(lastMonth, [])] } }),
+    );
+
+    expect(screen.getByText("This salary does not add up.")).toBeInTheDocument();
+    expect(screen.queryByText("₹0.00")).toBeNull();
+  });
+
+  it("reads a blank computed amount as no value, never as zero", () => {
+    const lastMonth = istFirstOfMonth(-1);
+    const blank = structureRow(lastMonth, [
+      {
+        componentId: BASIC_ID,
+        componentName: "Basic salary",
+        // The wire type allows a string; a blank one is not ₹0.00.
+        computedAmount: "",
+      },
+    ]);
+    renderRouted(panel({ employee, structures: { ok: true, data: [blank] } }));
+
+    expect(screen.getByText("This salary does not add up.")).toBeInTheDocument();
+    expect(screen.queryByText("₹0.00")).toBeNull();
   });
 
   it("adds the revision in the first month without one, never over an agreed raise", () => {

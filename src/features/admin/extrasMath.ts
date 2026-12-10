@@ -126,7 +126,8 @@ export function totalMonthly(lines: SalaryStructureLineView[]): number | null {
   let total = 0;
   for (const line of lines) {
     const text = line.amount ?? line.computedAmount;
-    if (text === null || text === undefined) return null;
+    // A blank string is absent, not ₹0.00: `Number("")` is 0.
+    if (text === null || text === undefined || text.trim() === "") return null;
     const value = Number(text);
     if (!Number.isFinite(value)) return null;
     total += toPaise(value);

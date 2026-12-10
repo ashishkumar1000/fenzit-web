@@ -17,31 +17,38 @@
   }
 }
 
-/* Title above the month nav on a phone; one line from 768px, the nav at the
-   end. Mobile first, as the standard asks. */
+/* The card's head: a tinted chip, then the title, its lede and the month nav.
+   On a phone the nav drops to its own row under the head. */
 .head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
-  gap: var(--space-3) var(--space-4);
+  gap: var(--space-2) var(--space-3);
   padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
 @media (min-width: 768px) {
   .head {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-3) var(--space-4);
   }
+}
 
-  .navSlot {
-    justify-self: end;
-  }
+/* The 40px tinted square every payroll card now opens with. */
+.iconChip {
+  composes: iconChip from "./panelChrome.module.css";
 }
 
 .headText {
   display: grid;
   gap: var(--space-1);
   min-width: 0;
+}
+
+/* The title and its explanation trigger on one line. */
+.titleRow {
+  composes: titleRow from "./panelChrome.module.css";
 }
 
 .title {
@@ -56,8 +63,51 @@
 }
 
 .navSlot {
-  justify-self: end;
+  grid-column: 1 / -1;
   min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .navSlot {
+    grid-column: auto;
+    justify-self: end;
+  }
+}
+
+/* The month at a glance: how many revisions, of what kind, and the net
+   monthly change. A tint, never a card inside a card. */
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-body);
+  font-size: var(--font-size-sm);
+}
+
+/* Facts are separated by a hairline that belongs to the neighbour, so the
+   last one never trails a divider. */
+.fact + .fact {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 1px solid var(--color-border-subtle);
+}
+
+.net {
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-strong);
+}
+
+/* The sign already carries the meaning; colour is a second signal. */
+.fact[data-direction="down"] .net {
+  color: var(--color-status-cancelled-fg);
+}
+
+.fact[data-direction="up"] .net {
+  color: var(--color-status-done-fg);
 }
 
 /* The employee cell is the row's way in: the name links to their own
@@ -138,7 +188,15 @@
 }
 
 .hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
   margin: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-2xs);
+}
+
+.hint svg {
+  flex: none;
+  margin-block-start: 1px;
 }

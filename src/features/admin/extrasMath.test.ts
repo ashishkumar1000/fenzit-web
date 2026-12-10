@@ -12,6 +12,7 @@ import {
   shiftMonth,
   structureInForce,
   structureMonthlyTotal,
+  totalMonthly,
 } from "./extrasMath";
 import type { SalaryStructureView } from "./payrollViews";
 
@@ -393,6 +394,32 @@ describe("structureMonthlyTotal", () => {
     const copy = structures.map((s) => s.effectiveFrom);
     structureMonthlyTotal(structures, "2026-11");
     expect(structures.map((s) => s.effectiveFrom)).toEqual(copy);
+  });
+});
+
+describe("totalMonthly", () => {
+  it("sums the stored amounts, falling back to the BE's computed value", () => {
+    expect(
+      totalMonthly([
+        { componentId: "a", componentName: "Basic salary", amount: "9000.00" },
+        { componentId: "b", componentName: "DA", amount: null, computedAmount: "200.00" },
+      ]),
+    ).toBe(9200);
+  });
+
+  it("is exact to the paisa", () => {
+    expect(
+      totalMonthly([
+        { componentId: "a", componentName: "A", amount: "0.10" },
+        { componentId: "b", componentName: "B", amount: "0.20" },
+      ]),
+    ).toBe(0.3);
+  });
+
+  it("is null when any line carries no usable value, never a partial sum", () => {
+    expect(totalMonthly([])).toBe(0);
+    expect(totalMonthly([{ componentId: "a", componentName: "A", computedAmount: "" }])).toBeNull();
+    expect(totalMonthly([{ componentId: "a", componentName: "A", amount: "abc" }])).toBeNull();
   });
 });
 

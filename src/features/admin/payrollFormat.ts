@@ -23,6 +23,12 @@ export function fmtMoney(text: string): string {
   return RUPEES.format(value);
 }
 
+/** "1 component" / "3 components" — a count reads as a sentence, not a
+ *  number glued to a label. Used by the setup tabs' summary lines. */
+export function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
 /** The one sentence the approve and lock dialogs show the owner before the
  *  irreversible click: the month's net pay. Null when the run carries no
  *  totals (an older run, or one still running) — the dialogs then say

@@ -8,7 +8,7 @@ import { useUnsavedWarning } from "../../../../hooks/useUnsavedWarning";
 import { UnsavedDialog } from "../../../../components/ui/UnsavedDialog";
 import { fmtMoney } from "../../payrollFormat";
 import { isDraftChanged } from "./structureDraft";
-import { shiftMonth } from "../../extrasMath";
+import { shiftMonth, totalMonthly } from "../../extrasMath";
 import type {
   FormulaNode,
   PayrollSettingsView,
@@ -67,10 +67,12 @@ export function StructuresPanel({
   /** A different employee waiting behind the "discard?" question. */
   const [pendingEmployee, setPendingEmployee] = useState<string | null>(null);
   const editorRef = useRef<HTMLDivElement | null>(null);
+  const stripRef = useRef<HTMLFieldSetElement | null>(null);
   /** Set for the picker's own `navigate()`, so the blocker does not read the
    *  draft as still dirty: its function is the previous render's copy. */
   const leavingRef = useRef(false);
   const dateId = useId();
+  const revisionId = useId();
 
   /** Open the editor inside the card and bring the card's head into view: on a
    *  long revision list the button that opened it sits far down the page, and
@@ -161,6 +163,33 @@ export function StructuresPanel({
         ? "Scheduled"
         : "Past";
   const viewingState = viewing === null ? null : stateOf(viewing);
+  /** The order the strip reads in: the salary in force first (what the card
+   *  opens on, so it is never scrolled off), then the raises still to come,
+   *  then history from newest to oldest. */
+  const stripOrder = [
+    ...byDate.filter((revision) => stateOf(revision) === "Current"),
+    ...byDate.filter((revision) => stateOf(revision) === "Scheduled"),
+    ...byDate.filter((revision) => stateOf(revision) === "Past").reverse(),
+  ];
+  /** What the viewed revision pays, through the same helper the employee
+   *  profile reads. Null when any line cannot be priced, so the card says it
+   *  does not know instead of printing a partial total. */
+  const total = viewing === null || viewing.lines.length === 0 ? null : totalMonthly(viewing.lines);
+  const viewingGross = total === null ? null : total.toFixed(2);
+  const chosenFrom = viewing?.effectiveFrom ?? null;
+
+  /** A report row can link straight to a revision that sits off the right of
+   *  an overflowing strip: bring the chosen block into view inside the strip
+   *  only, so the page itself never moves on load. UI lifecycle only. */
+  useEffect(() => {
+    const strip = stripRef.current;
+    const chosen = strip?.querySelector<HTMLInputElement>("input:checked");
+    if (!strip || !chosen) return;
+    const block = chosen.getBoundingClientRect();
+    const view = strip.getBoundingClientRect();
+    if (block.left < view.left) strip.scrollLeft -= view.left - block.left + 8;
+    else if (block.right > view.right) strip.scrollLeft += block.right - view.right + 8;
+  }, [chosenFrom]);
   /** The first month no revision is keyed to: the next month, unless the
    *  latest revision already governs it (its month, or the month after a
    *  mid-month date — the run's own month-start rule). Saving on an existing
@@ -396,31 +425,52 @@ export function StructuresPanel({
                 </p>
                 {viewing === null ? null : (
                   <>
-                    <div className={styles.revisionViewRow}>
-                      <div className={styles.revisionPicker}>
-                        <Dropdown
-                          label="Revision"
-                          hideLabel
-                          controlWidth="full"
-                          placeholder="Choose a revision"
-                          searchPlaceholder="Search by date…"
-                          options={[...byDate].reverse().map((revision) => ({
-                            value: revision.effectiveFrom,
-                            label: fmtDay(revision.effectiveFrom),
-                            meta: stateOf(revision),
-                          }))}
-                          value={viewing.effectiveFrom}
-                          onChange={(value) =>
-                            setViewed({ employeeId: employee.userId, from: value })
-                          }
-                        />
+                    <fieldset ref={stripRef} className={styles.revisionStrip}>
+                      <legend className={styles.srOnly}>Choose a salary revision</legend>
+                      {stripOrder.map((revision) => {
+                        const state = stateOf(revision);
+                        return (
+                          <label
+                            key={revision.effectiveFrom}
+                            className={styles.stripItem}
+                            data-state={state.toLowerCase()}
+                          >
+                            <input
+                              type="radio"
+                              name={`${revisionId}-revision`}
+                              className={styles.stripRadio}
+                              checked={viewing.effectiveFrom === revision.effectiveFrom}
+                              onChange={() =>
+                                setViewed({
+                                  employeeId: employee.userId,
+                                  from: revision.effectiveFrom,
+                                })
+                              }
+                              aria-label={`${fmtDay(revision.effectiveFrom)}, ${state}`}
+                            />
+                            <span className={styles.stripDate}>
+                              {fmtDay(revision.effectiveFrom)}
+                            </span>
+                            <span className={styles.revisionTag} data-state={state.toLowerCase()}>
+                              {state}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </fieldset>
+                    <div className={styles.revisionHead}>
+                      <div className={styles.revisionHeadText}>
+                        <p className={styles.grossHeadline}>
+                          {viewingGross === null
+                            ? "This salary does not add up."
+                            : `${fmtMoney(viewingGross)} monthly gross`}
+                        </p>
+                        <p className={styles.revisionMeta}>
+                          {viewingState === "Scheduled" ? "Starts from" : "In force from"}{" "}
+                          {fmtDay(viewing.effectiveFrom)}
+                          {employee.employeeCode === null ? "" : ` · ${employee.employeeCode}`}
+                        </p>
                       </div>
-                      <span
-                        className={styles.revisionTag}
-                        data-state={(viewingState ?? "current").toLowerCase()}
-                      >
-                        {viewingState}
-                      </span>
                       {viewingState === "Past" ? null : (
                         <div className={styles.revisionsActions}>
                           <button
@@ -497,12 +547,11 @@ function RevisionLines({
   );
 }
 
-/** The money the row shows: the computed value when the BE sent one, else the
- *  stored fixed amount — a line that no longer evaluates still says how much
- *  it is worth. */
 function lineMoney(line: SalaryStructureLineView): string {
-  if (line.computedAmount !== undefined) return fmtMoney(line.computedAmount);
-  if (typeof line.amount === "string") return fmtMoney(line.amount);
+  if (line.computedAmount !== undefined && line.computedAmount.trim() !== "") {
+    return fmtMoney(line.computedAmount);
+  }
+  if (typeof line.amount === "string" && line.amount.trim() !== "") return fmtMoney(line.amount);
   return "—";
 }
 

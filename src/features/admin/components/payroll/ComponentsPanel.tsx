@@ -1,12 +1,15 @@
 import { Form, useActionData, useFetcher, useNavigation } from "react-router";
 import { useId, useRef, useState } from "react";
+import { Layers, ShieldCheck } from "lucide-react";
 import type { adminPayrollAction } from "../../payrollAction";
 import type { SalaryComponentView } from "../../payrollViews";
+import { plural } from "../../payrollFormat";
 import { Spinner } from "../../../../components/ui/Spinner";
 import { TextInput } from "../../../../components/ui/TextInput";
 import { DataTable, type TableCell } from "../Table";
 import dialogStyles from "../JobSettingsDialog.module.css";
 import styles from "./ComponentsPanel.module.css";
+import { InfoTip } from "./InfoTip";
 import { LoadFailed } from "../LoadFailed";
 import { EmptyState } from "../EmptyState";
 
@@ -21,7 +24,7 @@ import { EmptyState } from "../EmptyState";
 
 const COMPONENTS_EMPTY_TITLE = "No salary components have been added yet.";
 const COMPONENTS_EMPTY_GUIDANCE =
-  "Please add Basic Salary first. Every employee's salary structure needs it.";
+  "Please add Basic salary first. Every employee's salary structure needs it.";
 
 export function ComponentsPanel({
   components,
@@ -36,21 +39,47 @@ export function ComponentsPanel({
     );
   }
   const rows = components.data;
+  const activeCount = rows.filter((component) => component.active).length;
+  const basic = rows.find((component) => component.isBasic);
+  const basicCount = rows.filter((component) => component.isBasic).length;
+  // A Basic row that is turned off is as dead an end as no Basic at all: the
+  // editor only offers active components, so no structure can be saved, and
+  // the BE refuses a second Basic. The page has to name that, not the rule.
+  const basicUsable = basic !== undefined && basic.active;
+  // The Basic mark rides on the name, where the eye reads the component,
+  // rather than in a column of its own that is empty on every other row.
   const tableRows: TableCell[][] = rows.map((component) => [
-    { text: component.name },
-    { text: component.isBasic ? "Basic" : "" },
+    {
+      text: component.name,
+      node: (
+        <span className={component.active ? styles.componentRow : styles.componentRowOff}>
+          {component.name}
+          {component.isBasic ? <span className={styles.basicPill}>Basic</span> : null}
+        </span>
+      ),
+    },
     { text: component.active ? "Active" : "Inactive", status: true },
     { text: "Edit component", node: <ComponentEditControl component={component} /> },
   ]);
   return (
     <div className={styles.card}>
       <div className={styles.panelHead}>
+        <span className={styles.iconChip} aria-hidden="true">
+          <Layers size={20} strokeWidth={1.75} />
+        </span>
         <div className={styles.panelIntro}>
-          <h2 className={styles.panelTitle}>Salary components</h2>
+          <div className={styles.titleRow}>
+            <h2 className={styles.panelTitle}>Salary components</h2>
+            <InfoTip label="What is a salary component?" title="Salary components" wide>
+              <span>
+                Salary components are the different parts that make up an employee&rsquo;s salary.
+                For example: Basic Salary, House Rent Allowance, Travel Allowance and Bonus. Every
+                salary structure must have Basic Salary.
+              </span>
+            </InfoTip>
+          </div>
           <p className={styles.panelLede}>
-            Salary components are the different parts that make up an employee's salary. For
-            example: Basic Salary, House Rent Allowance, Travel Allowance and Bonus. Every salary
-            structure must have Basic Salary.
+            The parts that make up a salary. Every structure starts with Basic salary.
           </p>
         </div>
         <AddComponentControl />
@@ -62,7 +91,46 @@ export function ComponentsPanel({
           description={COMPONENTS_EMPTY_GUIDANCE}
         />
       ) : (
-        <DataTable columns={["Component name", "Basic", "Status", "Actions"]} rows={tableRows} />
+        <>
+          <div className={styles.anchorStrip}>
+            <span className={styles.anchorIcon} aria-hidden="true">
+              <ShieldCheck size={18} strokeWidth={1.75} />
+            </span>
+            <p className={styles.anchorText}>
+              {basic === undefined ? (
+                <>
+                  <strong className={styles.anchorLeadWarning}>
+                    No component is marked Basic.
+                  </strong>{" "}
+                  Every salary structure needs one, and PF at its basic-wage setting uses it. Mark a
+                  component as Basic before you build a structure.
+                </>
+              ) : !basic.active ? (
+                <>
+                  <strong className={styles.anchorLeadWarning}>Basic salary is turned off.</strong>{" "}
+                  Every salary structure needs it, and a save is refused until it is back on. Edit
+                  it and turn Active on before you build a structure.
+                </>
+              ) : (
+                <>
+                  <strong className={styles.anchorLead}>Basic salary is the anchor.</strong> PF at
+                  its basic-wage setting, and every percentage line based on it, are worked out from
+                  this amount. Only one component can be Basic.
+                </>
+              )}
+            </p>
+          </div>
+          <DataTable columns={["Component", "Status", "Actions"]} rows={tableRows} />
+          <div className={styles.footer}>
+            <span>
+              {plural(rows.length, "component", "components")} · {activeCount} active · Basic:{" "}
+              {basicUsable ? basicCount : "none in use"}
+            </span>
+            <span className={styles.footerNote}>
+              A turned-off component keeps its name on old payslips and revisions.
+            </span>
+          </div>
+        </>
       )}
     </div>
   );

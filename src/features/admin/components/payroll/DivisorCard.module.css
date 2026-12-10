@@ -58,13 +58,7 @@
 }
 
 .iconChip {
-  display: grid;
-  place-items: center;
-  inline-size: 40px;
-  block-size: 40px;
-  border-radius: var(--radius-md);
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
+  composes: iconChip from "./panelChrome.module.css";
 }
 
 .panelTitle {

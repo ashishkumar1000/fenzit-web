@@ -21,29 +21,106 @@
 
 .panelHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-3);
+}
+
+/* The card's head chip and its title row are the shared payroll chrome. */
+.iconChip {
+  composes: iconChip from "./panelChrome.module.css";
+}
+
+.titleRow {
+  composes: titleRow from "./panelChrome.module.css";
 }
 
 .panelTitle {
   composes: panelTitle from "./panelChrome.module.css";
 }
 
-/* The title and its lede stack; the card action sits beside them. */
+/* The title and its lede stack; the card action sits beside them from 640px,
+   and below them on a phone, where a 40px chip, a title and a button cannot
+   share one honest line. */
 .panelIntro {
   display: grid;
+  flex: 1 1 12rem;
   gap: var(--space-2);
-  min-inline-size: 0;
+  min-inline-size: 12rem;
+}
+
+@media (min-width: 640px) {
+  .panelIntro {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
 }
 
 .panelLede {
   composes: panelLede from "./panelChrome.module.css";
 }
 
+/* The one rule that carries money, stated once at the top of the library
+   instead of only inside the add dialog. A tint, not a nested card. */
+.anchorStrip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+}
+
+.anchorIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--color-primary);
+}
+
+.anchorText {
+  margin: 0;
+  color: var(--color-text-body);
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-snug);
+}
+
+.anchorLead {
+  color: var(--color-text-strong);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* A library with no Basic is a real dead end, not a hint: it says so in the
+   danger tone, in words. */
+.anchorLeadWarning {
+  color: var(--color-status-cancelled-fg);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* What the library holds and what turning a component off means: two quiet
+   sentences under the list, read once. */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.footerNote {
+  font-variant-numeric: normal;
+}
+
 /* The tab's card-level action: one height, one radius, one label step on
-   every tab (44px, the tap minimum). */
+   every tab (44px, the tap minimum). It never shrinks: the head wraps
+   instead. */
 .addButton {
+  flex: none;
   display: inline-flex;
   align-items: center;
   min-height: var(--touch-min);
@@ -85,6 +162,13 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* A turned-off component reads as history next to the live ones: the name
+   steps back, the Inactive chip carries the state in words. */
+.componentRowOff {
+  composes: componentRow;
+  color: var(--color-text-muted);
 }
 
 .basicPill {

@@ -43,3 +43,23 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* The 40px tinted square every payroll card opens with, and the title row
+   that keeps its explanation trigger beside the words it explains. Shared
+   here so the four cards that use them cannot drift apart. */
+.iconChip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}

@@ -52,7 +52,7 @@ describe("Payroll: the structures tab", () => {
       ]),
     ];
     renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
-    await screen.findByRole("button", { name: /Revision/ });
+    await screen.findByRole("group", { name: "Choose a salary revision" });
     // The amount appears once: the middle column names the method, not the money.
     expect(screen.getAllByText("₹20,000.00").length).toBe(1);
     expect(screen.getByText("Fixed amount")).toBeTruthy();
@@ -103,12 +103,59 @@ describe("Payroll: the structures tab", () => {
     await screen.findByText("Salary revisions");
 
     // The report row's address picks the revision, not only the employee.
-    expect(screen.getByRole("button", { name: /Revision/ })).toHaveTextContent(
-      fmtDay("2026-09-01"),
-    );
+    expect(screen.getByRole("radio", { name: `${fmtDay("2026-09-01")}, Past` })).toBeChecked();
     expect(screen.getByText("Past")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     expect(screen.getByText("₹10,000.00")).toBeTruthy();
+  });
+
+  it("brings a linked revision into view inside the strip", async () => {
+    payroll.structures["u-a"] = [
+      structureRow("2026-09-01", [
+        {
+          componentId: BASIC_ID,
+          componentName: "Basic salary",
+          amount: "10000.00",
+          computedAmount: "10000.00",
+        },
+      ]),
+      structureRow("2026-12-01", [
+        {
+          componentId: BASIC_ID,
+          componentName: "Basic salary",
+          amount: "20000.00",
+          computedAmount: "20000.00",
+        },
+      ]),
+    ];
+
+    // The test DOM has no layout: give the strip a viewport and put the
+    // chosen chip past its right edge, the way a long revision list does.
+    const box = (left: number, right: number) =>
+      ({
+        left,
+        right,
+        top: 0,
+        bottom: 40,
+        width: right - left,
+        height: 40,
+        x: left,
+        y: 0,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    const original = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (this.tagName === "FIELDSET") return box(0, 400);
+      if (this.tagName === "INPUT") return box(380, 520);
+      return original.call(this);
+    };
+    try {
+      renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a&revision=2026-09-01");
+      const strip = await screen.findByRole("group", { name: "Choose a salary revision" });
+      await waitFor(() => expect(strip.scrollLeft).toBeGreaterThan(0));
+    } finally {
+      Element.prototype.getBoundingClientRect = original;
+    }
   });
 
   it("shows the revision it just saved once the editor closes", async () => {
@@ -153,11 +200,10 @@ describe("Payroll: the structures tab", () => {
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
 
     // The card opens on the revision just created, not the old salary it was
-    // copied from — the picker names it, and it is the scheduled one.
+    // copied from — the strip names it, and it is the scheduled one.
     await screen.findByText("Salary revisions");
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /Revision/ })).toHaveTextContent(fmtDay(start)),
-    );
+    const saved = await screen.findByRole("radio", { name: new RegExp(fmtDay(start)) });
+    await waitFor(() => expect(saved).toBeChecked());
     expect(screen.getByText("Scheduled")).toBeTruthy();
   });
 
