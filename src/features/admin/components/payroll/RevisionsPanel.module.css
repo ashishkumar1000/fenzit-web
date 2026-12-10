@@ -111,10 +111,13 @@
 }
 
 /* The employee cell is the row's way in: the name links to their own
-   revision list, with the code quiet beneath it. */
+   revision list, with the code quiet beside it. One line, so a month of rows
+   scans down one edge instead of doubling every row's height. */
 .person {
-  display: grid;
-  gap: var(--space-1);
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
   color: var(--color-primary);
   font-weight: var(--font-weight-semibold);
   text-decoration: none;
@@ -137,9 +140,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A middot between the name and the code, drawn rather than typed so it
+   never joins the accessible name. */
+.code::before {
+  content: "·";
+  margin-inline-end: var(--space-1);
+}
+
+/* The change and what it replaced read across one line, so a month of rows
+   keeps one height and the wide Change column carries content instead of
+   air; it wraps only where the column is narrow. */
 .change {
-  display: grid;
-  gap: var(--space-1);
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
 }
 
 .delta {
@@ -166,6 +181,12 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-2xs);
   font-variant-numeric: tabular-nums;
+}
+
+/* The hairline dot between the delta and the salary it replaced. */
+.previous::before {
+  content: "·";
+  margin-inline-end: var(--space-1);
 }
 
 .same {
