@@ -88,7 +88,7 @@ export function RunsApprovalCard({
           }}
         >
           {busy ? <Spinner size={13} /> : null}
-          {busy ? "Approving…" : "Approve this run"}
+          {busy ? "Approving…" : `Approve salary for ${fmtMonthHead(month)}`}
         </button>
       ) : isOwner && status.lockBlockedReason !== null ? (
         // The owner cannot approve yet (an extra payment is waiting, a run

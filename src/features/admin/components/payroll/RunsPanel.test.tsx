@@ -98,7 +98,9 @@ describe("Runs tab: the month workspace", () => {
       },
     });
     const strip = screen.getByRole("region", { name: "Owner approval" });
-    expect(within(strip).getByRole("button", { name: "Approve this run" })).toBeInTheDocument();
+    expect(
+      within(strip).getByRole("button", { name: "Approve salary for November 2026" }),
+    ).toBeInTheDocument();
   });
 
   it("keeps the run and lock actions out of a read-only past month", () => {
@@ -115,16 +117,17 @@ describe("Runs tab: the month workspace", () => {
   });
 
   it("puts the lock's explanation and time in the month header, not a second card", () => {
+    const statement =
+      "You cannot make any changes to salary, deductions or attendance for this month.";
+    const permanence =
+      "Once the month is locked, it cannot be opened again. You cannot run the salary again or change any payslip.";
+    const remedy =
+      "If anything is missed, you can add it to the next month's salary. It will be paid along with the next month's salary.";
     const lock: LockView = {
       month: "2026-11",
       lockedAt: "2026-11-25T03:20:00.000Z",
       lockedBy: "u-owner",
-      confirmation: {
-        statement: "November 2026's payroll is now final.",
-        permanence: "A lock cannot be undone.",
-        remedy: "Corrections ride the next month's off-cycle lines.",
-        stagedOffCycleLines: [],
-      },
+      confirmation: { statement, permanence, remedy, stagedOffCycleLines: [] },
     };
     renderPanel(runRow({ status: "completed" }), [runRow({ status: "completed" })], {
       lock,
@@ -136,11 +139,18 @@ describe("Runs tab: the month workspace", () => {
     expect(screen.queryByRole("button", { name: "Lock" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Calculate again" })).toBeNull();
     // The sentences ride on the info icon as a tooltip, and the same text
-    // opens as a dialog from the icon or from the locked chip.
-    expect(screen.getByRole("tooltip")).toHaveTextContent("A lock cannot be undone.");
+    // opens as a dialog from the icon or from the locked chip. The head names
+    // the month: a screen reader reads the tooltip on its own.
+    expect(screen.getByRole("tooltip")).toHaveTextContent("November 2026 locked");
+    expect(screen.getByRole("tooltip")).toHaveTextContent(permanence);
     fireEvent.click(screen.getByRole("button", { name: "What the lock means" }));
     const info = screen.getByRole("dialog");
-    expect(within(info).getByText("A lock cannot be undone.")).toBeInTheDocument();
+    expect(
+      within(info).getByRole("heading", { name: "November 2026 is now final" }),
+    ).toBeInTheDocument();
+    expect(within(info).getByText(statement)).toBeInTheDocument();
+    expect(within(info).getByText(permanence)).toBeInTheDocument();
+    expect(within(info).getByText(remedy)).toBeInTheDocument();
     fireEvent.click(within(info).getByRole("button", { name: "Close" }));
     fireEvent.click(screen.getByRole("button", { name: /Locked on/ }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();

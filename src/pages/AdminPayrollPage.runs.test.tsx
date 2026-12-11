@@ -310,9 +310,11 @@ describe("Payroll: the runs tab", () => {
       lockedBy: "u-owner",
       confirmation: {
         statement:
-          "November 2026's payroll is now final — its payslips, deductions and attendance can no longer change",
-        permanence: "A lock cannot be undone — there is no unlock.",
-        remedy: "Corrections after a lock ride the next month's off-cycle lines.",
+          "You cannot make any changes to salary, deductions or attendance for this month.",
+        permanence:
+          "Once the month is locked, it cannot be opened again. You cannot run the salary again or change any payslip.",
+        remedy:
+          "If anything is missed, you can add it to the next month's salary. It will be paid along with the next month's salary.",
         stagedOffCycleLines: [],
       },
     };
@@ -354,10 +356,10 @@ describe("Payroll: the runs tab", () => {
     fireEvent.click(screen.getByRole("button", { name: "What the lock means" }));
     const info = screen.getByRole("dialog");
     expect(
-      within(info).getByText(/its payslips, deductions and attendance can no longer change/),
+      within(info).getByText(/You cannot make any changes to salary, deductions or attendance/),
     ).toBeTruthy();
-    expect(within(info).getByText(/A lock cannot be undone/)).toBeTruthy();
-    expect(within(info).getByText(/ride the next month's off-cycle lines/)).toBeTruthy();
+    expect(within(info).getByText(/it cannot be opened again/)).toBeTruthy();
+    expect(within(info).getByText(/paid along with the next month's salary/)).toBeTruthy();
   });
 
   it("replaces the Lock button with the backend's own reason for the owner", async () => {

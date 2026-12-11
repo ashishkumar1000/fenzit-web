@@ -49,10 +49,12 @@ function renderCard({
   isOwner = false,
   status = {},
   run = runRow(),
+  month = "2026-11",
 }: {
   isOwner?: boolean;
   status?: Partial<PayrollMonthStatusView>;
   run?: PayrollRunView | null;
+  month?: string;
 } = {}) {
   const router = createMemoryRouter(
     [
@@ -60,7 +62,7 @@ function renderCard({
         path: "/",
         element: (
           <RunsApprovalCard
-            month="2026-11"
+            month={month}
             status={monthStatus(status)}
             run={run}
             isOwner={isOwner}
@@ -114,7 +116,7 @@ function summaryWith(
 /** Opens the approve dialog on a pending run and hands back the dialog. */
 function openApproveDialog(run: PayrollRunView): HTMLElement {
   renderCard({ isOwner: true, run, status: { approval: pending } });
-  fireEvent.click(screen.getByRole("button", { name: "Approve this run" }));
+  fireEvent.click(screen.getByRole("button", { name: "Approve salary for November 2026" }));
   return screen.getByRole("dialog");
 }
 
@@ -132,7 +134,7 @@ describe("Approval bar: the receipt after approval", () => {
 
   it("gives the owner no Approve button and no dialog once approved", () => {
     renderCard({ isOwner: true, status: { approval: approved } });
-    expect(screen.queryByRole("button", { name: "Approve this run" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Approve salary for November 2026" })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     // It is a receipt, so the bar itself stays on the page.
     expect(screen.getByRole("region", { name: "Owner approval" })).toBeTruthy();
@@ -153,8 +155,18 @@ describe("Approval bar: the receipt after approval", () => {
         approval: { state: "pending", approvedAt: null, approvedByName: null, canApprove: true },
       },
     });
-    expect(screen.getByRole("button", { name: "Approve this run" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Approve salary for November 2026" })).toBeTruthy();
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("names the month it approves, so the owner signs off the right one", () => {
+    renderCard({
+      month: "2026-12",
+      isOwner: true,
+      status: { approval: pending },
+      run: runRow({ month: "2026-12" }),
+    });
+    expect(screen.getByRole("button", { name: "Approve salary for December 2026" })).toBeTruthy();
   });
 });
 

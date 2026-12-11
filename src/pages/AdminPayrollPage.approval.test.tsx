@@ -56,13 +56,16 @@ function asNonOwner(): void {
   });
 }
 
-const approveButton = () => screen.queryByRole("button", { name: "Approve this run" });
+const approveButton = () =>
+  screen.queryByRole("button", { name: "Approve salary for November 2026" });
 
 describe("Payroll: the owner approval card", () => {
   it("the owner sees Approve This Run for a pending run", async () => {
     seed(PENDING);
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    expect(await screen.findByRole("button", { name: "Approve this run" })).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: "Approve salary for November 2026" }),
+    ).toBeTruthy();
     expect(screen.getByText(/Owner approval/)).toBeTruthy();
   });
 
@@ -81,7 +84,9 @@ describe("Payroll: the owner approval card", () => {
     asNonOwner();
     seed(PENDING);
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    expect(await screen.findByRole("button", { name: "Approve this run" })).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: "Approve salary for November 2026" }),
+    ).toBeTruthy();
   });
 
   it("says 'the company owner' when the owner has no name", async () => {
@@ -144,7 +149,9 @@ describe("Payroll: approving through the confirm dialog", () => {
   it("names the month and employee count, says it is not the lock, and focuses Cancel", async () => {
     seed(PENDING);
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    fireEvent.click(await screen.findByRole("button", { name: "Approve this run" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Approve salary for November 2026" }),
+    );
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText(/Approve November 2026\?/)).toBeTruthy();
     expect(within(dialog).getByText(/for 5 employees/)).toBeTruthy();
@@ -161,14 +168,18 @@ describe("Payroll: approving through the confirm dialog", () => {
     ];
     payroll.monthStatus = { ...payroll.monthStatus, approval: PENDING };
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    fireEvent.click(await screen.findByRole("button", { name: "Approve this run" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Approve salary for November 2026" }),
+    );
     expect(within(screen.getByRole("dialog")).getByText(/for 1 employee\./)).toBeTruthy();
   });
 
   it("Cancel sends nothing", async () => {
     seed(PENDING);
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    fireEvent.click(await screen.findByRole("button", { name: "Approve this run" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Approve salary for November 2026" }),
+    );
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
     expect(sentTo("/approve")).toHaveLength(0);
   });
@@ -176,7 +187,9 @@ describe("Payroll: approving through the confirm dialog", () => {
   it("Confirm posts the run id once and the card then reads Approved", async () => {
     seed(PENDING);
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    fireEvent.click(await screen.findByRole("button", { name: "Approve this run" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Approve salary for November 2026" }),
+    );
     // Seed the post-approve world before the click: the revalidation finds it.
     payroll.refusals = {
       "POST /payroll/runs/run-2026-11/approve": { status: 200, body: { id: "run-2026-11" } },
@@ -194,7 +207,9 @@ describe("Payroll: approving through the confirm dialog", () => {
   it("a stale run shows the backend's refusal inside the dialog, announced", async () => {
     seed(PENDING);
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    fireEvent.click(await screen.findByRole("button", { name: "Approve this run" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Approve salary for November 2026" }),
+    );
     payroll.refusals = {
       "POST /payroll/runs/run-2026-11/approve": {
         status: 409,
@@ -210,7 +225,9 @@ describe("Payroll: approving through the confirm dialog", () => {
   it("posts one approval on a double click", async () => {
     seed(PENDING);
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    fireEvent.click(await screen.findByRole("button", { name: "Approve this run" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Approve salary for November 2026" }),
+    );
     const confirm = within(screen.getByRole("dialog")).getByRole("button", { name: /^Approve/ });
     fireEvent.click(confirm);
     fireEvent.click(confirm);
@@ -221,7 +238,9 @@ describe("Payroll: approving through the confirm dialog", () => {
   it("Escape is blocked while the approval is being sent", async () => {
     seed(PENDING);
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    fireEvent.click(await screen.findByRole("button", { name: "Approve this run" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Approve salary for November 2026" }),
+    );
     const dialog = screen.getByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: /^Approve/ }));
     const key = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
@@ -232,7 +251,9 @@ describe("Payroll: approving through the confirm dialog", () => {
   it("Escape is left alone when nothing is being sent", async () => {
     seed(PENDING);
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    fireEvent.click(await screen.findByRole("button", { name: "Approve this run" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Approve salary for November 2026" }),
+    );
     const key = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
     screen.getByRole("dialog").dispatchEvent(key);
     expect(key.defaultPrevented).toBe(false);

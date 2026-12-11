@@ -168,7 +168,7 @@ export function MonthCard({
                       <span id={lockInfoTipId} role="tooltip" className={styles.tooltip}>
                         <span className={styles.tooltipHead}>
                           <Lock size={12} aria-hidden="true" />
-                          Month locked
+                          {fmtMonthHead(month)} locked
                         </span>
                         <span className={styles.tooltipStatement}>
                           {lock.confirmation.statement}
@@ -424,7 +424,7 @@ export function MonthCard({
         >
           <div className={dialogStyles.dialogForm}>
             <h3 id={lockInfoTitleId} className={dialogStyles.dialogTitle}>
-              {fmtMonthHead(month)} is locked
+              {fmtMonthHead(month)} is now final
             </h3>
             <p className={dialogStyles.dialogHint}>{lock.confirmation.statement}</p>
             <p className={dialogStyles.dialogHint}>{lock.confirmation.permanence}</p>

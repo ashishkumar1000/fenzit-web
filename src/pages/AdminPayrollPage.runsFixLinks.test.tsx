@@ -88,9 +88,11 @@ const LOCK: LockView = {
   lockedAt: "2026-12-05T18:18:14.698Z",
   lockedBy: "u-owner",
   confirmation: {
-    statement: "November 2026's payroll is now final.",
-    permanence: "A lock cannot be undone.",
-    remedy: "Corrections ride the next month's off-cycle lines.",
+    statement: "You cannot make any changes to salary, deductions or attendance for this month.",
+    permanence:
+      "Once the month is locked, it cannot be opened again. You cannot run the salary again or change any payslip.",
+    remedy:
+      "If anything is missed, you can add it to the next month's salary. It will be paid along with the next month's salary.",
     stagedOffCycleLines: [],
   },
 };
