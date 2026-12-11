@@ -67,11 +67,19 @@ describe("Components panel: first run", () => {
     expect(screen.queryByRole("table")).toBeNull();
   });
 
-  it("states the Basic rule once, above the list", () => {
+  it("says what Basic is, once, above the list", () => {
     renderRouted(<ComponentsPanel components={{ ok: true, data: defaultComponents() }} />);
-    expect(screen.getAllByText(/Basic salary is the anchor/).length).toBe(1);
-    const strip = screen.getByText(/Basic salary is the anchor/).closest("p") as HTMLElement;
-    expect(strip).toHaveTextContent("Only one component can be Basic.");
+    expect(screen.getAllByText(/Basic salary is the main part of your salary/).length).toBe(1);
+    const strip = screen
+      .getByText(/Basic salary is the main part of your salary/)
+      .closest("p") as HTMLElement;
+    // The whole paragraph, so the middle sentence (what the amount is used
+    // for) is pinned too, not just the lead and the closing rule.
+    expect(strip).toHaveTextContent(
+      "Basic salary is the main part of your salary. PF and other amounts that depend on a " +
+        "percentage of Basic salary are calculated using this amount. You can have only one " +
+        "Basic salary component.",
+    );
     // Above the list, not below it.
     const table = screen.getByRole("table");
     expect(strip.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -103,7 +111,7 @@ describe("Components panel: first run", () => {
     );
 
     expect(screen.getByText("Basic salary is turned off.")).toBeInTheDocument();
-    expect(screen.queryByText(/Basic salary is the anchor/)).toBeNull();
+    expect(screen.queryByText(/Basic salary is the main part of your salary/)).toBeNull();
     expect(screen.getByText("1 component · 0 active · Basic: none in use")).toBeInTheDocument();
   });
 
@@ -112,7 +120,7 @@ describe("Components panel: first run", () => {
       <ComponentsPanel components={{ ok: true, data: [payrollComponent("c-1", "DA", false)] }} />,
     );
     expect(screen.getByText("No component is marked Basic.")).toBeInTheDocument();
-    expect(screen.queryByText(/Basic salary is the anchor/)).toBeNull();
+    expect(screen.queryByText(/Basic salary is the main part of your salary/)).toBeNull();
     expect(screen.getByText("1 component · 1 active · Basic: none in use")).toBeInTheDocument();
   });
 });

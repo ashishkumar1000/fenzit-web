@@ -113,9 +113,11 @@ export function ComponentsPanel({
                 </>
               ) : (
                 <>
-                  <strong className={styles.anchorLead}>Basic salary is the anchor.</strong> PF at
-                  its basic-wage setting, and every percentage line based on it, are worked out from
-                  this amount. Only one component can be Basic.
+                  <strong className={styles.anchorLead}>
+                    Basic salary is the main part of your salary.
+                  </strong>{" "}
+                  PF and other amounts that depend on a percentage of Basic salary are calculated
+                  using this amount. You can have only one Basic salary component.
                 </>
               )}
             </p>
