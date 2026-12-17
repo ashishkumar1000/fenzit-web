@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { ApiError } from "../../services/api";
 import {
   SESSION_ENDED_MESSAGE,
@@ -13,6 +13,7 @@ import {
 // ended" variant stays silent on other failures because the caller's inline
 // line already speaks for them.
 
+beforeEach(resetToastsForTests);
 afterEach(resetToastsForTests);
 
 describe("toastForFailure", () => {

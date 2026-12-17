@@ -11,7 +11,7 @@ export { routes };
  */
 const HOME_ROUTE_ID = "home";
 
-function hydrationFor(pathname: string): HydrationState | undefined {
+export function hydrationFor(pathname: string): HydrationState | undefined {
   if (pathname !== "/") return undefined;
   return { loaderData: { [HOME_ROUTE_ID]: countryCodesLoader() } };
 }

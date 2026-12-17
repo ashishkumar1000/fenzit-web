@@ -1,5 +1,5 @@
 import { render, screen, act, fireEvent } from "@testing-library/react";
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
   MAX_TOASTS,
   SESSION_ENDED_MESSAGE,
@@ -16,6 +16,10 @@ function sleep(ms: number): Promise<void> {
 }
 
 beforeEach(() => {
+  resetToastsForTests();
+});
+
+afterEach(() => {
   resetToastsForTests();
 });
 
