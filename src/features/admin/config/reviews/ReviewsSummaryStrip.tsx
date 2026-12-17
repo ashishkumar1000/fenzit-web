@@ -43,7 +43,10 @@ export function ReviewsSummaryStrip({ summary }: { summary: ReviewsSummary }) {
               </span>
               <span className={styles.barCount}>
                 {n}
-                <span className={styles.visuallyHidden}> reviews with {star} stars</span>
+                <span className={styles.visuallyHidden}>
+                  {" "}
+                  {n === 1 ? "review" : "reviews"} with {star} {star === 1 ? "star" : "stars"}
+                </span>
               </span>
             </li>
           );

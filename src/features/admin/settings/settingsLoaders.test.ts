@@ -87,6 +87,19 @@ describe("saveMemberFromForm", () => {
     expect(result).toMatchObject({ kind: "member-save", state: "error" });
     expect(put()).toBeUndefined();
   });
+
+  it("refuses an empty user id with the shared save error and sends nothing", async () => {
+    const result = await saveMemberFromForm("tok-1", "", "payslips", "on", signal);
+
+    expect(result).toEqual({
+      kind: "member-save",
+      state: "error",
+      userId: "",
+      moduleKey: "payslips",
+      message: "We could not save this change. Please try again.",
+    });
+    expect(put()).toBeUndefined();
+  });
 });
 
 describe("adminSettingsAction: the company card", () => {
@@ -137,6 +150,128 @@ describe("adminSettingsAction: the company card", () => {
     );
 
     expect(result).toMatchObject({ kind: "company-save", state: "error" });
+    expect(put()).toBeUndefined();
+  });
+
+  it("refuses an enabled value that is not true or false", async () => {
+    for (const enabled of ["yes", "1", ""]) {
+      const result = await adminSettingsAction(
+        post({ intent: "company-save", moduleKey: "payslips", enabled }),
+      );
+      expect(result).toEqual({
+        kind: "company-save",
+        state: "error",
+        moduleKey: "payslips",
+        message: "We could not save this change. Please try again.",
+      });
+    }
+    expect(put()).toBeUndefined();
+  });
+
+  it("maps a server failure and keeps the affected component key on the error", async () => {
+    setRespond((url) =>
+      url.endsWith("/users/me") ? owner() : jsonResponse({ error_code: "INTERNAL" }, 500),
+    );
+
+    const company = await adminSettingsAction(
+      post({ intent: "company-save", moduleKey: "payslips", enabled: "true" }),
+    );
+    expect(company).toEqual({
+      kind: "company-save",
+      state: "error",
+      moduleKey: "payslips",
+      message: "Something went wrong. Please try again in a few moments.",
+    });
+
+    restoreFetchMock();
+    installFetchMock();
+    setRespond((url) =>
+      url.endsWith("/users/me") ? owner() : jsonResponse({ error_code: "INTERNAL" }, 500),
+    );
+    const member = await adminSettingsAction(
+      post({ intent: "member-save", moduleKey: "your_team", userId: "u-a", value: "on" }),
+    );
+    expect(member).toEqual({
+      kind: "member-save",
+      state: "error",
+      userId: "u-a",
+      moduleKey: "your_team",
+      message: "Something went wrong. Please try again in a few moments.",
+    });
+  });
+
+  it("keeps a 403 refusal as a card error with the server's plain sentence", async () => {
+    setRespond((url) =>
+      url.endsWith("/users/me")
+        ? owner()
+        : jsonResponse({ message: "Only the first admin can change this." }, 403),
+    );
+
+    const result = await adminSettingsAction(
+      post({ intent: "company-save", moduleKey: "payslips", enabled: "false" }),
+    );
+
+    expect(result).toEqual({
+      kind: "company-save",
+      state: "error",
+      moduleKey: "payslips",
+      message: "Only the first admin can change this.",
+    });
+    expect(window.localStorage.getItem("fenzit.web.session")).not.toBeNull();
+  });
+
+  it("logs out and redirects to /login on a 401 from the save", async () => {
+    setRespond((url) =>
+      url.endsWith("/users/me") ? owner() : jsonResponse({ error_code: "UNAUTHORIZED" }, 401),
+    );
+
+    let thrown: unknown = null;
+    try {
+      await adminSettingsAction(
+        post({ intent: "member-save", moduleKey: "payslips", userId: "u-a", value: "on" }),
+      );
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(Response);
+    expect((thrown as Response).headers.get("Location")).toBe("/login");
+    expect(window.localStorage.getItem("fenzit.web.session")).toBeNull();
+  });
+
+  it("refuses a member's company save with a redirect and no request", async () => {
+    setRespond((url) =>
+      url.endsWith("/users/me")
+        ? jsonResponse({ id: "u-mem", role: "employee", name: "Meera", platformAdmin: false })
+        : jsonResponse({}),
+    );
+
+    let thrown: unknown = null;
+    try {
+      await adminSettingsAction(
+        post({ intent: "company-save", moduleKey: "payslips", enabled: "true" }),
+      );
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(Response);
+    expect((thrown as Response).headers.get("Location")).toContain("/admin?denied=");
+    expect(put()).toBeUndefined();
+  });
+
+  it("returns the member error shape for an invalid person value and sends nothing", async () => {
+    const result = await adminSettingsAction(
+      post({ intent: "member-save", moduleKey: "payslips", userId: "u-a", value: "maybe" }),
+    );
+
+    expect(result).toEqual({
+      kind: "member-save",
+      state: "error",
+      userId: "u-a",
+      moduleKey: "payslips",
+      message: "We could not save this change. Please try again.",
+    });
     expect(put()).toBeUndefined();
   });
 });

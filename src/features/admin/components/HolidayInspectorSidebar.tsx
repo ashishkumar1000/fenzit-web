@@ -30,7 +30,14 @@ export function HolidayInspectorSidebar({
   onEdit: (holiday: HolidayRow) => void;
 }) {
   const fetcher = useFetcher<HolidayActionResult>();
+  const [dismissedError, setDismissedError] = useState<HolidayActionResult | undefined>(undefined);
   const removing = fetcher.state !== "idle" && fetcher.formData?.get("intent") === "remove";
+  const removeError =
+    fetcher.data?.kind === "remove" &&
+    fetcher.data.state === "error" &&
+    fetcher.data !== dismissedError
+      ? fetcher.data.message
+      : null;
   const [confirming, setConfirming] = useState(false);
   // A landed remove revalidates with ?inspect still set — the sheet would
   // re-open as "Plain Working Day" on the date just deleted. Close it.
@@ -181,7 +188,10 @@ export function HolidayInspectorSidebar({
                   type="button"
                   className={styles.deleteButton}
                   disabled={removing}
-                  onClick={() => setConfirming(false)}
+                  onClick={() => {
+                    setDismissedError(fetcher.data);
+                    setConfirming(false);
+                  }}
                 >
                   Cancel
                 </button>
@@ -193,6 +203,11 @@ export function HolidayInspectorSidebar({
                   </button>
                 </fetcher.Form>
               </div>
+              {removeError !== null ? (
+                <p className={styles.confirmText} role="alert">
+                  {removeError}
+                </p>
+              ) : null}
             </div>
           ) : (
             <div className={styles.confirmRow}>

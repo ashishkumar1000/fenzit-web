@@ -1,5 +1,5 @@
 // eslint-disable-next-line no-restricted-imports -- the effect announces action outcomes through the toast layer once; no server reads here
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Link,
   useActionData,
@@ -13,7 +13,7 @@ import { pushToast } from "../components/ui/toastStore";
 import { ConfigLockedArt } from "../features/admin/components/ConfigLockedArt";
 import { FailedSplit } from "../features/admin/components/FailedSplit";
 import { SectionUnavailableArt } from "../features/admin/components/SectionUnavailableArt";
-import { ConfigForm } from "../features/admin/config/ConfigForm";
+import { ConfigForm, type ConfigHandoff } from "../features/admin/config/ConfigForm";
 import { ConfigTabs } from "../features/admin/config/ConfigTabs";
 import { ConfigSkeleton } from "../features/admin/config/ConfigSkeleton";
 import type {
@@ -39,6 +39,33 @@ export function AdminConfigPage() {
   const navigation = useNavigation();
   const revalidator = useRevalidator();
   const location = useLocation();
+  const [configHandoff, setConfigHandoff] = useState<ConfigHandoff | null>(null);
+  const redirectObserved = useRef(false);
+  const handleHandoff = (next: ConfigHandoff | null) => {
+    if (next !== null) redirectObserved.current = false;
+    setConfigHandoff(next);
+  };
+
+  // A validation redirect hands the draft to the target tab's form once, then clears it.
+  // Wait until that navigation actually starts/settles, then drop the handoff if the
+  // target load failed or the admin went elsewhere; it must never resurrect later.
+  useEffect(() => {
+    if (configHandoff === null) return;
+    if (navigation.state !== "idle") {
+      redirectObserved.current = true;
+      return;
+    }
+    if (location.key === configHandoff.fromKey && !redirectObserved.current) return;
+    const currentTab = tabFromUrl(new URL(location.pathname + location.search, "http://x"));
+    if (
+      currentTab !== configHandoff.toTab ||
+      data.state === "failed" ||
+      data.state === "forbidden" ||
+      (data.state === "ok" && data.tab === configHandoff.toTab)
+    ) {
+      setConfigHandoff(null);
+    }
+  }, [configHandoff, data, location, navigation.state]);
 
   // A tab switch is a navigation to the same page with a new ?tab=; show the
   // target tab's skeleton while it loads instead of the old tab's content.
@@ -130,6 +157,8 @@ export function AdminConfigPage() {
             countries={data.tab === "support" ? data.countries : []}
             serverErrors={serverErrors}
             saving={saving}
+            handoff={configHandoff}
+            onHandoff={handleHandoff}
           />
         )}
       </div>

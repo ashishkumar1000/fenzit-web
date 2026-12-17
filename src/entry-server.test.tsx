@@ -53,3 +53,17 @@ describe("renderPage (build-time HTML)", () => {
     }
   });
 });
+
+describe("renderPage: rejected routes", () => {
+  it("refuses a URL that falls through to the catch-all not-found route", async () => {
+    await expect(renderPage("/definitely-not-a-page")).rejects.toThrow("hit the not-found route");
+  });
+});
+
+describe("renderPage: a console URL without a session", () => {
+  it("refuses a page that resolves to a redirect response", async () => {
+    await expect(renderPage("/admin/company/payroll")).rejects.toThrow(
+      "returned a response, not a page",
+    );
+  });
+});

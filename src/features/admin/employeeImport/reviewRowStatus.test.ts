@@ -88,6 +88,11 @@ describe("columnLabel", () => {
     expect(columnLabel("Joining date (DD/MM/YYYY)")).toBe("Joining date");
     expect(columnLabel("UAN number")).toBe("UAN number");
   });
+
+  test("trims an unknown column's bracketed note, keeping the raw name when nothing is left", () => {
+    expect(columnLabel("Work skills (free text)")).toBe("Work skills");
+    expect(columnLabel("()")).toBe("()");
+  });
 });
 
 describe("issuesForColumn", () => {

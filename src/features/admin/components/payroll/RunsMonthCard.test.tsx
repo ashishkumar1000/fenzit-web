@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import type { PayrollMonthStatusView } from "../../payrollViews";
 import type { PayrollRunView, RunSummary } from "../../payrollRunApi";
-import { MonthCard } from "./RunsMonthCard";
+import { LooseEnds, MonthCard } from "./RunsMonthCard";
 
 // The merged month card's title row: the month, the run's state in words
 // beside it, and the times as plain facts. The failed calculation's scene
@@ -145,5 +145,125 @@ describe("Month card: the salary workbook", () => {
     renderMonth(runRow({ summary: summary({ payslips: 0, status: "no_employees" }) }));
     expect(screen.getByText(/found no employees/)).toBeInTheDocument();
     expect(excel()).toBeNull();
+  });
+});
+
+describe("Month card: plural loose ends, locked/read-only actions, rerun and refresh", () => {
+  it("pluralises pending leaves and names a single missing check-out", () => {
+    render(
+      <LooseEnds
+        status={monthStatus({ pendingLeaveRequests: 2, missingCheckouts: 1, canRun: true })}
+      />,
+    );
+    expect(screen.getByText("2 pending leave requests")).toBeTruthy();
+    expect(screen.getByText("1 day with a missing check-out")).toBeTruthy();
+  });
+
+  it("shows no action row for a read-only month with nothing to download", () => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/",
+          element: (
+            <MonthCard
+              month="2026-10"
+              salaryMonth="2026-11"
+              viewingOther
+              isOwner
+              status={monthStatus({ locked: false, canRun: false })}
+              run={null}
+              lock={null}
+              members={[]}
+              overrides={{ ok: true, data: [] }}
+            />
+          ),
+        },
+      ],
+      { initialEntries: ["/"] },
+    );
+    render(<RouterProvider router={router} />);
+
+    expect(screen.getByText(/This past month is read-only/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Deductions|Download Excel/ })).toBeNull();
+  });
+
+  it("asks before calculating again and lets Esc cancel the question", () => {
+    renderMonth(runRow({ status: "completed", summary: summary() }));
+    fireEvent.click(screen.getByRole("button", { name: "Calculate again" }));
+    const dialog = screen.getByRole("dialog");
+    const cancel = new Event("cancel", { cancelable: true });
+    fireEvent(dialog, cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("shows a rerun refusal inside the confirm dialog", async () => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/",
+          element: (
+            <MonthCard
+              month="2026-11"
+              salaryMonth="2026-11"
+              viewingOther={false}
+              isOwner
+              status={monthStatus({ canRun: true })}
+              run={runRow({ status: "completed", summary: summary() })}
+              lock={null}
+              members={[]}
+              overrides={{ ok: true, data: [] }}
+            />
+          ),
+          action: async () => ({
+            kind: "run-trigger",
+            state: "error",
+            message: "This month is already being calculated.",
+          }),
+        },
+      ],
+      { initialEntries: ["/"] },
+    );
+    render(<RouterProvider router={router} />);
+    fireEvent.click(screen.getByRole("button", { name: "Calculate again" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Yes, calculate again" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "This month is already being calculated.",
+    );
+  });
+
+  it("revalidates from the in-flight Refresh button", async () => {
+    let loads = 0;
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/",
+          loader: async () => {
+            loads += 1;
+            return null;
+          },
+          HydrateFallback: () => null,
+          element: (
+            <MonthCard
+              month="2026-11"
+              salaryMonth="2026-11"
+              viewingOther={false}
+              isOwner
+              status={monthStatus({ canRun: false })}
+              run={runRow({ status: "running", finishedAt: null })}
+              lock={null}
+              members={[]}
+              overrides={{ ok: true, data: [] }}
+            />
+          ),
+        },
+      ],
+      { initialEntries: ["/"] },
+    );
+    render(<RouterProvider router={router} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Refresh" }));
+    await waitFor(() => expect(loads).toBeGreaterThan(1));
   });
 });

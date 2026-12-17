@@ -1,8 +1,13 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { DeductionsPanel } from "./DeductionsPanel";
 import type { DeductionHeadView } from "../../payrollViews";
-import { renderRouted, resetFake } from "../../../../testing/extrasKit";
+import { fake, renderRouted, resetFake } from "../../../../testing/extrasKit";
+import type { ExtrasActionResult } from "../../extrasAction";
+
+function actionResult(result: Record<string, unknown>): void {
+  fake.result = result as unknown as ExtrasActionResult;
+}
 
 afterEach(resetFake);
 
@@ -54,5 +59,36 @@ describe("Deductions panel: first run", () => {
     renderRouted(<DeductionsPanel heads={{ ok: false }} />);
     expect(screen.getByText("We could not load the deduction details.")).toBeInTheDocument();
     expect(screen.queryByText(EMPTY_TITLE)).toBeNull();
+  });
+});
+
+describe("Deductions panel: refused row actions", () => {
+  it("shows a refused resume inline on the stopped row", async () => {
+    actionResult({ kind: "head-resume", state: "error", message: "Resume refused." });
+    renderRouted(<DeductionsPanel heads={{ ok: true, data: [head({ active: false })] }} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Resume Professional Tax from 2026-04-01" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Resume refused.");
+  });
+
+  it("shows a refused stop inside the stop dialog", async () => {
+    actionResult({ kind: "head-deactivate", state: "error", message: "Stop refused." });
+    renderRouted(<DeductionsPanel heads={{ ok: true, data: [head()] }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Stop Professional Tax from 2026-04-01" }));
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Stop deduction" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Stop refused.");
+  });
+
+  it("shows a refused delete inside the delete dialog", async () => {
+    actionResult({ kind: "head-delete", state: "error", message: "Delete refused." });
+    renderRouted(<DeductionsPanel heads={{ ok: true, data: [head()] }} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Delete Professional Tax from 2026-04-01" }),
+    );
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Delete deduction" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Delete refused.");
   });
 });

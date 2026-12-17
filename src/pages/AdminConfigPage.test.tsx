@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { routes } from "../app/routes";
 import { clearSession, writeSession } from "../services/session";
@@ -54,6 +54,34 @@ function respondDefault(url: string): Response {
 function renderConfig(): ReturnType<typeof render> {
   const router = createMemoryRouter(routes, { initialEntries: ["/admin/config"] });
   return render(<RouterProvider router={router} />);
+}
+
+function staffMe(): Record<string, unknown> {
+  return {
+    id: "99999999-9999-4999-8999-999999999999",
+    role: "member",
+    name: "Staff Probe",
+    platformAdmin: true,
+  };
+}
+
+function configPayload(): Record<string, unknown> {
+  return {
+    android: {
+      minVersion: "1.4.2",
+      message: "Please update the Fenzit app to continue.",
+      storeUrl: "https://play.google.com/store/apps/details?id=com.fenzit",
+    },
+    ios: {
+      minVersion: "1.0.0",
+      message: "Please update the Fenzit app to continue.",
+      storeUrl: "https://apps.apple.com/app/id0000000000",
+    },
+    support: { email: "help@fenzit.com", phone: "+91 92792 30451" },
+    app: { maintenanceBanner: "", apiTimeoutMs: 30000 },
+    lastChange: { android: null, ios: null, app: null, support: null },
+    liveAndroidVersion: "1.4.3",
+  };
 }
 
 describe("AdminConfigPage: forbidden", () => {
@@ -124,5 +152,38 @@ describe("AdminConfigPage: a tab that could not load", () => {
     expect(
       screen.queryByRole("heading", { name: "You do not have access to this page" }),
     ).toBeNull();
+  });
+
+  it("disables Try again while the retry is in flight, then renders the form", async () => {
+    let calls = 0;
+    let resolveSecond: (response: Response) => void = () => {};
+    setRespond((url) => {
+      if (url.endsWith("/users/me")) return jsonResponse(staffMe());
+      if (url.endsWith("/admin/config/app-roadblocks")) {
+        calls += 1;
+        if (calls === 1) return jsonResponse({ message: "boom" }, 500);
+        return new Promise<Response>((resolve) => {
+          resolveSecond = resolve;
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    renderConfig();
+
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(retry).toBeEnabled();
+    fireEvent.click(retry);
+
+    const trying = await screen.findByRole("button", { name: "Trying again…" });
+    expect(trying).toBeDisabled();
+    expect(calls).toBe(2);
+
+    await act(async () => {
+      resolveSecond(jsonResponse(configPayload()));
+    });
+
+    expect(await screen.findByLabelText("Minimum version")).toHaveValue("1.4.2");
+    expect(calls).toBe(2);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

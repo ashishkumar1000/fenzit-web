@@ -85,3 +85,24 @@ describe("LeaveTypeEditor switches", () => {
     expect(posts[0]).not.toHaveProperty("accrualDays");
   });
 });
+
+describe("LeaveTypeEditor validation and saved state", () => {
+  it("shows the rate error for an out-of-range draft and blocks Save", () => {
+    renderEditor([]);
+    fireEvent.change(screen.getByLabelText("Days given each month"), { target: { value: "999" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Up to 366, at most 2 decimals.");
+    expect(screen.getByRole("button", { name: "Save Earned Leave" })).toBeDisabled();
+  });
+
+  it("posts allowOverBalance when its switch changed and shows Saved after done", async () => {
+    const posts: Array<Record<string, string>> = [];
+    renderEditor(posts);
+    fireEvent.click(screen.getByRole("switch", { name: "Allow taking extra days" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save Earned Leave" }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toMatchObject({ allowOverBalance: "true" });
+    // Returning the draft to the saved values shows the saved confirmation.
+    fireEvent.click(screen.getByRole("switch", { name: "Allow taking extra days" }));
+    expect(await screen.findByText("Saved.")).toBeInTheDocument();
+  });
+});

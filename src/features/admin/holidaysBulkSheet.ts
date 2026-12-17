@@ -319,7 +319,7 @@ async function readFirstSheet(buffer: ArrayBuffer): Promise<string[][]> {
   const xml = decodeUtf8(entries.get(sheetName));
 
   const grid: string[][] = [];
-  for (const rowMatch of xml.matchAll(/<row[^>]*?>([\s\S]*?)<\/row>|<row[^>]*?\/>/g)) {
+  for (const rowMatch of xml.matchAll(/<row[^>]*?\/>|<row[^>]*?>([\s\S]*?)<\/row>/g)) {
     const inner = rowMatch[1] ?? ""; // self-closing empty rows
     const rowAttr = /<row[^>]*?\br="(\d+)"/.exec(rowMatch[0]);
     const rowNumber = rowAttr !== null ? Number(rowAttr[1]) : grid.length + 1;
@@ -346,14 +346,13 @@ function firstSheetPartByWorkbookOrder(entries: Map<string, Uint8Array>): string
   const workbook = entries.get("xl/workbook.xml");
   const rels = entries.get("xl/_rels/workbook.xml.rels");
   if (workbook === undefined || rels === undefined) return null;
-  const sheetEntry = /<sheet[^>]*>/i.exec(decodeUtf8(workbook));
+  const sheetEntry = /<sheet\s[^>]*>/i.exec(decodeUtf8(workbook));
   if (sheetEntry === null) return null;
   const rid = /\br:id="([^"]+)"/i.exec(sheetEntry[0])?.[1];
   if (rid === undefined) return null;
   const relsText = decodeUtf8(rels);
-  for (const rel of relsText.matchAll(/<Relationship[^>]*>/g)) {
-    if (!/\br?:id="[^"]*"/.test(rel[0])) continue;
-    const relId = /\br?:id="([^"]*)"/i.exec(rel[0])?.[1];
+  for (const rel of relsText.matchAll(/<Relationship[^>]*>/gi)) {
+    const relId = /\bId="([^"]*)"/i.exec(rel[0])?.[1];
     if (relId !== rid) continue;
     const target = /\bTarget="([^"]*)"/i.exec(rel[0])?.[1];
     if (target === undefined) return null;
@@ -370,9 +369,11 @@ function firstSheetPartByWorkbookOrder(entries: Map<string, Uint8Array>): string
 function readSharedStrings(xml: Uint8Array | undefined): string[] {
   if (xml === undefined) return [];
   const text = decodeUtf8(xml);
-  return [...text.matchAll(/<si[^>]*>([\s\S]*?)<\/si>|<si\/>/g)].map((si) => {
+  return [...text.matchAll(/<si[^>]*?\/>|<si[^>]*>([\s\S]*?)<\/si>/g)].map((si) => {
     const inner = si[1] ?? "";
-    const parts = [...inner.matchAll(/<t[^>]*>([\s\S]*?)<\/t>|<t\/>/g)].map((t) => t[1]);
+    const parts = [...inner.matchAll(/<t[^>]*?\/>|<t[^>]*>([\s\S]*?)<\/t>/g)].map(
+      (t) => t[1] ?? "",
+    );
     return xmlDecode(parts.length > 0 ? parts.join("") : inner);
   });
 }
@@ -384,7 +385,9 @@ function readCellText(attrs: string, inner: string, shared: string[]): string {
     return shared[Number(v)] ?? "";
   }
   if (/\bt="inlineStr"/.test(attrs)) {
-    const parts = [...inner.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((t) => t[1]);
+    const parts = [...inner.matchAll(/<t[^>]*?\/>|<t[^>]*>([\s\S]*?)<\/t>/g)].map(
+      (t) => t[1] ?? "",
+    );
     return xmlDecode(parts.join(""));
   }
   if (v === null) return "";

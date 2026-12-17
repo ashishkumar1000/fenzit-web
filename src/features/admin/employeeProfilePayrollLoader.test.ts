@@ -25,6 +25,8 @@ function line(id: string, membershipId: string) {
 type Answers = {
   extras?: () => Response;
   days?: () => Response;
+  payslips?: () => Response;
+  structures?: () => Response;
   /** When set, a payslip exists only for these months (by the requested ?month=). */
   slipMonths?: string[];
   current?: { locked: boolean };
@@ -46,8 +48,9 @@ function serve(a: Answers = {}) {
     if (pathname.endsWith("/attendance/day-statuses")) {
       return a.days?.() ?? jsonResponse({ days: [] });
     }
-    if (pathname.endsWith("/salary-structures")) return jsonResponse([]);
+    if (pathname.endsWith("/salary-structures")) return a.structures?.() ?? jsonResponse([]);
     if (pathname.endsWith("/payroll/payslips")) {
+      if (a.payslips) return a.payslips();
       if (a.slipMonths) {
         const asked = new URL(url).searchParams.get("month") ?? "";
         return jsonResponse(
@@ -159,6 +162,48 @@ describe("loadProfilePayroll: isolation of the extras slice", () => {
     expect(result.extras).toEqual({ ok: false });
     expect(extrasRequests()).toHaveLength(0);
     expect(result.payslips.ok).toBe(true);
+  });
+
+  it("one failed month blanks every payslip and hides the breakup without a day read", async () => {
+    serve({ payslips: () => jsonResponse({ error_code: "INTERNAL_ERROR" }, 500) });
+    const result = await load();
+    expect(result.payslips).toEqual({ ok: false });
+    expect(result.breakup).toEqual({ ok: true, data: null });
+    expect(result.extras.ok).toBe(true);
+    expect(sentRequests().some((r) => r.url.includes("/attendance/day-statuses"))).toBe(false);
+  });
+
+  it("a 404 structure read is an honest empty list", async () => {
+    serve({
+      structures: () => jsonResponse({ error_code: "RESOURCE_NOT_FOUND", message: "none" }, 404),
+    });
+    const result = await load();
+    expect(result.structures).toEqual({ ok: true, data: [] });
+  });
+
+  it("any other structure failure blanks only that card", async () => {
+    serve({ structures: () => jsonResponse({ error_code: "INTERNAL_ERROR" }, 500) });
+    const result = await load();
+    expect(result.structures).toEqual({ ok: false });
+    expect(result.payslips.ok).toBe(true);
+    expect(result.extras.ok).toBe(true);
+  });
+
+  it("a 401 or 403 structure refusal is not hidden as a quiet card failure", async () => {
+    for (const status of [401, 403]) {
+      installFetchMock();
+      serve({
+        structures: () =>
+          jsonResponse({ error_code: status === 401 ? "UNAUTHORIZED" : "FORBIDDEN" }, status),
+      });
+      let thrown: unknown = null;
+      try {
+        await load();
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).toMatchObject({ status });
+    }
   });
 });
 

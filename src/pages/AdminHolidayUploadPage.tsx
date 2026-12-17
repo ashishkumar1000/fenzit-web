@@ -149,7 +149,11 @@ function UploadPanel({
   const officeIdByName = new Map(offices.map((o) => [o.name.toLowerCase(), o.officeId] as const));
 
   const downloadTemplate = async () => {
-    if (token === null || state.phase === "downloading") return;
+    if (state.phase === "downloading") return;
+    if (token === null) {
+      setState({ phase: "failed", message: "Session expired — reload the page to sign in again." });
+      return;
+    }
     setState({ phase: "downloading" });
     try {
       const blob = await downloadHolidayTemplate(token);

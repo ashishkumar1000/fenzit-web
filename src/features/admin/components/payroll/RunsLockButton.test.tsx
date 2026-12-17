@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import type { PayrollMonthStatusView } from "../../payrollViews";
 import type { PayrollRunView, RunSummary } from "../../payrollRunApi";
@@ -110,5 +110,79 @@ describe("Lock dialog: the month's net pay", () => {
     const dialog = openLockDialog(runRow());
     expect(within(dialog).queryByText(/Net pay/)).toBeNull();
     expect(dialog.textContent).not.toContain("₹");
+  });
+});
+
+function renderLockWithAction(action: () => Promise<unknown>): void {
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/",
+        element: (
+          <RunsLockButton
+            month="2026-11"
+            status={monthStatus()}
+            run={runRow({ status: "completed" })}
+            isOwner
+            viewingOther={false}
+          />
+        ),
+        action,
+      },
+    ],
+    { initialEntries: ["/"] },
+  );
+  render(<RouterProvider router={router} />);
+  fireEvent.click(screen.getByRole("button", { name: "Lock" }));
+}
+
+describe("Lock dialog: confirmation, receipt and busy guard", () => {
+  it("shows the receipt after the lock lands and closes from its Close button", async () => {
+    renderLockWithAction(async () => ({ kind: "lock-month", state: "done" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Lock permanently" }));
+
+    expect(await within(dialog).findByText("November 2026 locked")).toBeTruthy();
+    expect(within(dialog).getByRole("status")).toHaveTextContent("now final");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("shows a refused lock's message inside the dialog", async () => {
+    renderLockWithAction(async () => ({
+      kind: "lock-month",
+      state: "error",
+      message: "This month cannot be locked until the run is approved.",
+    }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Lock permanently" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "This month cannot be locked until the run is approved.",
+    );
+    expect(within(dialog).getByRole("button", { name: "Lock permanently" })).toBeEnabled();
+  });
+
+  it("holds the dialog open through Esc and backdrop clicks while the lock posts", async () => {
+    let release!: (value: unknown) => void;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    renderLockWithAction(() => gate);
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Lock permanently" }));
+    await screen.findByRole("button", { name: "Locking…" });
+
+    const cancel = new Event("cancel", { cancelable: true });
+    fireEvent(dialog, cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    const escape = new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true });
+    fireEvent(dialog, escape);
+    expect(escape.defaultPrevented).toBe(true);
+    fireEvent.click(dialog);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+
+    release({ kind: "lock-month", state: "done" });
+    expect(await screen.findByText("November 2026 locked")).toBeTruthy();
   });
 });

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { moduleChangeCopy, overrideCountLabel, type ModuleChangeRequest } from "./settingsCopy";
+import {
+  componentSheetHref,
+  managerLossNote,
+  moduleChangeCopy,
+  overrideCountLabel,
+  yourTeamWarning,
+  type ModuleChangeRequest,
+} from "./settingsCopy";
+import type { AppModuleSettingRow } from "./settingsApi";
 
 /**
  * The confirmation's copy is the contract the owner reads before a switch
@@ -128,5 +136,85 @@ describe("overrideCountLabel", () => {
     expect(overrideCountLabel(0)).toBe("No one has a separate setting");
     expect(overrideCountLabel(1)).toBe("One person has a separate setting");
     expect(overrideCountLabel(3)).toBe("3 people have a separate setting");
+  });
+});
+
+describe("managerLossNote and yourTeamWarning", () => {
+  const managers = [
+    { name: "Arjun Rao", directReports: 3 },
+    { name: "Meena K", directReports: 2 },
+  ];
+
+  it("names the first manager, pluralises the reports and counts the rest", () => {
+    const one = managerLossNote([{ name: "Arjun Rao", directReports: 1 }]);
+    expect(one).toContain("Arjun Rao approves leave and jobs for 1 person.");
+    expect(one).not.toContain("more manager");
+
+    const two = managerLossNote(managers);
+    expect(two).toContain("Arjun Rao approves leave and jobs for 3 people.");
+    expect(two).toContain("1 more manager will also be affected.");
+
+    const three = managerLossNote([...managers, { name: "Ravi S", directReports: 4 }]);
+    expect(three).toContain("2 more managers will also be affected.");
+  });
+
+  it("falls back to a neutral manager name when the first has none", () => {
+    expect(managerLossNote([{ name: null, directReports: 2 }])).toContain(
+      "A manager approves leave and jobs for 2 people.",
+    );
+  });
+
+  it("returns the caution only for a switched-off Your team with managers", () => {
+    const row = (overrides: Partial<AppModuleSettingRow> = {}): AppModuleSettingRow => ({
+      key: "your_team",
+      label: "Your team",
+      description: "x",
+      defaultEnabled: true,
+      companyEnabled: false,
+      overrideCount: 0,
+      ...overrides,
+    });
+
+    expect(yourTeamWarning(row(), managers)).toBe(managerLossNote(managers));
+    expect(yourTeamWarning(row({ key: "payslips" }), managers)).toBeNull();
+    expect(yourTeamWarning(row({ companyEnabled: true }), managers)).toBeNull();
+    expect(yourTeamWarning(row(), [])).toBeNull();
+  });
+
+  it("keeps both surprises in the company-off note for Your team", () => {
+    const copy = moduleChangeCopy(
+      companyChange({
+        moduleKey: "your_team",
+        label: "Your team",
+        next: false,
+        overrideCount: 1,
+        managers,
+      }),
+    );
+    expect(copy.note).toContain(
+      "One person has a separate setting, so they can keep their own setting.",
+    );
+    expect(copy.note).toContain("Arjun Rao approves leave and jobs for 3 people.");
+    expect(copy.direction).toBe("off");
+  });
+});
+
+describe("moduleChangeCopy — direction and addresses", () => {
+  it("reports on, off and company directions for the confirmation icon", () => {
+    expect(moduleChangeCopy(companyChange({ next: true, companyEnabled: false })).direction).toBe(
+      "on",
+    );
+    expect(moduleChangeCopy(companyChange({ next: false })).direction).toBe("off");
+    expect(moduleChangeCopy(personChange({ next: null })).direction).toBe("company");
+    expect(moduleChangeCopy(personChange({ next: true })).direction).toBe("on");
+    expect(moduleChangeCopy(companyChange({ next: true, companyEnabled: false })).note).toBe(
+      "You can turn this off again at any time.",
+    );
+  });
+
+  it("builds the sheet addresses with the component and tab", () => {
+    expect(componentSheetHref("payslips")).toBe(
+      "/admin/settings?tab=employee-app&component=payslips",
+    );
   });
 });

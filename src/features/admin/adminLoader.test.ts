@@ -230,6 +230,24 @@ describe("adminLoader: only the owner of an expired company is blocked", () => {
   );
 });
 
+describe("adminLoader: an aborted navigation is not a failed check", () => {
+  it("rethrows the abort instead of returning the failure state", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    let thrown: unknown = null;
+    try {
+      await adminLoader({
+        request: new Request("https://console.test/admin", { signal: controller.signal }),
+        params: {},
+      } as unknown as LoaderArgs);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).not.toBeNull();
+    expect(thrown).not.toEqual({ status: "failed" });
+  });
+});
+
 describe("legacyExpired: the instant of expiry is already expired", () => {
   const AT = "2026-12-10T10:00:00.000Z";
   const at = Date.parse(AT);

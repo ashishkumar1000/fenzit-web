@@ -1,4 +1,5 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, test } from "bun:test";
+import { waitFor } from "@testing-library/react";
 import {
   clearApiBase,
   installFetchMock,
@@ -9,7 +10,11 @@ import {
   useApiBase,
 } from "../../testing/fetchMock";
 import { SESSION_KEY } from "../../services/session";
-import { getToastsSnapshot, resetToastsForTests } from "../../components/ui/toastStore";
+import {
+  SESSION_ENDED_MESSAGE,
+  getToastsSnapshot,
+  resetToastsForTests,
+} from "../../components/ui/toastStore";
 import type { PayrollRunView } from "./payrollRunApi";
 import {
   resumePayrollRunWatch,
@@ -35,6 +40,11 @@ afterAll(() => {
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Lets the fetch mock's promise chain settle while fake timers are installed. */
+async function flushMicrotasks(): Promise<void> {
+  for (let index = 0; index < 40; index += 1) await Promise.resolve();
 }
 
 const queuedRun = (id: string): PayrollRunView => ({
@@ -106,21 +116,30 @@ describe("payrollRunWatcher", () => {
       }
       return jsonResponse({});
     });
+    jest.useFakeTimers();
+    try {
+      watchPayrollRun(queuedRun("run-1"));
+      jest.advanceTimersByTime(15);
+      await flushMicrotasks();
 
-    watchPayrollRun(queuedRun("run-1"));
-    await sleep(120);
+      const toasts = getToastsSnapshot();
+      expect(toasts).toHaveLength(1);
+      expect(toasts[0]?.tone).toBe("success");
+      expect(toasts[0]?.message).toContain("October 2026");
+      expect(toasts[0]?.message).toContain("3 salary slips created");
+      expect(revalidates).toBe(1);
 
-    const toasts = getToastsSnapshot();
-    expect(toasts).toHaveLength(1);
-    expect(toasts[0]?.tone).toBe("success");
-    expect(toasts[0]?.message).toContain("October 2026");
-    expect(toasts[0]?.message).toContain("3 salary slips created");
-    expect(revalidates).toBe(1);
-
-    const calls = runCalls().length;
-    expect(calls).toBeGreaterThanOrEqual(1);
-    await sleep(60);
-    expect(runCalls().length).toBe(calls);
+      const calls = runCalls().length;
+      expect(calls).toBeGreaterThanOrEqual(1);
+      // Advance well past the next backoff delay: a running loop would poll
+      // again and change the call count.
+      jest.advanceTimersByTime(500);
+      await flushMicrotasks();
+      expect(runCalls().length).toBe(calls);
+      expect(getToastsSnapshot()).toHaveLength(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   test("a failed run toasts the BE's own copy as an alert", async () => {
@@ -132,7 +151,7 @@ describe("payrollRunWatcher", () => {
     });
 
     watchPayrollRun(queuedRun("run-2"));
-    await sleep(120);
+    await waitFor(() => expect(getToastsSnapshot()).toHaveLength(1), { timeout: 1_000 });
 
     const toasts = getToastsSnapshot();
     expect(toasts).toHaveLength(1);
@@ -172,7 +191,7 @@ describe("payrollRunWatcher", () => {
     });
 
     resumePayrollRunWatch([queuedRun("run-4")]);
-    await sleep(100);
+    await waitFor(() => expect(runCalls().length).toBeGreaterThanOrEqual(1), { timeout: 1_000 });
 
     // The watch joined without a toast for the state it started with.
     expect(getToastsSnapshot()).toHaveLength(0);
@@ -187,11 +206,84 @@ describe("payrollRunWatcher", () => {
     expect(revalidates).toBe(1);
   });
 
-  test("without a signed-in session nothing polls", async () => {
+  test("without a signed-in session nothing polls", () => {
     window.localStorage.removeItem(SESSION_KEY);
-    watchPayrollRun(queuedRun("run-5"));
-    await sleep(80);
-    expect(runCalls()).toHaveLength(0);
-    expect(getToastsSnapshot()).toHaveLength(0);
+    jest.useFakeTimers();
+    try {
+      watchPayrollRun(queuedRun("run-5"));
+      jest.advanceTimersByTime(100);
+      expect(runCalls()).toHaveLength(0);
+      expect(getToastsSnapshot()).toHaveLength(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test("a failed run with an empty backend message still toasts its own month line", async () => {
+    setRespond((url) => {
+      if (url.endsWith("/api/v1/payroll/runs")) {
+        return jsonResponse([{ ...failedRun("run-6"), errorMessage: "" }]);
+      }
+      return jsonResponse({});
+    });
+
+    watchPayrollRun(queuedRun("run-6"));
+    await waitFor(() => expect(getToastsSnapshot()).toHaveLength(1), { timeout: 1_000 });
+
+    const toasts = getToastsSnapshot();
+    expect(toasts).toHaveLength(1);
+    expect(toasts[0]?.tone).toBe("error");
+    expect(toasts[0]?.message).toBe("Salary calculation for October 2026 failed.");
+  });
+
+  test("one failed poll is a blip: the watcher keeps polling and still toasts the outcome", async () => {
+    let polls = 0;
+    setRespond((url) => {
+      if (url.endsWith("/api/v1/payroll/runs")) {
+        polls += 1;
+        return polls === 1
+          ? jsonResponse({ error_code: "INTERNAL_ERROR" }, 500)
+          : jsonResponse([completedRun("run-7", 2)]);
+      }
+      return jsonResponse({});
+    });
+
+    watchPayrollRun(queuedRun("run-7"));
+    await waitFor(() => expect(getToastsSnapshot()).toHaveLength(1), { timeout: 1_000 });
+
+    expect(polls).toBeGreaterThanOrEqual(2);
+    const toasts = getToastsSnapshot();
+    expect(toasts).toHaveLength(1);
+    expect(toasts[0]?.tone).toBe("success");
+    expect(toasts[0]?.message).toContain("2 salary slips created");
+  });
+
+  test("a 401 poll toasts that the session ended and stops the loop", async () => {
+    setRespond((url) => {
+      if (url.endsWith("/api/v1/payroll/runs")) {
+        return jsonResponse({ error_code: "UNAUTHORIZED" }, 401);
+      }
+      return jsonResponse({});
+    });
+    jest.useFakeTimers();
+    try {
+      watchPayrollRun(queuedRun("run-8"));
+      jest.advanceTimersByTime(15);
+      await flushMicrotasks();
+
+      const toasts = getToastsSnapshot();
+      expect(toasts).toHaveLength(1);
+      expect(toasts[0]?.message).toBe(SESSION_ENDED_MESSAGE);
+      const calls = runCalls().length;
+      expect(calls).toBeGreaterThanOrEqual(1);
+      // Advance past the next backoff delay: a still-running loop would poll
+      // again and either add a request or repeat the expiry toast.
+      jest.advanceTimersByTime(500);
+      await flushMicrotasks();
+      expect(runCalls().length).toBe(calls);
+      expect(getToastsSnapshot()).toHaveLength(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

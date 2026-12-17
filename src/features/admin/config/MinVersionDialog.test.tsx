@@ -135,6 +135,45 @@ describe("MinVersionDialog — focus and keyboard", () => {
     expect(document.activeElement).toBe(buttons[0]);
   });
 
+  it("wraps Shift+Tab from the first control to the last", () => {
+    render(
+      <MinVersionDialog
+        refusal={{ kind: "above-live", live: "1.4.3" }}
+        enteredValue="1.4.4"
+        onUseLive={mock(() => {})}
+        onClose={mock(() => {})}
+      />,
+    );
+    const dialog = screen.getByRole("alertdialog");
+    const buttons = screen.getAllByRole("button");
+    buttons[0].focus();
+
+    fireEvent.keyDown(dialog, { key: "Tab", shiftKey: true });
+
+    expect(document.activeElement).toBe(buttons[buttons.length - 1]);
+  });
+
+  it("returns focus to the previous element before applying the live version", () => {
+    const field = document.createElement("button");
+    document.body.appendChild(field);
+    field.focus();
+    const onUseLive = mock(() => {});
+    render(
+      <MinVersionDialog
+        refusal={{ kind: "above-live", live: "1.4.3" }}
+        enteredValue="1.4.4"
+        onUseLive={onUseLive}
+        onClose={mock(() => {})}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Use 1.4.3" }));
+
+    expect(onUseLive).toHaveBeenCalledWith("1.4.3");
+    expect(document.activeElement).toBe(field);
+    field.remove();
+  });
+
   it("explains an invalid version without promising a button that is not there", () => {
     render(
       <MinVersionDialog

@@ -113,6 +113,22 @@ describe("TrialWelcomeDialog: recording the one-time sighting", () => {
   });
 });
 
+describe("TrialWelcomeDialog: dismissing with Escape", () => {
+  it("calls onDismiss through the cancel event and does not post a second sighting", async () => {
+    const { onDismiss } = renderWelcome();
+    await waitFor(() => expect(seenPosts()).toHaveLength(1));
+    await flushRouterUpdate();
+    const dialog = screen.getByRole("dialog", { name: "Welcome to full access, on us." });
+
+    const notPrevented = dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
+
+    expect(notPrevented).toBe(false);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(seenPosts()).toHaveLength(1);
+    await flushRouterUpdate();
+  });
+});
+
 describe("TrialWelcomeDialog: the copy", () => {
   it("says 180 days, names the trial end date and never falls back to 90 days", async () => {
     renderWelcome();

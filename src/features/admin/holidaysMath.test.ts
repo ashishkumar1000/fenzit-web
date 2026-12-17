@@ -193,4 +193,27 @@ describe("icsFor (the Export Calendar output)", () => {
     expect(ics).toContain("SUMMARY:Christmas\\; the 'big' one\\, maybe");
     expect(ics).toContain("DESCRIPTION:Line one\\\\Line two");
   });
+
+  it("escapes newlines in descriptions and omits an empty description line", () => {
+    const withNewline = icsFor(
+      [
+        {
+          id: "h3",
+          date: "2026-12-25",
+          name: "Christmas",
+          description: "Line one\nLine two",
+          scope: "all",
+          officeIds: [],
+        },
+      ],
+      stamp,
+    );
+    expect(withNewline).toContain("DESCRIPTION:Line one\\nLine two");
+
+    const withoutDescription = icsFor(
+      [{ id: "h4", date: "2026-12-25", name: "Christmas", scope: "all", officeIds: [] }],
+      stamp,
+    );
+    expect(withoutDescription).not.toContain("DESCRIPTION:");
+  });
 });

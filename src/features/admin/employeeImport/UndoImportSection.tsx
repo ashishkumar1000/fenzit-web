@@ -33,6 +33,12 @@ export function UndoImportSection({ token, batch, onUndone }: Props) {
     opener.current?.focus();
   }
 
+  function closeAfterRefusal() {
+    setOpen(false);
+    // Both state updates commit before this macrotask, so the opener is enabled again.
+    window.setTimeout(() => opener.current?.focus(), 0);
+  }
+
   async function confirmUndo() {
     setBusy(true);
     setMessage(null);
@@ -53,7 +59,7 @@ export function UndoImportSection({ token, batch, onUndone }: Props) {
       } else {
         setMessage(failure.message);
         setBlockers(failure.kind === "blocked" ? failure.blockers : []);
-        close();
+        closeAfterRefusal();
       }
     } finally {
       setBusy(false);

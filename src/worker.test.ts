@@ -107,3 +107,19 @@ describe("fenzit-web worker", () => {
     );
   });
 });
+
+describe("fenzit-web worker: unreadable CSP report", () => {
+  it("still answers 204 with headers when the report body cannot be read", async () => {
+    const env = fakeEnv(() => {
+      throw new Error("assets must not be read for a report");
+    });
+    const request = new Request("https://fenzit.com/csp-report", { method: "POST" });
+    Object.defineProperty(request, "text", {
+      value: () => Promise.reject(new Error("unreadable")),
+    });
+    const response = await worker.fetch(request, env);
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get("X-Frame-Options")).toBe("DENY");
+  });
+});

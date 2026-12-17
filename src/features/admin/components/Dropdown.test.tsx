@@ -159,3 +159,46 @@ describe("Dropdown: Escape closes only the picker", () => {
     expect(picked).toEqual(["e2"]);
   });
 });
+
+describe("Dropdown: keyboard highlight movement and outside blur", () => {
+  it("moves the highlight with ArrowUp, Home and End and clears it on an empty search", () => {
+    const picked: string[] = [];
+    render(
+      <Dropdown label="Employee" options={OPTIONS} value="e1" onChange={(v) => picked.push(v)} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Employee/ }));
+    const search = screen.getByRole("combobox");
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    fireEvent.keyDown(search, { key: "ArrowUp" });
+    const options = screen.getAllByRole("option");
+    expect(search.getAttribute("aria-activedescendant")).toBe(options[0]?.id);
+    fireEvent.keyDown(search, { key: "End" });
+    expect(search.getAttribute("aria-activedescendant")).toBe(options[1]?.id);
+    fireEvent.keyDown(search, { key: "Home" });
+    expect(search.getAttribute("aria-activedescendant")).toBe(options[0]?.id);
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(picked).toEqual(["e1"]);
+
+    fireEvent.click(screen.getByRole("button", { name: /Employee/ }));
+    const again = screen.getByRole("combobox");
+    fireEvent.change(again, { target: { value: "zzz" } });
+    fireEvent.keyDown(again, { key: "Home" });
+    expect(again.getAttribute("aria-activedescendant")).toBeNull();
+    fireEvent.keyDown(again, { key: "End" });
+    expect(screen.getByText(/No match for/)).toBeInTheDocument();
+  });
+
+  it("closes without stealing focus when focus leaves the picker", () => {
+    renderDropdown({});
+    openPopup();
+    const search = screen.getByRole("combobox");
+    search.focus();
+    fireEvent.blur(search, { relatedTarget: document.body });
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(screen.getByRole("button", { name: /Select Employee/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+});

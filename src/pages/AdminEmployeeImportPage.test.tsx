@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { readSession } from "../services/session";
-import { jsonResponse } from "../testing/fetchMock";
+import { jsonResponse, setRespond } from "../testing/fetchMock";
 import {
   READY_PARSE,
   apiError,
@@ -64,6 +64,29 @@ describe("AdminEmployeeImportPage: loading and leaving", () => {
     dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Leave page" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/admin/help"));
+  });
+});
+
+describe("AdminEmployeeImportPage: template download failures", () => {
+  it("keeps the upload step usable and shows the mapped error when the template cannot be downloaded", async () => {
+    await openImportPage();
+    let release: (response: Response) => void = () => undefined;
+    setRespond(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Download Excel file" }));
+    expect(screen.getByRole("button", { name: "Downloading…" })).toBeDisabled();
+    release(apiError(404, "RESOURCE_NOT_FOUND"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We could not find this information. It may have been removed.",
+    );
+    expect(screen.getByRole("button", { name: "Download Excel file" })).toBeEnabled();
+    expect(
+      screen.getByRole("heading", { name: "Step 1 · Download the Excel file" }),
+    ).toBeInTheDocument();
   });
 });
 

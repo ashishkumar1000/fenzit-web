@@ -71,4 +71,14 @@ describe("TrialRenewalReminder: the owner's exits", () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("location")).toHaveTextContent("/admin");
   });
+
+  it("turns Escape into a dismiss instead of a raw dialog close", () => {
+    const { onDismiss } = renderReminder();
+    const dialog = screen.getByRole("dialog", { name: "Your plan ends in 3 days." });
+
+    const notPrevented = dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
+
+    expect(notPrevented).toBe(false);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
 });

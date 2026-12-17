@@ -69,4 +69,49 @@ describe("useEmployeeImport", () => {
     await settle();
     expect(validateCalls()).toBe(0);
   });
+
+  it("restoring a removed row puts it back in its place and re-checks every row", async () => {
+    const { result } = renderHook(() => useEmployeeImport("tok-1"));
+    const rows = [
+      { rowNumber: 2, fullName: "Asha Rao", mobile: "9000000001" },
+      { rowNumber: 3, fullName: "Bhim Sen", mobile: "9000000002" },
+      { rowNumber: 4, fullName: "Cara Das", mobile: "9000000003" },
+    ];
+    const results = rows.map((row) => ({
+      rowNumber: row.rowNumber,
+      status: "ready" as const,
+      issues: [],
+    }));
+    act(() => {
+      result.current.loadParsed("team.xlsx", {
+        rows,
+        results,
+        counts: { total: 3, ready: 3, warning: 0, error: 0 },
+        ignoredColumns: [],
+      });
+    });
+    act(() => {
+      result.current.removeRow(3);
+    });
+    expect(result.current.state.rows.map((row) => row.rowNumber)).toEqual([2, 4]);
+    act(() => {
+      result.current.restoreRow();
+    });
+    expect(result.current.state.rows.map((row) => row.rowNumber)).toEqual([2, 3, 4]);
+    await settle();
+    expect(validateCalls()).toBe(1);
+    const call = sentRequests().filter((r) => r.url.endsWith("/validate"))[0];
+    const sentRows = (call.body as { rows: Array<{ rowNumber: number }> }).rows;
+    expect(sentRows.map((r) => r.rowNumber)).toEqual([2, 3, 4]);
+  });
+
+  it("restoring when nothing was removed changes nothing and sends no check", async () => {
+    const { result } = renderHook(() => useEmployeeImport("tok-1"));
+    act(() => {
+      result.current.restoreRow();
+    });
+    await settle();
+    expect(validateCalls()).toBe(0);
+    expect(result.current.state.rows).toEqual([]);
+  });
 });

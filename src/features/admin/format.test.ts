@@ -1,5 +1,14 @@
 import { describe, expect, it } from "bun:test";
-import { dayKey, fmtDayHeading, fmtDayMonth, fmtTime, waitLabel } from "./format";
+import {
+  dayKey,
+  fmtDateRange,
+  fmtDayHeading,
+  fmtDayMonth,
+  fmtTime,
+  istEndOfLastMonth,
+  istFirstOfMonth,
+  waitLabel,
+} from "./format";
 
 // The wait label a person reads: hours under a day, whole days after — with
 // the day count floored, so 36 hours never reads as the two days it has not
@@ -57,5 +66,32 @@ describe("payroll history: the day and the clock are India time", () => {
     expect(dayKey("not-a-date")).toBe("not-a-date");
     expect(fmtDayHeading("not-a-date")).toBe("not-a-date");
     expect(fmtTime("not-a-date")).toBe("—");
+  });
+});
+
+describe("istEndOfLastMonth: the day before the current IST month starts", () => {
+  it("is exactly one day before the first of this month", () => {
+    const first = new Date(`${istFirstOfMonth()}T00:00:00Z`);
+    const end = new Date(`${istEndOfLastMonth()}T00:00:00Z`);
+    expect(first.getTime() - end.getTime()).toBe(86_400_000);
+    expect(istEndOfLastMonth()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("fmtDateRange: Postgres daterange text as readable days", () => {
+  it("returns an em dash for null or an empty range", () => {
+    expect(fmtDateRange(null)).toBe("—");
+    expect(fmtDateRange("{}")).toBe("—");
+    expect(fmtDateRange("[]")).toBe("—");
+  });
+
+  it("reads a single-day range, trimming brackets and spaces", () => {
+    expect(fmtDateRange("{2026-10-23}")).toBe("23 Oct 2026");
+    expect(fmtDateRange("[ 2026-10-23 ]")).toBe("23 Oct 2026");
+  });
+
+  it("reads a two-day range joined with an en dash", () => {
+    expect(fmtDateRange("{2026-10-23,2026-10-25}")).toBe("23 Oct 2026 – 25 Oct 2026");
+    expect(fmtDateRange("[2026-10-23, 2026-10-25]")).toBe("23 Oct 2026 – 25 Oct 2026");
   });
 });

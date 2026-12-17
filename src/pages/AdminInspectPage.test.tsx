@@ -242,3 +242,45 @@ describe("AdminInspectPage: the lookup-failed notice", () => {
     expect(screen.queryByRole("img")).toBeNull();
   });
 });
+
+describe("AdminInspectPage: lookup miss and malformed states", () => {
+  function serveLookup(status: number, body: unknown): void {
+    setRespond((url) => {
+      if (url.includes("/admin/users/lookup")) return jsonResponse(body, status);
+      return respondDefault(url);
+    });
+  }
+
+  it("says no one has the number on a 404", async () => {
+    writeSession({ token: "tok-1", name: "Gita" });
+    serveLookup(404, { error_code: "RESOURCE_NOT_FOUND", message: "no user" });
+    renderInspect();
+    const title = await screen.findByText("No one has this number");
+    const notice = title.closest('[role="status"]') as HTMLElement;
+    expect(
+      within(notice).getByText(
+        "No one has the number +919876543210. Check each digit and try again.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("says the number does not look right on a 400", async () => {
+    writeSession({ token: "tok-1", name: "Gita" });
+    serveLookup(400, { error_code: "VALIDATION_ERROR", message: "bad phone" });
+    renderInspect("/admin/inspect?number=12");
+    expect(await screen.findByText("That number does not look right")).toBeTruthy();
+    expect(screen.getByText("Check the country code and the number, then try again.")).toBeTruthy();
+  });
+
+  it("shows the last-sign-in line and hides the subscription card without a picked company", async () => {
+    writeSession({ token: "tok-1", name: "Gita" });
+    const body = dossier();
+    (body.user as Record<string, unknown>).lastSignInAt = "2026-11-20T05:00:00Z";
+    setRespond((url) =>
+      url.includes("/admin/users/lookup") ? jsonResponse(body) : respondDefault(url),
+    );
+    renderInspect("/admin/inspect?number=9876543210");
+    expect(await screen.findByText(/Last signed in/)).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Subscription" })).toBeNull();
+  });
+});

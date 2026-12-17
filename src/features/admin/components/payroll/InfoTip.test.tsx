@@ -1,5 +1,5 @@
-import { describe, expect, it } from "bun:test";
-import { render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { InfoTip } from "./InfoTip";
 import { FixTip } from "./FixTip";
 import { AmountTip, WageTip } from "./ExtraFormTips";
@@ -13,6 +13,14 @@ function wiring() {
   const tip = screen.getByRole("tooltip", { hidden: true });
   return { button, tip };
 }
+
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
 
 describe("InfoTip", () => {
   it("renders a named button that targets a tooltip popover with the same id", () => {
@@ -104,5 +112,90 @@ describe("The extra payment tips", () => {
     const tip = screen.getByRole("tooltip", { hidden: true });
     expect(tip).toHaveTextContent("Provident Fund");
     expect(tip).toHaveTextContent("Bonus, incentive, overtime");
+  });
+});
+
+describe("InfoTip: mouse hover fallback without interest invokers", () => {
+  function mounted() {
+    render(
+      <InfoTip label="Help" title="T">
+        body
+      </InfoTip>,
+    );
+    const button = screen.getByRole("button", { name: "Help" });
+    const tip = screen.getByRole("tooltip", { hidden: true });
+    let shown = 0;
+    let hidden = 0;
+    let open = false;
+    const show = tip.showPopover;
+    const hide = tip.hidePopover;
+    Object.assign(tip, {
+      showPopover: (options?: { source?: Element }) => {
+        void options;
+        shown += 1;
+        open = true;
+      },
+      hidePopover: () => {
+        hidden += 1;
+        open = false;
+      },
+      matches: (selector: string) => (selector === ":popover-open" ? open : false),
+    });
+    return {
+      button,
+      tip,
+      counts: () => ({ shown, hidden }),
+      restore: () => {
+        Object.assign(tip, { showPopover: show, hidePopover: hide });
+      },
+    };
+  }
+
+  it("opens on mouse enter, stays while crossing into the tip, and closes after the grace delay", () => {
+    const { button, tip, counts, restore } = mounted();
+    try {
+      fireEvent.pointerEnter(button, { pointerType: "mouse" });
+      expect(counts().shown).toBe(1);
+
+      fireEvent.pointerLeave(button, { pointerType: "mouse" });
+      fireEvent.pointerEnter(tip, { pointerType: "mouse" });
+      act(() => {
+        jest.advanceTimersByTime(250);
+      });
+      expect(counts().hidden).toBe(0);
+
+      fireEvent.pointerLeave(tip, { pointerType: "mouse" });
+      expect(counts().hidden).toBe(1);
+    } finally {
+      restore();
+    }
+  });
+
+  it("ignores a touch pointer and a second enter while already open", () => {
+    const { button, counts, restore } = mounted();
+    try {
+      fireEvent.pointerEnter(button, { pointerType: "touch" });
+      expect(counts().shown).toBe(0);
+      fireEvent.pointerEnter(button, { pointerType: "mouse" });
+      fireEvent.pointerEnter(button, { pointerType: "mouse" });
+      expect(counts().shown).toBe(1);
+    } finally {
+      restore();
+    }
+  });
+
+  it("a click cancels a pending hover close and keeps the tip up", () => {
+    const { button, counts, restore } = mounted();
+    try {
+      fireEvent.pointerEnter(button, { pointerType: "mouse" });
+      fireEvent.pointerLeave(button, { pointerType: "mouse" });
+      fireEvent.click(button);
+      act(() => {
+        jest.advanceTimersByTime(250);
+      });
+      expect(counts().hidden).toBe(0);
+    } finally {
+      restore();
+    }
   });
 });

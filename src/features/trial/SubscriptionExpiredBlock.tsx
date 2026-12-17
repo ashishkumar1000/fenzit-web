@@ -54,7 +54,8 @@ export function SubscriptionExpiredBlock({
   onCheckAgain: () => void;
   onLogOut: () => void;
 }) {
-  const endedDay = endedOn === null ? null : fmtIstDay(endedOn);
+  const endedDay =
+    endedOn !== null && Number.isFinite(Date.parse(endedOn)) ? fmtIstDay(endedOn) : null;
   const idle = idleDays(endedOn);
 
   return (

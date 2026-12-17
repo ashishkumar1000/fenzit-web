@@ -182,3 +182,37 @@ describe("Download Excel: the month's salary workbook", () => {
     await waitFor(() => expect(downloads).toHaveLength(1));
   });
 });
+
+describe("Download Excel: remaining failure readings", () => {
+  it("maps a 422 refusal to the file-build line", async () => {
+    setRespond(() => jsonResponse({ error_code: "VALIDATION_ERROR" }, 422));
+    render(<RunsExportButton month="2026-11" />);
+    fireEvent.click(download());
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We could not build the file for this month. Please try again.",
+    );
+    expect(downloads).toHaveLength(0);
+  });
+
+  it("maps a 500 through the shared server copy", async () => {
+    setRespond(() => jsonResponse({ error_code: "INTERNAL_ERROR" }, 500));
+    render(<RunsExportButton month="2026-11" />);
+    fireEvent.click(download());
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Something went wrong. Please try again in a few moments.",
+    );
+  });
+
+  it("says the browser blocked the download when saving the blob throws", async () => {
+    setRespond(() => fileResponse());
+    URL.createObjectURL = (() => {
+      throw new Error("blocked");
+    }) as typeof URL.createObjectURL;
+    render(<RunsExportButton month="2026-11" />);
+    fireEvent.click(download());
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Your browser blocked the download. Please try again.",
+    );
+    expect(downloads).toHaveLength(0);
+  });
+});

@@ -159,4 +159,19 @@ describe("SubscriptionExpiredBlock: an unknown end date", () => {
     expect(screen.getByRole("link", { name: /Renew now/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });
+
+  it("uses generic copy and hides all stats for an unparseable date", () => {
+    renderBlock({ endedOn: "not-a-date" });
+
+    expect(
+      screen.getByText("Your plan has ended. Renew to manage your company on Fenzit."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Your plan ended on/)).toBeNull();
+    // "Plan ended" remains only the pill, never a dated stat.
+    expect(screen.getAllByText("Plan ended")).toHaveLength(1);
+    expect(screen.queryByText("Days since plan ended")).toBeNull();
+    expect(screen.queryByText("1 day")).toBeNull();
+    expect(screen.getByRole("link", { name: /Renew now/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+  });
 });

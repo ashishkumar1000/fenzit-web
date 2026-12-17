@@ -87,3 +87,19 @@ describe("use-case registry", () => {
     }
   });
 });
+
+describe("siblingsFor", () => {
+  it("returns the first four siblings when the path is not in the registry", () => {
+    const siblings = siblingsFor("/not-a-use-case");
+    expect(siblings.map((sibling) => sibling.to)).toEqual(
+      ALL_USE_CASE_CONTENT.slice(0, 4).map((content) => content.meta.path),
+    );
+  });
+
+  it("never lists the current page among its siblings", () => {
+    const path = ALL_USE_CASE_CONTENT[3].meta.path;
+    const siblings = siblingsFor(path);
+    expect(siblings).toHaveLength(4);
+    expect(siblings.some((sibling) => sibling.to === path)).toBe(false);
+  });
+});

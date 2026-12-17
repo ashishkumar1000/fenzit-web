@@ -43,6 +43,25 @@ function tabOf(key: FieldKey): "mobile" | "support" {
   return SHOWN.mobile.includes(key) ? "mobile" : "support";
 }
 
+/** Draft handed to the other tab when a save is blocked by an error that lives there. */
+export type ConfigHandoff = {
+  toTab: "mobile" | "support";
+  draft: ConfigDraft;
+  submitted: boolean;
+  edited: FieldKey[];
+  fromKey: string;
+};
+
+type ConfigNavigationState = { configValidationRedirect?: boolean };
+
+function isValidationRedirect(state: unknown): boolean {
+  return (
+    typeof state === "object" &&
+    state !== null &&
+    (state as ConfigNavigationState).configValidationRedirect === true
+  );
+}
+
 /**
  * The editable settings form for the Mobile apps and Support tabs. The draft
  * starts from the server's values and resets when the parent gives a new
@@ -54,18 +73,25 @@ export function ConfigForm({
   countries,
   serverErrors,
   saving,
+  handoff = null,
+  onHandoff,
 }: {
   tab: "mobile" | "support";
   config: AppRoadblockConfig;
   countries: CountryCode[];
   serverErrors: FieldErrors;
   saving: boolean;
+  handoff?: ConfigHandoff | null;
+  onHandoff?: (handoff: ConfigHandoff | null) => void;
 }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [draft, setDraft] = useState<ConfigDraft>(() => draftFromConfig(config));
-  const [submitted, setSubmitted] = useState(false);
-  const [edited, setEdited] = useState<ReadonlySet<FieldKey>>(() => new Set());
+  const handed = handoff !== null && handoff.toTab === tab ? handoff : null;
+  const [draft, setDraft] = useState<ConfigDraft>(() =>
+    handed !== null ? handed.draft : draftFromConfig(config),
+  );
+  const [submitted, setSubmitted] = useState(handed?.submitted ?? false);
+  const [edited, setEdited] = useState<ReadonlySet<FieldKey>>(() => new Set(handed?.edited ?? []));
   const [refusal, setRefusal] = useState<MinVersionRefusal | null>(null);
   const [platform, setPlatform] = useState<Platform>(
     () => firstErrorPlatform(serverErrors) ?? "android",
@@ -87,6 +113,7 @@ export function ConfigForm({
   // Any move away (another tab or page) asks first; the save's own revalidation is not a navigation.
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
+      !isValidationRedirect(nextLocation.state) &&
       dirty &&
       (currentLocation.pathname !== nextLocation.pathname ||
         currentLocation.search !== nextLocation.search),
@@ -112,7 +139,17 @@ export function ConfigForm({
       // Every error sits on the other tab: move there so the reason is visible.
       if (!keys.some((k) => SHOWN[tab].includes(k))) {
         const target = tabOf(keys[0]);
-        navigate({ search: target === "mobile" ? "" : `?tab=${target}` });
+        onHandoff?.({
+          toTab: target,
+          draft,
+          submitted: true,
+          edited: [...edited],
+          fromKey: location.key,
+        });
+        navigate(
+          { search: target === "mobile" ? "" : `?tab=${target}` },
+          { state: { configValidationRedirect: true } satisfies ConfigNavigationState },
+        );
         return;
       }
       const p = firstErrorPlatform(clientErrors);

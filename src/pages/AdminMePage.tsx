@@ -1,5 +1,4 @@
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- UI focus lifecycle only
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useLoaderData, useRevalidator } from "react-router";
 import type { adminMeLoader } from "../features/admin/adminMeLoader";
 import { Button } from "../components/ui/Button";
@@ -13,10 +12,8 @@ import { fmtDay, fmtDistance, fmtPhone, fmtWhen } from "../features/admin/format
 import { leaveDays } from "../features/admin/leaveDateMath";
 import { MeSliceFailure } from "../features/admin/MeSliceFailure";
 import { failureMessage, weeklyOffLabel } from "../features/admin/meCopy";
+import { useMeRetryFocus, type RetryTarget } from "../features/admin/meRetryFocus";
 import styles from "./AdminMePage.module.css";
-
-type SliceKey = "summary" | "month" | "leave";
-type RetryTarget = SliceKey | "page";
 
 /** The Me section: my profile, my attendance facts, my month, my leave. The
  *  job panels (New job, waiting for approval, activity, rejections, my jobs)
@@ -39,23 +36,17 @@ export function AdminMePage() {
   const summaryOkRef = useRef<HTMLDivElement>(null);
   const monthOkRef = useRef<HTMLDivElement>(null);
   const leaveOkRef = useRef<HTMLDivElement>(null);
-  const retryTarget = useRef<RetryTarget | null>(null);
-  useEffect(() => {
-    // Wait for the retry's answer; the router reports idle when it lands.
-    if (revalidator.state !== "idle") return;
-    const target = retryTarget.current;
-    if (target === null) return;
-    retryTarget.current = null;
+  const retryFocus = useMeRetryFocus(data, revalidator.state === "idle", (target, settled) => {
     if (target === "page") {
-      if (data.state === "failed") failedAlertRef.current?.focus();
+      if (settled.state === "failed") failedAlertRef.current?.focus();
       else restoredHeadingRef.current?.focus();
       return;
     }
-    if (data.state === "failed") {
+    if (settled.state === "failed") {
       failedAlertRef.current?.focus();
       return;
     }
-    if (!data[target].ok) {
+    if (!settled[target].ok) {
       const alertRef =
         target === "summary" ? summaryAlertRef : target === "month" ? monthAlertRef : leaveAlertRef;
       alertRef.current?.focus();
@@ -64,10 +55,10 @@ export function AdminMePage() {
     const okRef =
       target === "summary" ? summaryOkRef : target === "month" ? monthOkRef : leaveOkRef;
     okRef.current?.focus();
-  }, [data, revalidator.state]);
+  });
 
   function requestRetry(target: RetryTarget): void {
-    retryTarget.current = target;
+    retryFocus.beginRetry(target);
     revalidator.revalidate();
   }
 

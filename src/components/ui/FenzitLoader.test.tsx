@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { FenzitLoader } from "./FenzitLoader";
 import { FenzitMark } from "./FenzitMark";
 
@@ -96,5 +97,13 @@ describe("FenzitMark reduced motion", () => {
     } finally {
       window.matchMedia = original;
     }
+  });
+});
+
+describe("FenzitMark server rendering", () => {
+  it("prerenders the decorative mark without a role or accessible name", () => {
+    const html = renderToString(<FenzitMark />);
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).not.toContain('role="img"');
   });
 });

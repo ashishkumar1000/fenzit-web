@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { routes } from "../../../app/routes";
+import { breakStorage, restoreStorage } from "../../../testing/brokenStorage";
 import {
   clearApiBase,
   installFetchMock,
@@ -26,6 +27,7 @@ beforeEach(() => {
 
 afterEach(() => {
   restoreFetchMock();
+  restoreStorage();
   window.localStorage.clear();
   cleanup();
 });
@@ -133,6 +135,71 @@ describe("LoginForm: the sign-in step", () => {
     change("Phone or email", "1234567890");
 
     expect(screen.getByText(/Type the 10-digit mobile number/)).toBeInTheDocument();
+  });
+
+  it("explains why Login is disabled for text, a partial number and a non-India code", async () => {
+    renderLogin();
+    await screen.findByRole("heading", { name: "Log in to Fenzit" });
+
+    change("Phone or email", "abc");
+    expect(loginButton()).toBeDisabled();
+    expect(screen.getByText("Enter your phone number or email.")).toBeInTheDocument();
+
+    change("Phone or email", "98765");
+    expect(screen.getByText("Enter all 10 digits of the mobile number.")).toBeInTheDocument();
+
+    change("Phone or email", "+44 98765 43210");
+    expect(
+      screen.getByText(
+        "Phone sign-in works only with +91 mobile numbers for now. You can sign in with " +
+          "your email instead.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Enter all 10 digits of the mobile number.")).toBeNull();
+  });
+
+  it("shows an email syntax error on the field instead of the button reason", async () => {
+    renderLogin();
+    await screen.findByRole("heading", { name: "Log in to Fenzit" });
+
+    change("Phone or email", "mona@@gmail.com");
+
+    expect(loginButton()).toBeDisabled();
+    expect(screen.getByText("Enter a valid email address.")).toBeInTheDocument();
+    expect(loginButton()).not.toHaveAttribute("aria-describedby");
+    expect(screen.getByLabelText("Phone or email")).toHaveAttribute(
+      "aria-describedby",
+      expect.stringContaining("login-identifier-error"),
+    );
+
+    // Without a dot the syntax issue is not shown on the field yet, so the
+    // disabled button carries the reason instead.
+    change("Phone or email", "mona@gmail");
+    expect(screen.getByText("Enter a valid email address.")).toBeInTheDocument();
+    expect(loginButton()).toHaveAttribute("aria-describedby", "login-not-ready");
+
+    change("Phone or email", "mona@gmail.com");
+    expect(screen.getByText("Enter your password.")).toBeInTheDocument();
+    expect(loginButton()).toHaveAttribute("aria-describedby", "login-not-ready");
+  });
+
+  it("shows a form-level alert when the browser refuses to save the sign-in", async () => {
+    setRespond((url) => (url.endsWith("/auth/email/login") ? signedIn() : jsonResponse({})));
+    renderLogin();
+    await screen.findByRole("heading", { name: "Log in to Fenzit" });
+    breakStorage("setItem");
+
+    change("Phone or email", "mona@gmail.com");
+    change("Password", "secret");
+    fireEvent.click(loginButton());
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "We could not save your sign-in. Turn off private browsing and try again.",
+    );
+    expect(loginButton()).toBeEnabled();
+    expect((screen.getByLabelText("Phone or email") as HTMLInputElement).disabled).toBe(false);
+    expect(window.localStorage.length).toBe(0);
   });
 
   it("posts the cleaned digits and echoes the number on the code step", async () => {

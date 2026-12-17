@@ -54,4 +54,13 @@ describe("resendOutcomeLine: the table row", () => {
     expect(resendOutcomeLine("failed")).not.toBe(resendOutcomeLine("sent"));
     expect(resendOutcomeLine("refused_cap")).not.toBe(resendOutcomeLine("sent"));
   });
+
+  it.each([null, "something_new"])(
+    "names a null/unknown status %s as SMS sending turned off",
+    (status) => {
+      expect(resendOutcomeLine(status)).toBe(
+        "The invitation could not be sent again. SMS sending is turned off.",
+      );
+    },
+  );
 });

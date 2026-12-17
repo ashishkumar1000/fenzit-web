@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { fmtWhen } from "../../format";
 import type { PayrollMonthStatusView } from "../../payrollViews";
@@ -206,5 +206,46 @@ describe("Approve dialog: the month's net pay", () => {
       }),
     );
     expect(within(dialog).getByText("Net pay for November 2026 is ₹0.00.")).toBeTruthy();
+  });
+});
+
+describe("Approve dialog: the busy dismiss guard", () => {
+  it("refuses a native cancel while the approval posts", async () => {
+    let release!: (value: unknown) => void;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/",
+          element: (
+            <RunsApprovalCard
+              month="2026-11"
+              status={monthStatus({ approval: pending })}
+              run={runRow()}
+              isOwner
+              viewingOther={false}
+            />
+          ),
+          action: () => gate,
+        },
+      ],
+      { initialEntries: ["/"] },
+    );
+    render(<RouterProvider router={router} />);
+    fireEvent.click(screen.getByRole("button", { name: "Approve salary for November 2026" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
+    await within(dialog).findByRole("button", { name: "Approving…" });
+
+    const cancel = new Event("cancel", { cancelable: true });
+    fireEvent(dialog, cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+
+    release({ kind: "approve-run", state: "done" });
+    await waitFor(() =>
+      expect(within(dialog).getByRole("button", { name: "Approve" })).toBeEnabled(),
+    );
   });
 });

@@ -184,4 +184,23 @@ describe("employeeProfileAction: the app-module intent", () => {
     expect((thrown as Response).status).toBe(400);
     expect(sentRequests().some((r) => r.method === "PUT")).toBe(false);
   });
+
+  it("maps a failed app-module save to a member-save error for that row", async () => {
+    setRespond((url) => {
+      if (url.endsWith("/users/me")) return owner();
+      if (url.endsWith("/members/u-a/app-modules"))
+        return jsonResponse({ error_code: "INTERNAL_ERROR", message: "boom" }, 500);
+      return jsonResponse({});
+    });
+    const result = await employeeProfileAction(
+      post({ intent: "app-module", moduleKey: "payslips", value: "off" }),
+    );
+    expect(result).toEqual({
+      kind: "member-save",
+      state: "error",
+      userId: "u-a",
+      moduleKey: "payslips",
+      message: "Something went wrong. Please try again in a few moments.",
+    });
+  });
 });

@@ -12,7 +12,8 @@ export function parseErrorText(error: unknown): string {
       typeof body === "object" &&
       body !== null &&
       "message" in body &&
-      typeof body.message === "string"
+      typeof body.message === "string" &&
+      body.message.trim() !== ""
     ) {
       return body.message;
     }

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { ExtrasPanel } from "./ExtrasPanel";
+import { ExtraForm } from "./ExtraForm";
 import {
   fake,
   offCycleRow,
@@ -221,5 +222,63 @@ describe("Edit form: the acknowledgment is re-asked only for a changed negative 
     expect(screen.queryByText(ACK)).toBeNull();
     type(amountBox(), "-500");
     expect(screen.getByText(ACK)).toBeInTheDocument();
+  });
+});
+
+describe("Add form: key reuse, missing editor and repeat preview boundary", () => {
+  it("rotates the idempotency key after a reused-key refusal", async () => {
+    fake.result = {
+      kind: "extra-add",
+      state: "error",
+      message: "This request ID was used with a different body",
+      code: "IDEMPOTENCY_KEY_REUSED",
+    };
+    openAdd();
+    fireEvent.click(screen.getByRole("button", { name: /Employee/ }));
+    fireEvent.click(screen.getByRole("option", { name: /Asha V/ }));
+    type(screen.getByRole("textbox", { name: "Reason" }), "Bonus");
+    type(amountBox(), "100");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("This request ID was used with a different body");
+    await waitFor(() => expect(fake.posted).toHaveLength(1));
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(fake.posted).toHaveLength(2));
+    expect(fake.posted[1].idempotencyKey).not.toBe(fake.posted[0].idempotencyKey);
+  });
+
+  it("keeps an edited line's former employee selectable when they left the roster", () => {
+    const orphan = offCycleRow({
+      id: "oc-9",
+      membershipId: "m-gone",
+      employeeName: null,
+      employeeUserId: null,
+      label: "Advance",
+      amount: 500,
+    });
+    renderRouted(
+      <ExtraForm
+        request={{ mode: "edit", line: orphan }}
+        salaryMonth="2026-11"
+        members={[]}
+        close={() => {}}
+        setLocked={() => {}}
+        addAnother={() => {}}
+        openExisting={() => {}}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /Employee/ })).toHaveTextContent("Unknown employee");
+  });
+
+  it("hides the repeat preview while the month count is invalid", () => {
+    openAdd();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Repeat every month/ }));
+    type(amountBox(), "500");
+    expect(screen.getByText(/2 lines:/)).toBeInTheDocument();
+    const months = screen.getByRole("textbox", { name: "For how many months" });
+    type(months, "1");
+    fireEvent.blur(months);
+    expect(screen.queryByText(/lines:/)).toBeNull();
+    expect(screen.getByText("Choose 2 to 12 months.")).toBeInTheDocument();
   });
 });

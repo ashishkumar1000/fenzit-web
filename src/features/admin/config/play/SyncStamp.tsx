@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+// eslint-disable-next-line no-restricted-imports -- the effect only clears its pending recheck timeouts on unmount (UI lifecycle, not server data fetched here)
+import { useEffect, useRef, useState } from "react";
 import { useFetcher, useLocation, useRevalidator } from "react-router";
 import { SyncGlyph } from "../configGlyphs";
 import type { SyncKind } from "../playApi";
@@ -28,13 +29,23 @@ export function SyncStamp({
   // The fetchedAt seen when Refresh was pressed; "syncing" until it moves or the rechecks end.
   const [waitingFrom, setWaitingFrom] = useState<string | null | undefined>(undefined);
   const timers = useRef<number[]>([]);
+  useEffect(
+    () => () => {
+      timers.current.forEach((id) => window.clearTimeout(id));
+      timers.current = [];
+    },
+    [],
+  );
 
   const result = fetcher.data?.kind === "refresh" ? fetcher.data : undefined;
   const allSkipped =
     result?.state === "started" && result.started.length === 0 && result.skipped.length > 0;
   const syncing =
     fetcher.state !== "idle" ||
-    (waitingFrom !== undefined && waitingFrom === fetchedAt && !allSkipped);
+    (result?.state !== "error" &&
+      waitingFrom !== undefined &&
+      waitingFrom === fetchedAt &&
+      !allSkipped);
 
   const refresh = () => {
     setWaitingFrom(fetchedAt);

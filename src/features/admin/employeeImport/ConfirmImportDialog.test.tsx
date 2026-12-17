@@ -66,5 +66,50 @@ describe("ConfirmImportDialog", () => {
     );
     expect(screen.getByRole("button", { name: "Starting…" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /Send now/ })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /Send later/ })).toBeDisabled();
+  });
+
+  test("Escape cancels only while the request is not in flight", () => {
+    let cancels = 0;
+    const props = {
+      importCount: 1,
+      skippedCount: 0,
+      mode: "now" as const,
+      onMode: () => undefined,
+      onConfirm: () => undefined,
+      onCancel: () => {
+        cancels += 1;
+      },
+    };
+    const view = render(<ConfirmImportDialog {...props} busy={false} />);
+    const dialog = screen.getByRole("dialog");
+    const event = new Event("cancel", { cancelable: true });
+    fireEvent(dialog, event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(cancels).toBe(1);
+
+    view.rerender(<ConfirmImportDialog {...props} busy />);
+    const busyEvent = new Event("cancel", { cancelable: true });
+    fireEvent(screen.getByRole("dialog"), busyEvent);
+    expect(busyEvent.defaultPrevented).toBe(true);
+    expect(cancels).toBe(1);
+  });
+
+  test("a sheet with no skipped rows says all employees will be added and uses the singular", () => {
+    render(
+      <ConfirmImportDialog
+        importCount={1}
+        skippedCount={0}
+        busy={false}
+        mode="now"
+        onMode={() => undefined}
+        onConfirm={() => undefined}
+        onCancel={() => undefined}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Add 1 employee?" })).toBeInTheDocument();
+    expect(screen.getByText("All employees will be added to your company.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add 1 employee" })).toBeInTheDocument();
   });
 });

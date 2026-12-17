@@ -125,4 +125,47 @@ describe("AdminEmployeeImportPage: the review's counts", () => {
     expect(screen.getByText("1 of 500")).toBeInTheDocument();
     expect(screen.queryByText("Checking…")).toBeNull();
   });
+
+  it("names the sheet columns it ignored so nothing disappears silently", async () => {
+    await openImportPage();
+    const rows = [wire(2), wire(3)];
+    const results = rows.map((r) => rowResult(r.rowNumber, "ready"));
+    await uploadSheet({
+      rows,
+      results,
+      counts: countsOf(results),
+      ignoredColumns: ["Notes", "Laptop serial"],
+    });
+    expect(
+      screen.getByText(
+        "We skipped these columns because they are not part of the Excel template: Notes, Laptop serial.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("an empty filter says no employees match and hides the pager", async () => {
+    await openImportPage();
+    await uploadSheet(READY_PARSE);
+    fireEvent.click(screen.getByRole("button", { name: /^Errors/ }));
+    expect(screen.getByText("No employees found for this filter.")).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Employee pages" })).toBeNull();
+  });
+
+  it("undoing an inline removal restores the row in its place and says so", async () => {
+    await openImportPage();
+    const rows = [wire(2), wire(3)];
+    const results = rows.map((r) => rowResult(r.rowNumber, "ready"));
+    await uploadSheet({ rows, results, counts: countsOf(results), ignoredColumns: [] });
+    importApi.validate = () => jsonResponse({ results, counts: countsOf(results) });
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove employee in row 3" }));
+    expect(screen.getByText(/Employee in row 3 removed\./)).toBeInTheDocument();
+    expect(screen.queryByText("Person 3")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByText("Person 3")).toBeInTheDocument();
+    expect(screen.getByText("Employee in row 3 restored.")).toBeInTheDocument();
+    await settle();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

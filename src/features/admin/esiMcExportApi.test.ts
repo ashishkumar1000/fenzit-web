@@ -178,4 +178,27 @@ describe("downloadEsiMcExport", () => {
     expect((error as ApiError).status).toBe(status);
     expect((error as ApiError).errorCode).toBe(errorCode);
   });
+
+  it("falls back to the month filename when the extended filename cannot be decoded", async () => {
+    setRespond(() =>
+      xlsResponse({
+        headers: { "content-disposition": "attachment; filename*=UTF-8''%E0%A4%A.xls" },
+      }),
+    );
+    expect((await downloadEsiMcExport("tok", "2026-06")).filename).toBe("esic-mc-2026-06.xls");
+  });
+
+  it("keeps the status when an error response body is not JSON", async () => {
+    setRespond(
+      () =>
+        new Response("<html>bad gateway</html>", {
+          status: 502,
+          headers: { "content-type": "text/html" },
+        }),
+    );
+    const error = await downloadEsiMcExport("tok", "2026-11").catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).status).toBe(502);
+    expect((error as ApiError).errorCode).toBeUndefined();
+  });
 });

@@ -273,4 +273,19 @@ describe("parseSheetFile: XLSX", () => {
     const garbage = new File([new TextEncoder().encode("this is not a zip")], "broken.xlsx");
     await expectSheetError(parseSheetFile(garbage), /could not read this \.xlsx file/);
   });
+
+  it("turns a zip-shaped workbook the reader cannot unpack into the plain read error", async () => {
+    const blob = await writeExcelFile([
+      HEADER,
+      ["Asha", "1 Park St", "9876543210"],
+    ] as never[][]).toBlob();
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const view = new DataView(bytes.buffer);
+    const dataAt = 30 + view.getUint16(26, true) + view.getUint16(28, true);
+    bytes[dataAt] ^= 0xff;
+    await expectSheetError(
+      parseSheetFile(new File([bytes], "corrupt.xlsx")),
+      /We could not read this \.xlsx file\. Save it again from Excel and retry\./,
+    );
+  });
 });

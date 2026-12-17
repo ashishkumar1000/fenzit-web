@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import type { HolidayOverview } from "../companyApi";
+import type { HolidayOverview, HolidayRow } from "../companyApi";
+import type { HolidayActionResult } from "../holidayLoaders";
 import { HolidayModal, type HolidayModalSeed } from "./HolidayModal";
 
 // happy-dom has no modal dialog stack; the component only needs showModal to exist.
@@ -31,6 +32,15 @@ const overview: HolidayOverview = {
   weeklyOffDefaults: [],
 };
 
+const CHRISTMAS_ROW: HolidayRow = {
+  id: "h-1",
+  date: "2026-12-25",
+  name: "Christmas",
+  description: null,
+  scope: "all",
+  officeIds: [],
+};
+
 function renderModal(seed: HolidayModalSeed, overrides: Partial<HolidayOverview> = {}) {
   let closed = 0;
   const router = createMemoryRouter(
@@ -46,6 +56,33 @@ function renderModal(seed: HolidayModalSeed, overrides: Partial<HolidayOverview>
             }}
           />
         ),
+      },
+    ],
+    { initialEntries: ["/"] },
+  );
+  render(<RouterProvider router={router} />);
+  return { closedCount: () => closed };
+}
+
+function renderModalWithAction(
+  action: (form: FormData) => HolidayActionResult | Promise<HolidayActionResult>,
+  seed: HolidayModalSeed,
+) {
+  let closed = 0;
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/",
+        element: (
+          <HolidayModal
+            seed={seed}
+            overview={overview}
+            onClose={() => {
+              closed += 1;
+            }}
+          />
+        ),
+        action: async ({ request }) => action(await request.formData()),
       },
     ],
     { initialEntries: ["/"] },
@@ -118,6 +155,108 @@ describe("HolidayModal: the date and timing block", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(second.closedCount()).toBeGreaterThanOrEqual(1);
     expect((screen.getByRole("dialog", { hidden: true }) as HTMLDialogElement).open).toBe(false);
+  });
+});
+
+describe("HolidayModal: office chips, submission and busy lock", () => {
+  it("toggles office chips, ships only the picked ids and lets All Offices clear them", async () => {
+    const posts: Array<Record<string, string>> = [];
+    const view = renderModalWithAction(
+      (form) => {
+        posts.push(Object.fromEntries([...form.entries()].map(([k, v]) => [String(k), String(v)])));
+        return { kind: "create", state: "done" };
+      },
+      { date: "2026-12-16" },
+    );
+
+    const branch = screen.getByRole("button", { name: /Branch Office/ });
+    const head = screen.getByRole("button", { name: /Head Office/ });
+    expect(screen.getByText("Every office closes")).toBeInTheDocument();
+    expect(document.querySelectorAll('input[name="officeId"]')).toHaveLength(0);
+
+    fireEvent.click(branch);
+    expect(branch).toHaveAttribute("data-on", "true");
+    expect(screen.getByText("1 office selected")).toBeInTheDocument();
+    expect(document.querySelectorAll('input[name="officeId"]')).toHaveLength(1);
+
+    fireEvent.click(branch);
+    expect(branch).toHaveAttribute("data-on", "false");
+    expect(screen.getByText("Every office closes")).toBeInTheDocument();
+    expect(document.querySelectorAll('input[name="officeId"]')).toHaveLength(0);
+
+    fireEvent.click(branch);
+    fireEvent.click(head);
+    expect(screen.getByText("2 offices selected")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "All Offices" }));
+    expect(screen.getByText("Every office closes")).toBeInTheDocument();
+    expect(document.querySelectorAll('input[name="officeId"]')).toHaveLength(0);
+
+    fireEvent.click(head);
+    fireEvent.change(screen.getByLabelText(/Holiday Name/), {
+      target: { value: "Founder's Day" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save Holiday" }));
+
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toEqual({
+      intent: "create",
+      officeId: "o-1",
+      name: "Founder's Day",
+      description: "",
+      date: "2026-12-16",
+    });
+    await waitFor(() => expect(view.closedCount()).toBeGreaterThanOrEqual(1));
+  });
+
+  it("keeps the dialog open with the action's error alert when the save fails", async () => {
+    const view = renderModalWithAction(
+      () => ({
+        kind: "update",
+        state: "error",
+        message:
+          "A holiday on this date already exists. Pick another date or edit the existing one.",
+      }),
+      { date: "2026-12-25", holiday: CHRISTMAS_ROW },
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "A holiday on this date already exists. Pick another date or edit the existing one.",
+    );
+    expect(view.closedCount()).toBe(0);
+    expect((screen.getByRole("dialog") as HTMLDialogElement).open).toBe(true);
+  });
+
+  it("locks Close, Cancel, Escape and backdrop clicks while saving, then closes on done", async () => {
+    let resolveAction: (result: HolidayActionResult) => void = () => undefined;
+    const pending = new Promise<HolidayActionResult>((resolve) => {
+      resolveAction = resolve;
+    });
+    const view = renderModalWithAction(() => pending, {
+      date: "2026-12-25",
+      holiday: CHRISTMAS_ROW,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    const saving = await screen.findByRole("button", { name: "Saving…" });
+    expect(saving).toBeDisabled();
+    expect(saving).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("button", { name: "Close" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+
+    const dialog = screen.getByRole("dialog") as HTMLDialogElement;
+    const cancelEvent = new Event("cancel", { cancelable: true });
+    fireEvent(dialog, cancelEvent);
+    expect(cancelEvent.defaultPrevented).toBe(true);
+    fireEvent.click(dialog);
+    expect(view.closedCount()).toBe(0);
+    expect(dialog.open).toBe(true);
+
+    resolveAction({ kind: "update", state: "done" });
+    await waitFor(() => expect(view.closedCount()).toBe(1));
   });
 });
 

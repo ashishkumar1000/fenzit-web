@@ -154,4 +154,28 @@ describe("BatchResult", () => {
     expect(screen.getByText("0 waiting")).toBeInTheDocument();
     expect(screen.getByText("1 skipped (development build)")).toBeInTheDocument();
   });
+
+  test("a not-added row also says why its invitation did not go out", () => {
+    mount(
+      batch({
+        inviteMode: "now",
+        total: 1,
+        created: 0,
+        failed: 1,
+        skipped: 0,
+        rows: [
+          {
+            rowNumber: 2,
+            name: "Asha Rao",
+            status: "failed",
+            issue: "Could not save this employee.",
+            smsStatus: "failed",
+          },
+        ],
+      }),
+    );
+    expect(screen.getByText("Could not save this employee.")).toBeInTheDocument();
+    expect(screen.getByText("Not sent – Message could not be sent")).toBeInTheDocument();
+    expect(screen.getByText(/1 row could not be saved/)).toBeInTheDocument();
+  });
 });

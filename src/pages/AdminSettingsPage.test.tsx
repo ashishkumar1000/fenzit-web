@@ -11,6 +11,7 @@ import {
   setRespond,
   useApiBase,
 } from "../testing/fetchMock";
+import { AdminSettingsPage } from "./AdminSettingsPage";
 
 // The Settings page's three faces: the real content (with the console's
 // breadcrumb), a 404 from an older backend (a missing feature, not a lost
@@ -166,5 +167,134 @@ describe("AdminSettingsPage", () => {
 
     await waitFor(() => expect(screen.getByText("Apply for leave")).toBeInTheDocument());
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("renders the failure card without a tab strip when the role is not known yet", async () => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/admin/settings",
+          element: <AdminSettingsPage />,
+          loader: () => ({ state: "failed", reason: "offline" }),
+          HydrateFallback: () => null,
+        },
+      ],
+      { initialEntries: ["/admin/settings"] },
+    );
+    render(<RouterProvider router={router} />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not load these settings.");
+    expect(screen.queryByRole("navigation", { name: "Page sections" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+});
+
+describe("AdminSettingsPage: profile tab and exception sheet", () => {
+  it("opens the Profile tab with its own lede and no sheet", async () => {
+    setRespond((url) => {
+      if (url.endsWith("/users/me")) {
+        return jsonResponse({
+          id: "11111111-1111-4111-8111-111111111111",
+          role: "company_admin",
+          name: "Probe Owner",
+          email: "probe@example.com",
+          status: "active",
+          countryCode: "+91",
+          phoneNumber: "9876543210",
+          platformAdmin: false,
+        });
+      }
+      if (url.endsWith("/business-types")) {
+        return jsonResponse({ businessTypes: [{ code: "electrical", label: "Electrical" }] });
+      }
+      return jsonResponse({ data: [], nextCursor: null, hasMore: false });
+    });
+    const router = createMemoryRouter(routes, {
+      initialEntries: ["/admin/settings?tab=profile"],
+    });
+    render(<RouterProvider router={router} />);
+
+    expect(
+      await screen.findByText("Your details, and how your team sees you."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Your details")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Employee app" })).toHaveAttribute(
+      "href",
+      "/admin/settings",
+    );
+    expect(screen.queryByText("Settings for everyone")).toBeNull();
+  });
+
+  it("opens the exception sheet from the address and closes back to the tab", async () => {
+    setRespond((url) => {
+      if (url.endsWith("/users/me")) {
+        return jsonResponse({
+          id: "11111111-1111-4111-8111-111111111111",
+          role: "company_admin",
+          name: "Probe Owner",
+          platformAdmin: false,
+        });
+      }
+      if (url.includes("/app-modules/members")) {
+        return jsonResponse({
+          rows: [
+            {
+              membershipId: "m-1",
+              userId: "u-a",
+              name: "Meena Kulkarni",
+              employeeCode: "EMP-002",
+              status: "active",
+              overrides: { payslips: true },
+              effective: {},
+            },
+          ],
+          total: 1,
+          page: 1,
+          pageSize: 20,
+        });
+      }
+      if (url.includes("/app-modules/settings")) return settingsAnswer(url);
+      return jsonResponse({ data: [], nextCursor: null, hasMore: false });
+    });
+    const router = createMemoryRouter(routes, {
+      initialEntries: ["/admin/settings?tab=employee-app&component=payslips"],
+    });
+    render(<RouterProvider router={router} />);
+
+    expect(
+      await screen.findByRole("dialog", { name: "People with their own setting — Payslips" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Meena Kulkarni")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(router.state.location.search).toBe("");
+    expect(screen.getByText("Apply for leave")).toBeInTheDocument();
+  });
+
+  it("does not open a sheet when the component is absent from the settings payload", async () => {
+    setRespond((url) => {
+      if (url.endsWith("/users/me")) {
+        return jsonResponse({
+          id: "11111111-1111-4111-8111-111111111111",
+          role: "company_admin",
+          name: "Probe Owner",
+          platformAdmin: false,
+        });
+      }
+      if (url.includes("/app-modules/members")) {
+        return jsonResponse({ rows: [], total: 0, page: 1, pageSize: 20 });
+      }
+      if (url.includes("/app-modules/settings")) return settingsAnswer(url);
+      return jsonResponse({ data: [], nextCursor: null, hasMore: false });
+    });
+    const router = createMemoryRouter(routes, {
+      initialEntries: ["/admin/settings?tab=employee-app&component=create_jobs"],
+    });
+    render(<RouterProvider router={router} />);
+
+    expect(await screen.findByText("Apply for leave")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

@@ -92,4 +92,68 @@ describe("ImportUploadStep", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("This template is out of date");
     expect(screen.getByRole("button", { name: "Choose another file" })).toBeInTheDocument();
   });
+
+  test("dropping a valid file hands it to the parser and stops the browser opening it", () => {
+    const picked: File[] = [];
+    const dragged: string[] = [];
+    render(
+      <ImportUploadStep
+        busy={false}
+        error="Stale server error"
+        onFile={(file) => picked.push(file)}
+        onTryAgain={() => dragged.push("retry")}
+        onTemplate={() => undefined}
+        templateBusy={false}
+      />,
+    );
+    const drop = screen.getByText("Drop your file here").closest("label") as HTMLElement;
+    expect(fireEvent.dragOver(drop)).toBe(false);
+    const file = new File(["x"], "team.csv");
+    expect(fireEvent.drop(drop, { dataTransfer: { files: [file] } })).toBe(false);
+    expect(picked).toEqual([file]);
+    expect(dragged).toEqual([]);
+  });
+
+  test("a busy check ignores drops and disables the file input", () => {
+    const picked: File[] = [];
+    render(
+      <ImportUploadStep
+        busy
+        error={null}
+        onFile={(file) => picked.push(file)}
+        onTryAgain={() => undefined}
+        onTemplate={() => undefined}
+        templateBusy
+      />,
+    );
+    const drop = screen.getByText("Checking your file…").closest("label") as HTMLElement;
+    fireEvent.dragOver(drop);
+    fireEvent.drop(drop, { dataTransfer: { files: [new File(["x"], "team.csv")] } });
+    expect(picked).toEqual([]);
+    expect(document.querySelector('input[type="file"]')).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Downloading…" })).toBeDisabled();
+  });
+
+  test("Choose another file clears the inline error, asks the page to reset, and empties the picker", () => {
+    let retries = 0;
+    render(
+      <ImportUploadStep
+        busy={false}
+        error={null}
+        onFile={() => undefined}
+        onTryAgain={() => {
+          retries += 1;
+        }}
+        onTemplate={() => undefined}
+        templateBusy={false}
+      />,
+    );
+    pick("notes.txt", "text/plain");
+    expect(screen.getByText("Please upload the Excel template or a CSV file.")).toBeInTheDocument();
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.click(screen.getByRole("button", { name: "Choose another file" }));
+    expect(retries).toBe(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(input.value).toBe("");
+  });
 });

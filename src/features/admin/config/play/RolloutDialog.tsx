@@ -1,4 +1,5 @@
-import { useCallback, useRef } from "react";
+// eslint-disable-next-line no-restricted-imports -- the effect only clears its pending re-sync timeout on unmount (UI lifecycle, not server data fetched here)
+import { useCallback, useEffect, useRef } from "react";
 import { useFetcher, useLocation, useRevalidator } from "react-router";
 import { Button } from "../../../../components/ui/Button";
 import type { RolloutAction } from "../playApi";
@@ -20,7 +21,7 @@ export interface RolloutPlan {
 const RESYNC_MS = 6_000;
 
 function copyFor(p: RolloutPlan): { title: string; body: string; confirm: string } {
-  const who = `${p.name} (build ${p.versionCode})`;
+  const who = p.name === `build ${p.versionCode}` ? p.name : `${p.name} (build ${p.versionCode})`;
   switch (p.action) {
     case "halt":
       return {
@@ -55,6 +56,16 @@ export function RolloutDialog({ plan, onClose }: { plan: RolloutPlan; onClose: (
   const location = useLocation();
   const revalidator = useRevalidator();
   const ref = useRef<HTMLDialogElement | null>(null);
+  const resync = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (resync.current !== null) {
+        window.clearTimeout(resync.current);
+        resync.current = null;
+      }
+    },
+    [],
+  );
   const attach = useCallback((el: HTMLDialogElement | null) => {
     ref.current = el;
     if (el !== null && !el.open) el.showModal();
@@ -74,7 +85,11 @@ export function RolloutDialog({ plan, onClose }: { plan: RolloutPlan; onClose: (
       },
       { method: "post", action: `${location.pathname}${location.search}` },
     );
-    window.setTimeout(() => revalidator.revalidate(), RESYNC_MS);
+    if (resync.current !== null) window.clearTimeout(resync.current);
+    resync.current = window.setTimeout(() => {
+      resync.current = null;
+      revalidator.revalidate();
+    }, RESYNC_MS);
   };
 
   const close = () => {

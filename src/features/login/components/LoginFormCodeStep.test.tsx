@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { routes } from "../../../app/routes";
+import { breakStorage, restoreStorage } from "../../../testing/brokenStorage";
 import {
   clearApiBase,
   installFetchMock,
@@ -26,6 +27,7 @@ beforeEach(() => {
 
 afterEach(() => {
   restoreFetchMock();
+  restoreStorage();
   window.localStorage.clear();
   cleanup();
 });
@@ -183,6 +185,33 @@ describe("LoginForm: the code step", () => {
 
     expect(await screen.findByLabelText("Phone or email")).toHaveValue("98765 43210");
     expect(screen.queryByLabelText("4-digit code")).toBeNull();
+  });
+
+  it("shows a form alert when sign-in cannot be saved and retries the code", async () => {
+    await renderAtCodeStep();
+    setRespond((url) => {
+      if (url.endsWith("/auth/otp/verify")) return signedIn();
+      if (url.endsWith("/users/me")) return meResponse();
+      return jsonResponse({ error_code: "RESOURCE_NOT_FOUND" }, 404);
+    });
+    breakStorage("setItem");
+
+    change("4-digit code", "1234");
+    fireEvent.click(loginButton());
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "We could not save your sign-in. Turn off private browsing and try again.",
+    );
+    expect(screen.getByLabelText("4-digit code")).toHaveValue("1234");
+    expect(document.querySelector('input[name="otpSessionId"]')).toHaveValue("sess-1");
+    await waitUntilIdle();
+
+    restoreStorage();
+    fireEvent.click(loginButton());
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Hello, Ravi Kumar" })).toBeInTheDocument();
+    });
   });
 
   it("lands on the admin page after the right code", async () => {
