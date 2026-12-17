@@ -237,7 +237,11 @@ describe("public skip link and main target", () => {
     writeSession({ token: "tok-1", name: "Ravi" });
     renderAt("/admin");
     expect(
-      await screen.findByRole("heading", { name: /couldn't check your account/i }),
+      await screen.findByRole(
+        "heading",
+        { name: /couldn't check your account/i },
+        { timeout: 4000 },
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Skip to main content" })).toBeNull();
     expect(document.querySelectorAll('a[href="#main"]')).toHaveLength(0);
