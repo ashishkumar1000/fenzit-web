@@ -11,13 +11,13 @@ import { Footer } from "../features/landing/components/Footer";
 import { Header } from "../features/landing/components/Header";
 import styles from "./PricingPage.module.css";
 
-/** The public pricing page. The header and footer are the shared ones; the body is the pricing design. */
+/** The public pricing page: the old pricing layout, filled with approved truthful copy. */
 export function PricingPage() {
   return (
     <div className={styles.page}>
       <title>{PRICING_PAGE.title}</title>
       <Header />
-      <main className={styles.main}>
+      <main id="main" tabIndex={-1} className={styles.main}>
         <Container>
           <PricingHero />
           <TrialOverview />

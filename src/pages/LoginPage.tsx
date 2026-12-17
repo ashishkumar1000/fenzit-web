@@ -11,7 +11,7 @@ export function LoginPage() {
   return (
     <div className={styles.page}>
       <title>{CLIENT_ONLY_TITLES["/login"]}</title>
-      <main className={styles.main}>
+      <main id="main" tabIndex={-1} className={styles.main}>
         <div className={styles.panel}>
           {/* Brand mark, shown on wide screens only. Decorative: the heading names the brand. */}
           <img

@@ -138,7 +138,7 @@ export function LeaveRequestsTab({
           })}
         </div>
         <div className={styles.toolbarRight}>
-          <form role="search" onSubmit={onSearch}>
+          <form role="search" onSubmit={onSearch} className={styles.searchForm}>
             <span className={styles.searchWrap}>
               <Search size={13} className={styles.searchGlyph} aria-hidden="true" />
               {/* Uncontrolled with the address as its key — back/forward
@@ -233,12 +233,14 @@ export function LeaveRequestsTab({
                       </span>
                     </span>
                   </span>
-                  {request.leaveTypeName ? (
-                    <span className={styles.typePill} data-code={request.leaveTypeCode}>
-                      {request.leaveTypeName}
-                    </span>
-                  ) : null}
-                  <StatusBadge status={request.status} />
+                  <span className={styles.rowBadges}>
+                    {request.leaveTypeName ? (
+                      <span className={styles.typePill} data-code={request.leaveTypeCode}>
+                        {request.leaveTypeName}
+                      </span>
+                    ) : null}
+                    <StatusBadge status={request.status} />
+                  </span>
                 </Link>
               </li>
             ))}
@@ -300,7 +302,7 @@ function DetailsCard({ selection, onClose }: { selection: LeaveSelection; onClos
   return (
     <aside className={styles.card} aria-label="Request details">
       <header className={styles.cardHead}>
-        <h3 className={styles.cardTitle}>Request details</h3>
+        <h2 className={styles.cardTitle}>Request details</h2>
         <div className={styles.headEnd}>
           <StatusBadge status={request.status} />
           <button
@@ -575,11 +577,11 @@ function BalanceBlock({
       className={off ? `${styles.allowance} ${styles.allowOff}` : styles.allowance}
       aria-label={`${balance.name} allowance`}
     >
-      <h4 className={styles.allowHead}>
+      <h3 className={styles.allowHead}>
         {balance.name} days allowance — {remaining} {dayWord(remaining)} remaining
         {off ? <span className={styles.allowTagOff}>Turned Off</span> : null}
         {request !== null ? <span className={styles.allowTag}>this request</span> : null}
-      </h4>
+      </h3>
       <div className={styles.allowBar} aria-hidden="true">
         <span className={styles.allowAfter} style={{ width: pct(remaining) }} />
         {pending ? (

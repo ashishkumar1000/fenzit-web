@@ -5,8 +5,12 @@
  * and only while turnover stays at or below Rs 200 Cr. Review the badge before the end date or
  * if turnover changes.
  *
- * `verifyUrl` is the link the certificate's "Scan to Verify" QR code points to. It stays null
- * until it is confirmed. While it is null the badge shows no link.
+ * `verifyUrl` is the link the certificate's "Scan to Verify" QR code points to, recorded here
+ * from the certificate. Owner/counsel should confirm it resolves (an environment curl returned
+ * 403 once). The badge renders this URL as the verify link when it is non-null.
+ *
+ * Showing the official DPIIT Startup India lockup on the public site is per owner directive
+ * 2026-12-16; the written permission/docs record is pending before commit.
  */
 export const DPIIT_RECOGNITION = {
   certificateNo: "DIPP290906",

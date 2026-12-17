@@ -32,7 +32,7 @@ export function AdminDeletionRequestsPage() {
         subtitle="Review requests from people who want their data deleted."
         art={<DeletionArt />}
       >
-        <SectionCard title="Deletion requests">
+        <SectionCard title="Deletion requests" headingLevel={2}>
           <LoadFailed art={<SectionUnavailableArt />} retryLabel="Try again">
             The request list could not load.
           </LoadFailed>
@@ -54,7 +54,7 @@ export function AdminDeletionRequestsPage() {
       subtitle="Review requests from people who want their data deleted."
       art={<DeletionArt />}
     >
-      <SectionCard title="Deletion requests" meta={String(data.rows.length)}>
+      <SectionCard title="Deletion requests" meta={String(data.rows.length)} headingLevel={2}>
         <p className={styles.note}>
           Marking a request done records your review only. It does not delete the account or its
           data yet.

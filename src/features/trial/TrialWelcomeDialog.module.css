@@ -99,9 +99,10 @@
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-on-primary) 20%, transparent);
-  font-size: var(--font-size-2xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.08em;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
 }
 
@@ -154,7 +155,7 @@
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
   line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-tight);
+  letter-spacing: var(--tracking-snug);
 }
 
 .heroSub {
@@ -163,6 +164,8 @@
   margin: calc(var(--space-2) * -1) 0 0;
   text-align: center;
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-on-primary-faint);
 }
 
@@ -186,6 +189,8 @@
   background: color-mix(in srgb, var(--color-on-primary) 15%, transparent);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-normal);
 }
 
 .perkIconAmber,
@@ -229,11 +234,13 @@
   color: var(--color-status-done-fg);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-normal);
 }
 
 .freeDot {
-  width: 8px;
-  height: 8px;
+  width: var(--space-2);
+  height: var(--space-2);
   border-radius: 9999px;
   background: var(--color-status-done-solid);
 }
@@ -243,15 +250,19 @@
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-tight);
+  letter-spacing: var(--tracking-snug);
   color: var(--color-text-strong);
+  overflow-wrap: anywhere;
 }
 
 .copy {
   margin: 0;
   font-size: var(--font-size-sm);
-  line-height: var(--leading-relaxed);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-muted);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .infoCard {
@@ -278,8 +289,9 @@
 }
 
 .infoLabel {
-  font-size: var(--font-size-2xs);
-  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--color-text-muted);
@@ -288,6 +300,8 @@
 .infoValue {
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-bold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-strong);
 }
 
@@ -297,6 +311,8 @@
   gap: var(--space-1);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-status-done-fg);
 }
 
@@ -326,16 +342,18 @@
   margin: 0;
   text-align: center;
   font-size: var(--font-size-xs);
+  line-height: var(--leading-normal);
   color: var(--color-text-muted);
 }
 
 .saveNote {
   margin: 0;
   font-size: var(--font-size-xs);
+  line-height: var(--leading-normal);
   color: var(--color-status-cancelled-fg);
 }
 
-@media (min-width: 720px) {
+@media (min-width: 768px) {
   .card {
     grid-template-columns: 45% 55%;
   }

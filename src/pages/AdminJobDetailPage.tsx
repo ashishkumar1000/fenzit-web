@@ -94,7 +94,7 @@ export function AdminJobDetailPage() {
   // and the sketch sits beside them once there is room for it.
   if (data.state === "failed") {
     return (
-      <SectionCard title="Job">
+      <SectionCard title="Job" headingLevel={2}>
         <div className={styles.gone}>
           <div className={styles.goneCopy}>
             <p className={styles.failed} role="alert">
@@ -116,7 +116,9 @@ export function AdminJobDetailPage() {
                 </button>
               ) : null}
               <p className={styles.back}>
-                <Link to={JOBS_PATH}>Back to All Jobs</Link>
+                <Link to={JOBS_PATH} className={styles.backLink}>
+                  Back to All Jobs
+                </Link>
               </p>
             </div>
           </div>
@@ -136,13 +138,16 @@ export function AdminJobDetailPage() {
   return (
     <div className={styles.stack}>
       <p className={styles.crumb}>
-        <Link to={JOBS_PATH}>All Jobs</Link>
+        <Link to={JOBS_PATH} className={styles.crumbLink}>
+          All Jobs
+        </Link>
         <span aria-hidden="true"> / </span>
         <span>{job.jobNumber}</span>
       </p>
 
       <SectionCard
         title={job.jobNumber}
+        headingLevel={2}
         meta={
           <>
             <StatusBadge status={job.status} />
@@ -167,7 +172,7 @@ export function AdminJobDetailPage() {
         </dl>
       </SectionCard>
 
-      <SectionCard title="Work Steps">
+      <SectionCard title="Work Steps" headingLevel={2}>
         {steps.length === 0 ? (
           <p className={styles.line}>No steps have been added to this job.</p>
         ) : (
@@ -207,7 +212,7 @@ export function AdminJobDetailPage() {
         )}
       </SectionCard>
 
-      <SectionCard title="Job Updates">
+      <SectionCard title="Job Updates" headingLevel={2}>
         {job.activityLog.length === 0 ? (
           <p className={styles.line}>No updates have been recorded for this job yet.</p>
         ) : (
@@ -227,6 +232,7 @@ export function AdminJobDetailPage() {
 
       <SectionCard
         title="Job Photos and Signatures"
+        headingLevel={2}
         meta={job.attachments.length > 0 ? `${job.attachments.length}` : undefined}
       >
         {job.attachments.length === 0 ? (

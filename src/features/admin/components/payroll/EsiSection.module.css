@@ -151,8 +151,12 @@
   transform: translateX(20px);
 }
 
+.switch input:focus-visible {
+  outline: none;
+}
+
 .switch input:focus-visible + .switchTrack {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
 }
 
@@ -210,5 +214,5 @@
   margin: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
-  line-height: 1.55;
+  line-height: var(--leading-normal);
 }

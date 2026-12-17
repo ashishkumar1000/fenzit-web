@@ -1,5 +1,7 @@
 .section {
   padding: var(--space-6) 0;
+  container-name: trial;
+  container-type: inline-size;
 }
 
 .card {
@@ -25,7 +27,7 @@
   gap: var(--space-2);
   align-items: center;
   margin: 0;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
@@ -39,7 +41,7 @@
 .title {
   margin: 0;
   font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-extra);
+  font-weight: var(--font-weight-bold);
   line-height: var(--leading-tight);
   color: var(--color-text-strong);
 }
@@ -155,7 +157,7 @@
 .rowStatus {
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-pill);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   color: var(--color-status-done-fg);
   background: var(--color-status-done-bg);
@@ -181,5 +183,80 @@
 
   .title {
     font-size: var(--font-size-3xl);
+  }
+}
+
+.actions .actionButton {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.card,
+.copy,
+.simulator {
+  min-width: 0;
+}
+
+.badge,
+.title,
+.text,
+.feature,
+.simLabel,
+.rowTitle,
+.rowDetail,
+.note {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .actions .actionButton {
+    padding-inline: var(--space-3);
+  }
+}
+
+@media (max-width: 359px) {
+  .card {
+    padding: var(--space-4);
+  }
+
+  .simulator {
+    padding: var(--space-3) var(--space-2);
+  }
+
+  .row {
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+  }
+
+  .actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* At large text zoom stack the split card before the sample rows get too narrow. */
+@container trial (max-width: 42em) {
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* At large text zoom the status pill no longer fits beside the row copy. */
+@container trial (max-width: 15em) {
+  .simulator {
+    padding: var(--space-2);
+  }
+
+  .row {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-1);
+  }
+
+  .rowStatus {
+    grid-column: 2;
+    justify-self: start;
   }
 }

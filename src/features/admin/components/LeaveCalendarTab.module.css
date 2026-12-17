@@ -9,6 +9,7 @@
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: var(--space-5);
   align-items: start;
+  min-width: 0;
 }
 
 @media (max-width: 1100px) {
@@ -20,6 +21,7 @@
 .main {
   display: grid;
   gap: var(--space-4);
+  min-width: 0;
 }
 
 /* The controls card: month nav + view toggle on the first row, the type
@@ -28,9 +30,16 @@
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
   background: var(--color-surface-card);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3);
   display: grid;
   gap: var(--space-3);
+  min-width: 0;
+}
+
+@media (min-width: 480px) {
+  .controls {
+    padding: var(--space-3) var(--space-4);
+  }
 }
 
 .controlsTop {
@@ -39,12 +48,15 @@
   justify-content: space-between;
   gap: var(--space-3);
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .navPill {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  max-width: 100%;
+  min-width: 0;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-pill);
   background: var(--color-surface-page);
@@ -64,8 +76,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: var(--touch-min);
+  height: var(--touch-min);
   border-radius: 999px;
   color: var(--color-text-muted);
   text-decoration: none;
@@ -84,20 +96,22 @@
 .filterActive:focus-visible,
 .clearFilters:focus-visible,
 .holidaysLink:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 .thisMonth {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: var(--font-size-2xs);
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--color-primary);
   background: var(--color-primary-soft);
   border-radius: var(--radius-pill);
-  padding: 2px var(--space-2);
+  padding: 0 var(--space-3);
   text-decoration: none;
   white-space: nowrap;
   margin-left: var(--space-1);
@@ -128,12 +142,14 @@
 .toggleBtn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
   border: none;
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text-muted);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   padding: var(--space-1) var(--space-3);
   cursor: pointer;
@@ -157,6 +173,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .filterPills {
@@ -164,14 +181,17 @@
   align-items: center;
   gap: var(--space-2);
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .filter,
 .filterActive {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: var(--font-size-2xs);
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-pill);
   padding: var(--space-1) var(--space-3);
@@ -227,8 +247,11 @@
 
 .searchWrap {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  flex: 0 1 260px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .searchGlyph {
@@ -239,6 +262,11 @@
 }
 
 .search {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--touch-min);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-pill);
   background: var(--color-surface-page);
@@ -246,7 +274,6 @@
   font-size: var(--font-size-base);
   font-family: inherit;
   padding: var(--space-1) var(--space-3) var(--space-1) calc(var(--space-5) + 2px);
-  min-width: 200px;
 }
 
 .search::placeholder {
@@ -254,8 +281,8 @@
 }
 
 .search:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
   background: var(--color-surface-card);
 }
 
@@ -266,6 +293,9 @@
 }
 
 .clearFilters {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
   border: none;
   background: none;
   padding: 0;
@@ -311,11 +341,11 @@
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-strong);
-  line-height: 1.1;
+  line-height: var(--leading-display);
 }
 
 .pulseText {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 
@@ -341,7 +371,7 @@
   gap: var(--space-2);
   flex-wrap: wrap;
   margin: var(--space-2) 0 0;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 
@@ -370,19 +400,20 @@
   display: grid;
   justify-items: center;
   gap: 1px;
-  width: 40px;
+  width: auto;
+  min-width: var(--space-10);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-md);
   background: var(--color-surface-page);
-  padding: var(--space-1) 0;
+  padding: var(--space-1) var(--space-1);
   flex-shrink: 0;
 }
 
 .dateTileMonth {
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-status-cancelled-fg);
 }
 
@@ -390,7 +421,7 @@
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-strong);
-  line-height: 1.1;
+  line-height: var(--leading-display);
 }
 
 .holidayBody {
@@ -402,18 +433,19 @@
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-strong);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .holidayMeta {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 
 .holidaysLink {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--color-primary);
@@ -428,4 +460,59 @@
    design's card width. */
 .dayDialog {
   max-width: 640px;
+}
+
+/* Phone controls stack instead of overflowing: the month nav spans the
+   width with This Month on its own row, the toggle fills the next row. */
+@media (max-width: 479px) {
+  .controlsTop {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .navPill {
+    display: grid;
+    grid-template-columns: var(--touch-min) minmax(0, 1fr) var(--touch-min);
+    align-items: center;
+    justify-items: center;
+    gap: var(--space-1);
+    width: 100%;
+    border-radius: var(--radius-lg);
+  }
+
+  .monthLabel {
+    padding: 0;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .thisMonth {
+    grid-column: 1 / -1;
+    margin-left: 0;
+  }
+
+  .toggle {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .toggleBtn {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .controlsBottom {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+
+  .searchWrap {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 100%;
+  }
 }

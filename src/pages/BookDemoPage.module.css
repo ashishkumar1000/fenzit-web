@@ -6,6 +6,7 @@
 /* A faint dot grid behind the page, the same idea as the design's canvas. */
 .main {
   display: block;
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-10));
   background-image: radial-gradient(
     color-mix(in srgb, var(--color-primary) 8%, transparent) 1.5px,
     transparent 1.5px
@@ -13,13 +14,20 @@
   background-size: var(--space-6) var(--space-6);
 }
 
+/* Skip-link target, not a control: the link paints the focus ring, so main
+   draws none when it receives programmatic focus. */
+.main:focus {
+  outline: none;
+}
+
 .section {
-  padding: var(--space-8) 0 var(--space-10);
+  padding-block: var(--space-12);
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
 }
 
 .shell {
   width: 100%;
-  max-width: 1200px;
+  max-width: 75rem;
   margin: 0 auto;
 }
 
@@ -43,17 +51,26 @@
 
 .title {
   margin: 0;
+  max-width: 40rem;
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
   font-size: var(--font-size-3xl);
-  font-weight: var(--font-weight-extra);
-  line-height: var(--leading-tight);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-tight);
   color: var(--color-text-strong);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .lead {
-  max-width: 46ch;
+  max-width: 60ch;
   margin: 0;
   font-size: var(--font-size-lg);
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-body);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .agenda {
@@ -62,9 +79,12 @@
 
 .agendaTitle {
   margin: 0;
-  font-size: var(--font-size-base);
+  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-snug);
   color: var(--color-text-strong);
+  overflow-wrap: anywhere;
 }
 
 .agendaList {
@@ -81,7 +101,11 @@
   align-items: center;
   gap: var(--space-3);
   font-size: var(--font-size-lg);
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-strong);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 /* A done-green tick, the same pairing the status badges use. */
@@ -107,7 +131,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-3);
-  padding: var(--space-6);
+  padding: var(--space-5);
   background: var(--color-primary-soft);
   border: 1px solid var(--color-status-progress-border);
   border-radius: var(--radius-lg);
@@ -115,8 +139,11 @@
 
 .callTitle {
   margin: 0;
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-strong);
 }
 
@@ -135,6 +162,8 @@
 
 .callHours {
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-muted);
 }
 
@@ -156,6 +185,8 @@
   padding: var(--space-1) var(--space-3);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-status-done-fg);
   background: var(--color-status-done-bg);
   border-radius: var(--radius-xl);
@@ -163,6 +194,8 @@
 
 .recognitionDetail {
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-muted);
 }
 
@@ -174,7 +207,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  padding: var(--space-6);
+  padding: var(--space-5);
   background: var(--color-surface-card);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
@@ -188,15 +221,23 @@
 
 .cardTitle {
   margin: 0;
-  font-size: var(--font-size-xl);
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
+  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-snug);
   color: var(--color-text-strong);
+  overflow-wrap: anywhere;
 }
 
 .cardNote {
   margin: 0;
+  max-width: 68ch;
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-muted);
+  text-wrap: pretty;
 }
 
 /* The trial terms, quiet under the divider. */
@@ -216,6 +257,8 @@
   align-items: center;
   gap: var(--space-2);
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-muted);
 }
 
@@ -225,22 +268,34 @@
   color: var(--color-status-done-solid);
 }
 
-@media (min-width: 960px) {
+@media (min-width: 768px) {
   .section {
-    padding: var(--space-16) 0;
-  }
-
-  .layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
-    align-items: center;
-    column-gap: var(--space-16);
+    padding-block: var(--space-16);
   }
 
   .title {
     font-size: var(--font-size-4xl);
   }
 
+  .agendaTitle,
+  .cardTitle {
+    font-size: var(--font-size-xl);
+  }
+
+  .callPanel,
   .card {
-    padding: var(--space-8);
+    padding: var(--space-6);
+  }
+}
+
+@media (min-width: 1024px) {
+  .section {
+    padding-block: var(--space-20);
+  }
+
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+    align-items: center;
+    column-gap: var(--space-16);
   }
 }

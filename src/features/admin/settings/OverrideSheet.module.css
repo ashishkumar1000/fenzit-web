@@ -121,7 +121,9 @@
   background: var(--color-surface-card);
   color: var(--color-text-body);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
 }
 
 .input:focus-visible {

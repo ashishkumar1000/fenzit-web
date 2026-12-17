@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { palette } from "../../src/theme/colors";
 import { shadow, motion } from "../../src/theme/radius";
 import { spacing } from "../../src/theme/spacing";
-import { fontSize } from "../../src/theme/typography";
+import { fontSize, leading, letterSpacing } from "../../src/theme/typography";
 import { buildTokensCss, CURRENT_THEME, type TokenTheme } from "./tokens-css";
 
 /** The declaration lines for one variable, exactly as they appear in the output. */
@@ -61,6 +61,28 @@ describe("buildTokensCss on the real theme", () => {
   it("writes font sizes in rem, so the user's text-size setting still applies", () => {
     expect(declarationOf(css, "--font-size-xs")).toBe(`  --font-size-xs: ${fontSize.xs / 16}rem;`);
     expect(css).not.toMatch(/--font-size-[a-z0-9-]+: \d+px;/);
+  });
+
+  it("emits the display leading token from the theme", () => {
+    expect(declarationOf(css, "--leading-display")).toBe(
+      `  --leading-display: ${leading.display};`,
+    );
+  });
+
+  it("writes non-zero tracking in em, so letter-spacing declarations are valid", () => {
+    expect(declarationOf(css, "--tracking-tight")).toBe(
+      `  --tracking-tight: ${letterSpacing.tight}em;`,
+    );
+    expect(declarationOf(css, "--tracking-caps")).toBe(
+      `  --tracking-caps: ${letterSpacing.caps}em;`,
+    );
+    expect(declarationOf(css, "--tracking-normal")).toBe("  --tracking-normal: 0;");
+    const unitless = css
+      .split("\n")
+      .filter(
+        (line) => line.includes("--tracking-") && !line.endsWith("em;") && !line.endsWith(": 0;"),
+      );
+    expect(unitless).toEqual([]);
   });
 });
 

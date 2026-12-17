@@ -45,7 +45,10 @@
   gap: var(--space-2);
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  padding-bottom: var(--space-1);
+  /* Room for the 2px chip outline + 2px offset inside the scrollport. */
+  padding: var(--space-1);
+  margin: calc(-1 * var(--space-1));
+  scroll-padding: var(--space-1);
 }
 
 .table {
@@ -79,15 +82,21 @@
 }
 
 .file {
-  display: block;
+  display: flex;
+  align-items: center;
   min-width: 0;
   max-width: 100%;
-  min-height: 32px;
-  padding: 6px 0;
+  min-height: var(--space-8);
+  padding: var(--space-1) 0;
+  border-radius: var(--radius-xs);
   color: var(--color-primary);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   text-decoration: none;
+}
+
+.fileText {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -130,7 +139,7 @@
   gap: var(--space-1);
   padding: 2px var(--space-2);
   border-radius: var(--radius-pill);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   background: var(--color-surface-sunken);
   color: var(--color-text-body);
@@ -208,7 +217,7 @@
 .actionLink:focus-visible,
 .more:focus-visible,
 .file:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
 }
 
@@ -228,7 +237,8 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     overflow: visible;
-    padding-bottom: 0;
+    padding: 0;
+    margin: 0;
   }
 }
 
@@ -251,12 +261,18 @@
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-sm);
     background: var(--color-surface-sunken);
-    font-size: var(--font-size-2xs);
+    font-size: var(--font-size-xs);
     color: var(--color-text-muted);
   }
 
   .file {
-    min-height: 0;
+    min-height: var(--space-6);
     padding: 0;
+  }
+}
+
+@media (any-pointer: coarse) {
+  .file {
+    min-height: var(--touch-min);
   }
 }

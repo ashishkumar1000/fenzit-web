@@ -44,7 +44,7 @@
 }
 
 .groupCount {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-muted);
   background: var(--color-surface-page);
@@ -76,7 +76,7 @@
 
 .body {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -99,8 +99,8 @@
 .typePill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: var(--font-size-2xs);
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-pill);
   padding: 1px var(--space-2);
@@ -133,7 +133,7 @@
 }
 
 .metaLine {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -161,8 +161,8 @@
 .approvedChip {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  font-size: var(--font-size-2xs);
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-pill);
   padding: 1px var(--space-2);
@@ -175,7 +175,7 @@
   align-items: baseline;
   gap: var(--space-2);
   margin: 0;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 
@@ -185,7 +185,7 @@
 }
 
 .returnLine {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--color-primary);
 }
@@ -196,9 +196,9 @@
   position: absolute;
   top: var(--space-3);
   right: var(--space-3);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
-  letter-spacing: 0.03em;
+  letter-spacing: var(--tracking-wide);
   color: var(--color-status-leave-fg);
   background: var(--color-status-leave-bg);
   border-radius: var(--radius-md);

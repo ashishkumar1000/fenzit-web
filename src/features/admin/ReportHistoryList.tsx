@@ -51,7 +51,7 @@ export function ReportHistoryList({
   return (
     <div>
       <div className={styles.head}>
-        <h4 className={styles.title}>Previous {label} Reports</h4>
+        <h3 className={styles.title}>Previous {label} Reports</h3>
         {history.ok && rows.length > 0 ? <span className={styles.count}>{rows.length}</span> : null}
       </div>
       {!history.ok ? (

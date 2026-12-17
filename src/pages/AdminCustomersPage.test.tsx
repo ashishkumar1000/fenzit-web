@@ -1,8 +1,9 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { routes } from "../app/routes";
 import { writeSession } from "../services/session";
+import { resetToastsForTests } from "../components/ui/toastStore";
 import {
   clearApiBase,
   installFetchMock,
@@ -32,10 +33,42 @@ let customersAnswer: () => Response;
 /** The company `/users/me` reports. Tests that need a company-less profile set it to null. */
 let meTenant: { id: string } | null = { id: "tenant-1" };
 
+// Initial waits cover the admin access check and the customers loader, and a
+// parse/validate can be genuinely slow; under a loaded host the 1s Testing
+// Library default flakes. Explicit async waits keep failures visible.
+const ASYNC_WAIT = { timeout: 5000 } as const;
+
+function findText(
+  matcher: Parameters<typeof screen.findByText>[0],
+  options?: Parameters<typeof screen.findByText>[1],
+  waitOptions?: Parameters<typeof screen.findByText>[2],
+): ReturnType<typeof screen.findByText> {
+  return screen.findByText(matcher, options, { ...ASYNC_WAIT, ...waitOptions });
+}
+
+function findRole(
+  role: Parameters<typeof screen.findByRole>[0],
+  options?: Parameters<typeof screen.findByRole>[1],
+  waitOptions?: Parameters<typeof screen.findByRole>[2],
+): ReturnType<typeof screen.findByRole> {
+  return screen.findByRole(role, options, { ...ASYNC_WAIT, ...waitOptions });
+}
+
+function findLabelText(
+  matcher: Parameters<typeof screen.findByLabelText>[0],
+  options?: Parameters<typeof screen.findByLabelText>[1],
+  waitOptions?: Parameters<typeof screen.findByLabelText>[2],
+): ReturnType<typeof screen.findByLabelText> {
+  return screen.findByLabelText(matcher, options, { ...ASYNC_WAIT, ...waitOptions });
+}
+
 beforeEach(() => {
   customersAnswer = () =>
     customersEnvelope(seededRows(), 12, { total: 12, new: 5, single: 3, repeat: 4 });
   meTenant = { id: "tenant-1" };
+  // Toast state is module-level and shared across files in one Bun test
+  // process; clear anything an earlier file left mounted.
+  resetToastsForTests();
   installFetchMock();
   setRespond(respondDefault);
 });
@@ -155,6 +188,7 @@ afterEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   cleanup();
+  resetToastsForTests();
 });
 
 function renderCustomers(entry = "/admin/company/customers"): void {
@@ -186,9 +220,10 @@ describe("AdminCustomersPage: the owner's customers page", () => {
   it("shows the four tiles with the whole-company counts from the seeded payload", async () => {
     writeSession({ token: "tok-1", name: "Beta" });
     renderCustomers();
-    expect(await screen.findByText("Sharma General Store")).toBeTruthy();
+    expect(await findText("Sharma General Store")).toBeTruthy();
+    expect(screen.getByRole("table", { name: "Customers table" })).toBeInTheDocument();
     expect(screen.getByText("Meera Khanna")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Hello, Beta Yela");
+    expect(screen.getByRole("heading", { level: 1, name: "Hello, Beta Yela" })).toBeInTheDocument();
     for (const [label, value] of [
       ["Total Customers", "12"],
       ["New Customers", "5"],
@@ -210,7 +245,7 @@ describe("AdminCustomersPage: the owner's customers page", () => {
   it("the sort dropdown offers the five orders and applies one to the address", async () => {
     writeSession({ token: "tok-1", name: "Beta" });
     renderCustomers();
-    await screen.findByText("Sharma General Store");
+    await findText("Sharma General Store");
     fireEvent.click(screen.getByRole("button", { name: "Sort By: Newest Added" }));
     const panel = screen.getByRole("group", { name: "Sort By" });
     for (const word of [
@@ -227,7 +262,7 @@ describe("AdminCustomersPage: the owner's customers page", () => {
     await waitFor(() => {
       const paged = sentRequests().filter((r) => r.url.includes("/customers/page"));
       expect(paged.some((r) => new URL(r.url).searchParams.get("sort") === "name_az")).toBe(true);
-    });
+    }, ASYNC_WAIT);
   });
 
   it("an empty tenant says add the first customer; a page past the last says change the filters", async () => {
@@ -235,7 +270,7 @@ describe("AdminCustomersPage: the owner's customers page", () => {
     customersAnswer = () => customersEnvelope([], 0, { total: 0, new: 0, single: 0, repeat: 0 });
     renderCustomers();
     expect(
-      await screen.findByText(
+      await findText(
         "No customers added yet. Add your first customer, or create a job for someone. Their details will be saved automatically.",
       ),
     ).toBeTruthy();
@@ -246,9 +281,7 @@ describe("AdminCustomersPage: the owner's customers page", () => {
     // A page past the last one: the book has customers, this view has none.
     customersAnswer = () => customersEnvelope([], 8, { total: 8, new: 2, single: 2, repeat: 4 });
     renderCustomersAt2("/admin/company/customers?page=9");
-    expect(
-      await screen.findByText("No customers found. Try changing your search or filters."),
-    ).toBeTruthy();
+    expect(await findText("No customers found. Try changing your search or filters.")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Nothing matched" })).toBeTruthy();
     // The pager stays: the owner may want to go back to page 1.
     expect(screen.getByLabelText("Pages")).toBeTruthy();
@@ -257,9 +290,7 @@ describe("AdminCustomersPage: the owner's customers page", () => {
     // same way — never "add your first customer" to an owner who has eight.
     customersAnswer = () => customersEnvelope([], 0, { total: 8, new: 2, single: 2, repeat: 4 });
     renderCustomersAt2("/admin/company/customers?search=zzz");
-    expect(
-      await screen.findByText("No customers found. Try changing your search or filters."),
-    ).toBeTruthy();
+    expect(await findText("No customers found. Try changing your search or filters.")).toBeTruthy();
   });
 });
 
@@ -282,10 +313,13 @@ describe("AdminCustomersPage: the Bulk Import tab", () => {
 
   it("opens the shipped panel and never asks for the customer page", async () => {
     renderCustomers("/admin/company/customers?tab=import");
-    expect(await screen.findByText("Import customers from a sheet")).toBeTruthy();
+    expect(await findText("Import customers from a sheet")).toBeTruthy();
     expect(screen.getByLabelText("Choose a .xlsx or .csv file")).toBeTruthy();
     // The greeting stays; the list's own furniture does not.
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Hello, Beta Yela");
+    const heading = screen.getByRole("heading", { level: 1, name: "Hello, Beta Yela" });
+    expect(heading.textContent).toBe("Hello, Beta Yela");
+    expect(within(heading).queryByText("Admin")).toBeNull();
+    expect(screen.getByText("Admin")).toBeInTheDocument();
     expect(screen.queryByText("Total Customers")).toBeNull();
     expect(screen.queryByRole("button", { name: "Add Customer" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Download Customer List/ })).toBeNull();
@@ -295,33 +329,33 @@ describe("AdminCustomersPage: the Bulk Import tab", () => {
 
   it("the tab strip moves both ways, and the import tab never refetches the list", async () => {
     renderCustomers();
-    expect(await screen.findByText("Sharma General Store")).toBeTruthy();
+    expect(await findText("Sharma General Store")).toBeTruthy();
     const pageCalls = (): number =>
       sentRequests().filter((r) => r.url.includes("/customers/page")).length;
     const afterListVisit = pageCalls();
     expect(afterListVisit).toBeGreaterThanOrEqual(1);
 
     fireEvent.click(screen.getByRole("link", { name: "Bulk Import" }));
-    expect(await screen.findByText("Import customers from a sheet")).toBeTruthy();
+    expect(await findText("Import customers from a sheet")).toBeTruthy();
     // The import tab is its own data: opening it asks for no customer page.
     expect(pageCalls()).toBe(afterListVisit);
 
     fireEvent.click(screen.getByRole("link", { name: "All Customers" }));
-    expect(await screen.findByText("Sharma General Store")).toBeTruthy();
+    expect(await findText("Sharma General Store")).toBeTruthy();
     // Coming back is exactly one fresh read of the list, not two.
     expect(pageCalls()).toBe(afterListVisit + 1);
   });
 
   it("carries the list's filters into the tab links and back again", async () => {
     renderCustomers("/admin/company/customers?q=sharma&bucket=repeat&sort=name_az");
-    await screen.findByText("Sharma General Store");
+    await findText("Sharma General Store");
     const importLink = screen.getByRole("link", { name: "Bulk Import" });
     expect(importLink.getAttribute("href")).toBe(
       "/admin/company/customers?q=sharma&bucket=repeat&sort=name_az&tab=import",
     );
 
     fireEvent.click(importLink);
-    expect(await screen.findByText("Import customers from a sheet")).toBeTruthy();
+    expect(await findText("Import customers from a sheet")).toBeTruthy();
     const back = screen.getByRole("link", { name: "All Customers" });
     // The list's view is remembered — and `tab` itself is not carried back.
     expect(back.getAttribute("href")).toBe(
@@ -329,7 +363,7 @@ describe("AdminCustomersPage: the Bulk Import tab", () => {
     );
 
     fireEvent.click(back);
-    await screen.findByText("Sharma General Store");
+    await findText("Sharma General Store");
     const pageCalls = sentRequests().filter((r) => r.url.includes("/customers/page"));
     const last = new URL(pageCalls.at(-1)?.url ?? "");
     expect(last.searchParams.get("search")).toBe("sharma");
@@ -339,16 +373,21 @@ describe("AdminCustomersPage: the Bulk Import tab", () => {
 
   it("keeps the heading outline descending (h1, h2, h3) for screen readers", async () => {
     renderCustomers("/admin/company/customers?tab=import");
-    await screen.findByText("Import customers from a sheet");
-    // The page is the h1, its card title the h2, and both the import panel and
-    // its empty state sit at h3 — the exact outline, not just "no big jumps".
-    const levels = screen.getAllByRole("heading").map((h) => Number(h.tagName.slice(1)));
-    expect(levels).toEqual([1, 2, 3, 3]);
+    await findText("Import customers from a sheet");
+    // The page is the h1, the import panel's card title is the h2, and its
+    // empty state sits at h3 — the exact outline, not just "no big jumps".
+    const headings = screen.getAllByRole("heading");
+    expect(headings.map((h) => Number(h.tagName.slice(1)))).toEqual([1, 2, 3]);
+    expect(headings.map((h) => h.textContent)).toEqual([
+      "Hello, Beta Yela",
+      "Import customers from a sheet",
+      "No rows yet.",
+    ]);
   });
 
   it("the dial-code select offers the loader's country list, not the built-in fallback", async () => {
     renderCustomers("/admin/company/customers?tab=import");
-    const select = (await screen.findByLabelText("Country Code")) as HTMLSelectElement;
+    const select = (await findLabelText("Country Code")) as HTMLSelectElement;
     // The fixture answers two countries; the India-only fallback offers one.
     expect(within(select).getByRole("option", { name: "United States (+1)" })).toBeTruthy();
     expect(select.options).toHaveLength(2);
@@ -356,7 +395,7 @@ describe("AdminCustomersPage: the Bulk Import tab", () => {
 
   it("falls back to the list tab for an unknown tab value", async () => {
     renderCustomers("/admin/company/customers?tab=jobs");
-    expect(await screen.findByText("Sharma General Store")).toBeTruthy();
+    expect(await findText("Sharma General Store")).toBeTruthy();
     expect(screen.getByRole("link", { name: "All Customers" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -366,24 +405,23 @@ describe("AdminCustomersPage: the Bulk Import tab", () => {
   it("refuses to import when the profile carries no company, instead of calling blind", async () => {
     meTenant = null;
     renderCustomers("/admin/company/customers?tab=import");
-    expect(
-      await screen.findByText("Select a company before importing its customers."),
-    ).toBeTruthy();
+    expect(await findText("Select a company before importing its customers.")).toBeTruthy();
     expect(screen.queryByLabelText("Choose a .xlsx or .csv file")).toBeNull();
     expect(sentRequests().some((r) => r.url.includes("/customers/import"))).toBe(false);
   });
 
   it("asks before leaving a loaded sheet when the owner switches tab, and stays on request", async () => {
     renderCustomers("/admin/company/customers?tab=import");
-    await screen.findByLabelText("Choose a .xlsx or .csv file");
+    await findLabelText("Choose a .xlsx or .csv file");
     chooseImportFile(TWO_IMPORT_ROWS);
     // Parsing two rows and validating them is the slow path here; under a
     // loaded suite the default 1s finder has timed out.
-    expect(
-      await screen.findByText("2 ready, 0 need fixing.", undefined, { timeout: 5000 }),
-    ).toBeTruthy();
+    expect(await findText("2 ready, 0 need fixing.")).toBeTruthy();
+    // The unsaved-changes blocker registers in an effect; flush it before
+    // navigating, or a busy run lets the click through without asking.
+    await act(async () => {});
     fireEvent.click(screen.getByRole("link", { name: "All Customers" }));
-    expect(await screen.findByRole("alertdialog")).toBeTruthy();
+    expect(await findRole("alertdialog")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Stay on this page" }));
     expect(screen.queryByRole("alertdialog")).toBeNull();
     // Still on the import tab, with the sheet intact.
@@ -392,9 +430,9 @@ describe("AdminCustomersPage: the Bulk Import tab", () => {
 
   it("sends the owner's own company with every import call", async () => {
     renderCustomers("/admin/company/customers?tab=import");
-    await screen.findByLabelText("Choose a .xlsx or .csv file");
+    await findLabelText("Choose a .xlsx or .csv file");
     chooseImportFile(TWO_IMPORT_ROWS);
-    await screen.findByText("2 ready, 0 need fixing.", undefined, { timeout: 5000 });
+    await findText("2 ready, 0 need fixing.");
     const validate = sentRequests().find((r) => r.url.includes("/customers/import/validate"));
     expect(validate?.headers.get("x-company-id")).toBe("tenant-1");
 
@@ -411,10 +449,10 @@ describe("AdminCustomersPage: the Bulk Import tab", () => {
     expect(geocodes.every((r) => r.headers.get("x-company-id") === "tenant-1")).toBe(true);
 
     // ...and the commit is the third.
-    fireEvent.click(await screen.findByRole("button", { name: "Import 2 customers" }));
+    fireEvent.click(await findRole("button", { name: "Import 2 customers" }));
     await waitFor(() => {
       const commit = sentRequests().find((r) => r.url.includes("/customers/import/commit"));
       expect(commit?.headers.get("x-company-id")).toBe("tenant-1");
-    });
+    }, ASYNC_WAIT);
   });
 });

@@ -23,11 +23,43 @@ type TableProps = {
   /** The line for an empty table. Omit it where the caller renders its own
    *  EmptyState instead and only mounts the table with rows (payroll setup). */
   empty?: string;
+  /** Accessible name for the table and its horizontally scrollable region.
+   *  Defaults to a description built from the column headings. */
+  label?: string;
 };
+
+/**
+ * The console's shared horizontal table scroller: a keyboard-focusable,
+ * labelled region so a keyboard or screen-reader user can reach and scroll a
+ * table that is wider than its card on a phone. Callers keep their own table
+ * semantics and any page-specific spacing class.
+ */
+export function TableScroll({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+      className={
+        className === undefined ? styles.scrollRegion : `${styles.scrollRegion} ${className}`
+      }
+    >
+      {children}
+    </div>
+  );
+}
 
 /** A dense read-only table. Rows are plain data — every dynamic value that
  *  carries a state goes through StatusBadge so colour is never alone. */
-export function DataTable({ columns, rows, empty }: TableProps) {
+export function DataTable({ columns, rows, empty, label }: TableProps) {
   if (rows.length === 0) {
     if (empty === undefined) return null;
     return (
@@ -41,9 +73,10 @@ export function DataTable({ columns, rows, empty }: TableProps) {
       </div>
     );
   }
+  const tableLabel = label ?? `${columns.join(", ")} table`;
   return (
-    <div className={styles.scroll}>
-      <table className={styles.table}>
+    <TableScroll label={tableLabel} className={styles.scroll}>
+      <table className={styles.table} aria-label={tableLabel}>
         <thead>
           <tr>
             {columns.map((column) => (
@@ -80,7 +113,7 @@ export function DataTable({ columns, rows, empty }: TableProps) {
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 

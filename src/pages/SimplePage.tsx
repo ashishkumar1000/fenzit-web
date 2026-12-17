@@ -20,7 +20,7 @@ export function SimplePage({ meta, id, title, lead, children }: SimplePageProps)
     <div className={styles.page}>
       <title>{meta.title}</title>
       <Header />
-      <main className={styles.main}>
+      <main id="main" tabIndex={-1} className={styles.main}>
         <section className={styles.section} aria-labelledby={id}>
           <Container>
             <div className={styles.column}>

@@ -121,7 +121,7 @@ export function LegalPage({
     <div className={styles.page}>
       <title>{meta.title}</title>
       <Header />
-      <main className={styles.main}>
+      <main id="main" tabIndex={-1} className={styles.main}>
         <section className={styles.section} aria-labelledby={id}>
           <Container>
             <header className={styles.hero}>
@@ -132,7 +132,7 @@ export function LegalPage({
             </header>
 
             <div className={styles.layout}>
-              <aside className={styles.side}>
+              <div className={styles.side} role="group" aria-label="Page navigation and help">
                 <nav className={styles.toc} aria-labelledby="legal-contents">
                   <p id="legal-contents" className={styles.sideTitle}>
                     On this page
@@ -175,7 +175,7 @@ export function LegalPage({
                     ))}
                   </ul>
                 </nav>
-              </aside>
+              </div>
 
               <div className={styles.content}>
                 {sections.map((section, index) => (

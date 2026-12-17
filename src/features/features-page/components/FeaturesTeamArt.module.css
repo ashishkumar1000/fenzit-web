@@ -1,0 +1,41 @@
+.art {
+  display: block;
+  width: 100%;
+  height: auto;
+  --feat-ink: var(--color-primary);
+  --feat-mid: color-mix(in srgb, var(--color-primary) 70%, var(--color-primary-soft));
+  --feat-tint: var(--color-primary-soft);
+  --feat-paper: var(--color-surface-page);
+  --feat-surface: var(--color-surface-card);
+  --feat-line: var(--color-border-default);
+  --feat-soft: var(--color-border-subtle);
+  --feat-slate: var(--color-text-strong);
+  --feat-green: var(--color-status-done-solid);
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  --feat-line: var(--color-border-default);
+}
+
+@media (forced-colors: active) {
+  .art {
+    --feat-ink: CanvasText;
+    --feat-mid: CanvasText;
+    --feat-tint: Canvas;
+    --feat-paper: Canvas;
+    --feat-surface: Canvas;
+    --feat-line: CanvasText;
+    --feat-soft: CanvasText;
+    --feat-slate: CanvasText;
+    --feat-green: Highlight;
+  }
+
+  .backdrop {
+    display: none;
+  }
+}

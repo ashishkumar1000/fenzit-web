@@ -1,6 +1,6 @@
 import { Lock, Mail, PhoneCall, ShieldCheck } from "lucide-react";
 import { LinkButton } from "../../../components/ui/LinkButton";
-import { CONTACT_EMAIL, SALES_PHONE_DISPLAY, SALES_PHONE_HREF } from "../../../config/contact";
+import { PRICING_AFTER, PRICING_CONTACTS, PRICING_LINKS } from "../pricingCopy";
 import styles from "./AfterTrial.module.css";
 
 /** The contact block for a price after the trial. Phone, email and demo all reach the team. */
@@ -10,41 +10,47 @@ export function AfterTrial() {
       <div className={styles.card}>
         <p className={styles.badge}>
           <ShieldCheck aria-hidden="true" focusable="false" size={16} />
-          No surprises
+          {PRICING_AFTER.badge}
         </p>
         <h2 id="after-title" className={styles.title}>
-          After the trial
+          {PRICING_AFTER.title}
         </h2>
-        <p className={styles.text}>
-          We will tell you your price before the 180 days end. Ask us any time.
-        </p>
-        <p className={styles.text}>Want a quote today? Talk to our team.</p>
+        <p className={styles.text}>{PRICING_AFTER.text}</p>
+        <p className={styles.text}>{PRICING_AFTER.prompt}</p>
         <div className={styles.actions}>
-          <LinkButton href={SALES_PHONE_HREF} variant="secondary">
+          <LinkButton
+            href={PRICING_LINKS.phone}
+            variant="secondary"
+            className={styles.actionButton}
+          >
             <PhoneCall
               className={styles.buttonIcon}
               aria-hidden="true"
               focusable="false"
               size={18}
             />
-            {SALES_PHONE_DISPLAY}
+            {PRICING_CONTACTS.phone}
           </LinkButton>
-          <LinkButton href={`mailto:${CONTACT_EMAIL}`} variant="secondary">
+          <LinkButton
+            href={PRICING_LINKS.email}
+            variant="secondary"
+            className={styles.actionButton}
+          >
             <Mail className={styles.buttonIcon} aria-hidden="true" focusable="false" size={18} />
-            {CONTACT_EMAIL}
+            {PRICING_CONTACTS.email}
           </LinkButton>
-          <LinkButton to="/book-demo" variant="primary">
-            Book a 15-minute demo
+          <LinkButton to={PRICING_LINKS.bookDemo} variant="primary" className={styles.actionButton}>
+            {PRICING_AFTER.demo}
           </LinkButton>
         </div>
         <p className={styles.footnote}>
           <span className={styles.footItem}>
             <Lock aria-hidden="true" focusable="false" size={14} />
-            Your data is yours
+            {PRICING_AFTER.footTitle}
           </span>
           <span className={styles.footItem}>
             <ShieldCheck aria-hidden="true" focusable="false" size={14} />
-            You own your data. Get PDF reports anytime.
+            {PRICING_AFTER.footNote}
           </span>
         </p>
       </div>

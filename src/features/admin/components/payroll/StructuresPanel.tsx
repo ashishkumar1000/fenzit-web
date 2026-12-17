@@ -20,6 +20,7 @@ import { fmtDay, istFirstOfMonth, istToday } from "../../format";
 import type { MemberRow } from "../../companyApi";
 import { payOption, payRoster, useCallerId } from "../../payPickers";
 import { Dropdown } from "../Dropdown";
+import { TableScroll } from "../Table";
 import { TextInput } from "../../../../components/ui/TextInput";
 import { InfoTip } from "./InfoTip";
 import { DivisorCard } from "./DivisorCard";
@@ -522,7 +523,7 @@ function RevisionLines({
 }) {
   const names = new Map(library.map((c) => [c.id, c.name] as const));
   return (
-    <div className={styles.tableWrap}>
+    <TableScroll label="Salary structure lines table" className={styles.tableWrap}>
       <table className={styles.linesTable}>
         <thead>
           <tr>
@@ -543,7 +544,7 @@ function RevisionLines({
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 

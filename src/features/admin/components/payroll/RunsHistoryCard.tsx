@@ -5,6 +5,7 @@ import { fmtWhen } from "../../format";
 import { fmtMonthHead } from "../../payrollFormat";
 import type { PayrollRunView } from "../../payrollRunApi";
 import { EmptyState } from "../EmptyState";
+import { TableScroll } from "../Table";
 import { HistoryArt } from "./HistoryArt";
 import styles from "./RunsHistoryCard.module.css";
 
@@ -97,8 +98,8 @@ export function RunsHistoryCard({
   return (
     <div className={styles.card}>
       {head}
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
+      <TableScroll label="Payroll runs table" className={styles.tableWrap}>
+        <table className={styles.table} aria-label="Payroll runs table">
           <thead>
             <tr>
               <th scope="col" className={`${styles.th} ${styles.thMonth}`}>
@@ -228,7 +229,7 @@ export function RunsHistoryCard({
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </div>
   );
 }

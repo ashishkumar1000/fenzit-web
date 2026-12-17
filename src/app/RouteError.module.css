@@ -28,8 +28,9 @@
 
 .brand {
   font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-extra);
-  letter-spacing: -0.02em;
+  font-weight: var(--font-weight-bold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
   color: var(--color-text-strong);
   text-decoration: none;
 }
@@ -46,6 +47,8 @@
 
 .breadcrumb {
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-muted);
 }
 
@@ -55,6 +58,13 @@
   place-items: center;
   padding: var(--space-8) var(--layout-gutter-mobile)
     calc(var(--space-8) + env(safe-area-inset-bottom));
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-10));
+}
+
+/* Skip-link target, not a control: the link paints the focus ring, so main
+   draws none when it receives programmatic focus. */
+.main:focus {
+  outline: none;
 }
 
 .page[data-embedded="true"] .main {
@@ -66,7 +76,7 @@
   gap: var(--space-4);
   justify-items: start;
   width: 100%;
-  max-width: 560px;
+  max-width: 35rem;
   padding: var(--space-6);
   text-align: left;
   background: var(--color-surface-card);
@@ -82,10 +92,12 @@
 
 .heading {
   font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-extra);
+  font-weight: var(--font-weight-bold);
   line-height: var(--leading-tight);
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-snug);
   color: var(--color-text-strong);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 /* The heading takes focus on mount for screen readers; a programmatic focus
@@ -97,7 +109,11 @@
 .body {
   max-width: 46ch;
   font-size: var(--font-size-base);
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-muted);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .actions {
@@ -108,7 +124,7 @@
   margin-top: var(--space-2);
 }
 
-.actions > * {
+.wide {
   width: 100%;
 }
 
@@ -119,11 +135,16 @@
 }
 
 .support {
+  max-width: 68ch;
   padding: var(--space-3) var(--space-4);
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-body);
   background: var(--color-surface-sunken);
   border-radius: var(--radius-md);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .supportLink {
@@ -145,12 +166,15 @@
 
 .code {
   font-size: var(--font-size-xs);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
-.code strong {
+.codeValue {
   font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-body);
 }
 
@@ -159,7 +183,10 @@
   min-height: var(--touch-min);
   padding: 0 var(--space-2);
   font-family: inherit;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-link);
   background: none;
   border: none;
@@ -188,7 +215,9 @@
 
 .devSummary {
   padding: var(--space-2) var(--space-3);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-muted);
   cursor: pointer;
 }
@@ -200,12 +229,13 @@
   overflow: auto;
   font-size: var(--font-size-xs);
   line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-body);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-@media (min-width: 480px) {
+@media (min-width: 768px) {
   .card {
     padding: var(--space-10);
   }
@@ -214,12 +244,10 @@
     flex-direction: row;
   }
 
-  .actions > * {
+  .wide {
     width: auto;
   }
-}
 
-@media (min-width: 768px) {
   .topBar {
     padding-inline: var(--layout-gutter-desktop);
   }

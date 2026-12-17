@@ -25,12 +25,27 @@
 }
 
 .crumbRoot {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
   color: var(--color-text-muted);
   text-decoration: none;
 }
 
 .crumbRoot:hover {
   color: var(--color-text-strong);
+}
+
+.crumbRoot:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+@media (any-pointer: coarse) {
+  .crumbRoot {
+    min-height: var(--touch-min);
+  }
 }
 
 .crumbSep {
@@ -60,7 +75,7 @@
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-strong);
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-tight);
 }
 
 .lede {
@@ -106,11 +121,11 @@
 
 .table th {
   text-align: left;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-caps);
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-border-subtle);
   white-space: nowrap;
@@ -137,13 +152,24 @@
 /* The name opens the profile — the console's link affordance (link blue at
    rest, underline on hover), matching the jobs table. */
 .employeeLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
+  max-width: 100%;
   color: var(--color-text-link);
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .employeeLink:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.employeeLink:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .quiet {

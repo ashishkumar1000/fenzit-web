@@ -4,5 +4,12 @@
 
 .main {
   display: block;
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-10));
   background: var(--color-surface-page);
+}
+
+/* Skip-link target, not a control: the link paints the focus ring, so main
+   draws none when it receives programmatic focus. */
+.main:focus {
+  outline: none;
 }

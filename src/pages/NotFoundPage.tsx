@@ -8,7 +8,7 @@ export function NotFoundPage() {
   return (
     <div className={styles.page}>
       <title>{CLIENT_ONLY_TITLES["404"]}</title>
-      <main className={styles.main}>
+      <main id="main" tabIndex={-1} className={styles.main}>
         <div className={styles.visual}>
           <NotFoundArt />
         </div>

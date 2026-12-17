@@ -2,11 +2,66 @@
    underlined in the primary colour. Scrolls sideways on a narrow screen —
    the page itself never does. */
 
+/* Scroll-driven edge fades: the strip itself shows there are more tabs past
+   the edge, and the fade disappears at either end. Registered so the band
+   widths interpolate as the strip scrolls. */
+@property --tabs-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --tabs-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 .bar {
+  --tabs-fade-size: var(--space-8);
+  --tabs-fade-dir: right;
+  --tabs-fade-start-pos: 0;
+  --tabs-fade-end-pos: 100%;
   display: flex;
   gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
   border-bottom: 1px solid var(--color-border-subtle);
+  padding-bottom: 1px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--tabs-fade-size);
+  mask:
+    linear-gradient(var(--color-text-strong), var(--color-text-strong)) no-clip subtract,
+    linear-gradient(to var(--tabs-fade-dir), var(--color-text-strong), transparent)
+      var(--tabs-fade-start-pos) 0 / var(--tabs-fade-start) 100% no-repeat no-clip,
+    linear-gradient(to var(--tabs-fade-dir), transparent, var(--color-text-strong))
+      var(--tabs-fade-end-pos) 0 / var(--tabs-fade-end) 100% no-repeat no-clip;
+  animation:
+    reveal-tabs-fade-start linear both,
+    hide-tabs-fade-end linear both;
+  animation-timeline: scroll(self inline);
+  animation-range:
+    0 var(--tabs-fade-size),
+    calc(100% - var(--tabs-fade-size)) 100%;
+}
+
+.bar:dir(rtl) {
+  --tabs-fade-dir: left;
+  --tabs-fade-start-pos: 100%;
+  --tabs-fade-end-pos: 0;
+}
+
+@keyframes reveal-tabs-fade-start {
+  to {
+    --tabs-fade-start: var(--tabs-fade-size);
+  }
+}
+
+@keyframes hide-tabs-fade-end {
+  from {
+    --tabs-fade-end: var(--tabs-fade-size);
+  }
 }
 
 .tab {
@@ -43,7 +98,7 @@
   border-radius: var(--radius-pill);
   background: var(--color-primary-soft);
   color: var(--color-primary);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
 }
 

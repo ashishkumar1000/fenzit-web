@@ -33,7 +33,12 @@ export function ImportFormatPanel({
         Use one header row, then one customer per row. Column names are not case-sensitive. Extra
         columns are ignored.
       </p>
-      <DataTable columns={["Column", "Needed", "What to enter"]} rows={COLUMN_ROWS} empty="" />
+      <DataTable
+        label="Customer import columns table"
+        columns={["Column", "Needed", "What to enter"]}
+        rows={COLUMN_ROWS}
+        empty=""
+      />
 
       <ul className={styles.rules}>
         <li>

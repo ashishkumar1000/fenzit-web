@@ -603,6 +603,20 @@ describe("Console: the sidebar's captions and the Leave badge", () => {
   });
 });
 
+describe("Console: the sidebar landmark", () => {
+  it("gives the sidebar one unique accessible name", async () => {
+    writeSession({ token: "tok-1", name: "Ravi Kumar" });
+    meAnswers.push(me(), me());
+    summaryAnswer = () => jsonResponse({ activeEmployees: 10 });
+
+    renderAdmin();
+
+    const sidebar = await screen.findByRole("complementary", { name: "Console sidebar" });
+    expect(sidebar).toHaveAttribute("id", "console-sidebar");
+    expect(screen.getAllByRole("complementary")).toHaveLength(1);
+  });
+});
+
 describe("Console: the refused-page banner", () => {
   it("tells an owner that the employee view is not staff-only", async () => {
     writeSession({ token: "tok-1", name: "Ravi" });

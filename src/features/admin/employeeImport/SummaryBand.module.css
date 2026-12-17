@@ -28,7 +28,7 @@
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-strong);
-  line-height: 1.2;
+  line-height: var(--leading-tight);
 }
 
 .label {

@@ -4,10 +4,18 @@
 
 .main {
   display: block;
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-10));
+}
+
+/* Skip-link target, not a control: the link paints the focus ring, so main
+   draws none when it receives programmatic focus. */
+.main:focus {
+  outline: none;
 }
 
 .hero {
-  padding: var(--space-8) 0;
+  padding-block: var(--space-8) var(--space-12);
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
 }
 
 .heroGrid {
@@ -17,16 +25,26 @@
 }
 
 .title {
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
   font-size: var(--font-size-3xl);
-  font-weight: var(--font-weight-extra);
-  line-height: var(--leading-tight);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-tight);
   color: var(--color-text-strong);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .lead {
   margin-top: var(--space-3);
   margin-bottom: var(--space-5);
+  max-width: 60ch;
+  font-size: var(--font-size-lg);
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-body);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .artPanel {
@@ -36,19 +54,24 @@
 }
 
 .section {
-  padding: var(--space-6) 0;
+  padding-block: var(--space-12);
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
 }
 
 .points {
   display: grid;
   gap: var(--space-2);
+  max-width: 68ch;
   margin-top: var(--space-3);
   padding-left: var(--space-5);
   color: var(--color-text-body);
 }
 
-.points li {
-  line-height: var(--leading-normal);
+.point {
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .steps {
@@ -77,19 +100,26 @@
 .stepTitle {
   margin-top: var(--space-2);
   font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-snug);
   color: var(--color-text-strong);
+  overflow-wrap: anywhere;
 }
 
 .stepText {
   margin-top: var(--space-1);
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-body);
-  line-height: var(--leading-normal);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .faqList {
   display: grid;
   gap: var(--space-2);
+  max-width: 75rem;
   margin-top: var(--space-3);
 }
 
@@ -105,39 +135,69 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  min-height: var(--touch-min);
-  font-weight: var(--font-weight-bold);
+  min-height: var(--touch-comfort);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-strong);
   cursor: pointer;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.faqSummary:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .faqAnswer {
-  padding: 0 var(--space-4) var(--space-3);
+  max-width: 68ch;
+  padding: 0 var(--space-4) var(--space-4);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-body);
-  line-height: var(--leading-normal);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .cta {
-  padding: var(--space-8) 0;
+  padding-block: var(--space-12);
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
   text-align: center;
 }
 
 .ctaTitle {
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
   font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-extra);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-snug);
   color: var(--color-text-strong);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .ctaText {
-  margin-top: var(--space-2);
-  margin-bottom: var(--space-4);
+  max-width: 60ch;
+  margin: var(--space-2) auto var(--space-4);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-body);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .ctaMore {
   margin-top: var(--space-4);
   margin-bottom: var(--space-2);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-relaxed);
   color: var(--color-text-muted);
+  text-wrap: pretty;
 }
 
 .siblings {
@@ -150,21 +210,27 @@
 }
 
 .siblingLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-link);
-  font-weight: var(--font-weight-bold);
   text-decoration: underline;
   text-underline-offset: var(--space-1);
 }
 
 .siblingLink:focus-visible {
-  outline: 2px solid var(--color-ring-focus);
+  outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
   border-radius: var(--radius-xs);
 }
 
 @media (min-width: 768px) {
   .hero {
-    padding: var(--space-10) 0;
+    padding-block: var(--space-12) var(--space-16);
   }
 
   .heroGrid {
@@ -176,17 +242,35 @@
     font-size: var(--font-size-4xl);
   }
 
-  .section {
-    padding: var(--space-8) 0;
+  .section,
+  .cta {
+    padding-block: var(--space-16);
   }
 
   .steps {
     grid-template-columns: repeat(2, 1fr);
     gap: var(--space-6);
   }
+
+  .stepTitle {
+    font-size: var(--font-size-xl);
+  }
+
+  .ctaTitle {
+    font-size: var(--font-size-3xl);
+  }
 }
 
-@media (min-width: 1080px) {
+@media (min-width: 1024px) {
+  .hero {
+    padding-block: var(--space-12) var(--space-20);
+  }
+
+  .section,
+  .cta {
+    padding-block: var(--space-20);
+  }
+
   .steps {
     grid-template-columns: repeat(4, 1fr);
   }

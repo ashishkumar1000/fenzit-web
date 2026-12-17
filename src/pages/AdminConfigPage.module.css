@@ -6,11 +6,9 @@
   --color-primary-soft: #e9f2ff;
   --color-text-strong: #172b4d;
   --color-text-body: #44546f;
-  --color-text-muted: #626f86;
   --color-border-subtle: #cce0ff;
   --color-border-default: #b3b9c4;
   --color-surface-sunken: #e9f2ff;
-  --color-ring-focus: #388bff;
   --color-success: #1f845a;
   --color-warning: #cf9f02;
   display: grid;
@@ -33,14 +31,14 @@
   margin: 0;
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
-  color: #cce0ff;
+  color: var(--color-text-on-color);
 }
 
 .title {
   margin: 0;
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: normal;
+  letter-spacing: var(--tracking-normal);
   color: #fff;
 }
 
@@ -109,6 +107,11 @@
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-strong);
+}
+
+.backLink:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 .backLink {

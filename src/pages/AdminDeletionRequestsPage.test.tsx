@@ -70,6 +70,16 @@ function renderQueue(): void {
 }
 
 describe("Deletion requests: resolving is final, so it asks first", () => {
+  it("heads the page h1 then its list card at h2, never skipping a level", async () => {
+    renderQueue();
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Delete requests" });
+    expect(h1.textContent).toBe("Delete requests");
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Deletion requests" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("heading").map((h) => Number(h.tagName.slice(1)))).toEqual([1, 2]);
+  });
+
   it("shows the consequence on the first press and posts nothing", async () => {
     renderQueue();
     const mark = await screen.findByRole("button", { name: /Mark request from Asha Rao as done/ });

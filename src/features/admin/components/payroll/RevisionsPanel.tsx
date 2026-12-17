@@ -108,7 +108,11 @@ export function RevisionsPanel({
       ) : (
         <>
           {summary === null ? null : <SummaryBand summary={summary} />}
-          <DataTable columns={["Employee", "Starts from", "Monthly gross", "Change"]} rows={rows} />
+          <DataTable
+            label="Salary revisions table"
+            columns={["Employee", "Starts from", "Monthly gross", "Change"]}
+            rows={rows}
+          />
           <p className={styles.hint}>
             <Info size={14} strokeWidth={1.75} aria-hidden="true" />A revision dated after the 1st
             is first paid from the next month&rsquo;s salary run.

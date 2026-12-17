@@ -1,6 +1,6 @@
 .section {
-  padding: var(--space-6) 0;
-  scroll-margin-top: var(--space-16);
+  padding-block: var(--space-12);
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
   background: var(--color-surface-sunken);
 }
 
@@ -36,6 +36,8 @@
   height: var(--touch-large);
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-primary);
   background: var(--color-primary-soft);
   border-radius: var(--radius-md);
@@ -46,8 +48,10 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-3);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-normal);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
 }
@@ -73,12 +77,19 @@
 .title {
   margin-top: 0;
   font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-snug);
   color: var(--color-text-strong);
+  overflow-wrap: anywhere;
 }
 
 .text {
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-body);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 /* Example data. Muted and flat, so it reads as a picture of the app, not as content. */
@@ -88,6 +99,7 @@
   background: var(--color-surface-sunken);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-md);
+  line-height: var(--leading-snug);
 }
 
 .previewRow {
@@ -170,15 +182,23 @@
 
 @media (min-width: 768px) {
   .section {
-    padding: var(--space-8) 0;
+    padding-block: var(--space-16);
   }
 
   .card {
     padding: var(--space-6);
   }
+
+  .title {
+    font-size: var(--font-size-xl);
+  }
 }
 
 @media (min-width: 1024px) {
+  .section {
+    padding-block: var(--space-20);
+  }
+
   .list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-6);

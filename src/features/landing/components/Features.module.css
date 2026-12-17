@@ -1,6 +1,6 @@
 .section {
-  padding: var(--space-6) 0;
-  scroll-margin-top: var(--space-16);
+  padding-block: var(--space-12);
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
 }
 
 .list {
@@ -30,20 +30,29 @@
 
 .title {
   font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-snug);
   color: var(--color-text-strong);
+  overflow-wrap: anywhere;
 }
 
 .text {
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-body);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .pill {
   display: inline-flex;
   align-items: center;
   padding: var(--space-1) var(--space-3);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-normal);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
 }
@@ -75,6 +84,7 @@
   background: var(--color-surface-sunken);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-md);
+  line-height: var(--leading-snug);
 }
 
 .previewHead {
@@ -199,21 +209,24 @@
   align-items: center;
   min-height: var(--touch-min);
   margin-top: var(--space-4);
-  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-link);
   text-decoration: underline;
   text-underline-offset: var(--space-1);
 }
 
 .more:focus-visible {
-  outline: 2px solid var(--color-ring-focus);
+  outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
   border-radius: var(--radius-xs);
 }
 
 @media (min-width: 768px) {
   .section {
-    padding: var(--space-8) 0;
+    padding-block: var(--space-16);
   }
 
   .list {
@@ -223,5 +236,15 @@
 
   .card {
     padding: var(--space-6);
+  }
+
+  .title {
+    font-size: var(--font-size-xl);
+  }
+}
+
+@media (min-width: 1024px) {
+  .section {
+    padding-block: var(--space-20);
   }
 }

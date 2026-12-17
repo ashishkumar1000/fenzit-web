@@ -4,7 +4,12 @@ import type { adminJobsLoader } from "../features/admin/adminBrowseLoaders";
 import { humanize } from "../features/admin/status";
 import { PageHeader } from "../features/admin/components/PageHeader";
 import { SectionCard } from "../features/admin/components/SectionCard";
-import { DataTable, TableSkeleton, type TableCell } from "../features/admin/components/Table";
+import {
+  DataTable,
+  TableScroll,
+  TableSkeleton,
+  type TableCell,
+} from "../features/admin/components/Table";
 import { Tabs } from "../features/admin/components/Tabs";
 import { fmtWhen } from "../features/admin/format";
 import { MemberJobsCards } from "../features/admin/MemberJobsCards";
@@ -32,7 +37,7 @@ import {
   ClipboardListIcon,
   ZapIcon,
 } from "../components/ui/consoleIcons";
-import { RolePill } from "../features/admin/components/RolePill";
+import { HeadingWithRole } from "../features/admin/components/HeadingWithRole";
 import { useIsOwner } from "../features/admin/useIsOwner";
 import { EmptyState } from "../features/admin/components/EmptyState";
 import { LoadFailed } from "../features/admin/components/LoadFailed";
@@ -185,7 +190,7 @@ function MemberJobsSection({
         : (EMPTY_STATUS_LINES[status] ?? `No ${chipLabel} jobs.`);
 
   return (
-    <SectionCard title="My Jobs" meta={meta}>
+    <SectionCard title="My Jobs" meta={meta} headingLevel={2}>
       <nav className={styles.chips} aria-label="Filter jobs by status">
         {[
           "",
@@ -239,6 +244,7 @@ function MemberJobsSection({
         </nav>
       </div>
       <DataTable
+        label="Jobs table"
         columns={[
           "Job Details",
           "Customer",
@@ -327,7 +333,7 @@ export function AdminJobsPage() {
         <TopBar />
         <div className={styles.stack}>
           <Tabs basePath={JOBS_PATH} tabs={baseTabs} current={data.tab} />
-          <SectionCard title="Jobs">
+          <SectionCard title="Jobs" headingLevel={2}>
             <LoadFailed art={<SectionUnavailableArt />} retryLabel="Try Again">
               We could not load the job list.
             </LoadFailed>
@@ -420,7 +426,7 @@ export function AdminJobsPage() {
             />
           ) : null}
           {data.tab === "report" ? (
-            <SectionCard title="Job Activity Report">
+            <SectionCard title="Job Activity Report" headingLevel={2}>
               <ReportExportCard
                 reportType="technician_job_activity"
                 history={data.history}
@@ -513,9 +519,9 @@ export function AdminJobsPage() {
           <TableSkeleton rows={6} />
         ) : (
           <>
-            <div className={styles.tableWrap}>
+            <TableScroll label="Jobs table" className={styles.tableWrap}>
               <JobsTable rows={result.data} />
-            </div>
+            </TableScroll>
             <footer className={styles.tableFooter}>
               <p className={styles.showing}>
                 Showing {from} to {to} of {result.total} {result.total === 1 ? "job" : "jobs"}
@@ -538,10 +544,9 @@ function OwnerHeader({ selfName }: { selfName: string | null }) {
   return (
     <header className={styles.pageHead}>
       <div>
-        <h1 className={styles.heading}>
+        <HeadingWithRole headingClassName={styles.heading} isOwner={isOwner}>
           {selfName === null ? "Hello" : `Hello, ${selfName}`}
-          <RolePill role="company_admin" isOwner={isOwner} size="heading" />
-        </h1>
+        </HeadingWithRole>
         <p className={styles.lede}>
           Create jobs, assign them to employees and track every job until it is completed.
         </p>

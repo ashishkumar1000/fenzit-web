@@ -152,6 +152,7 @@ describe("AdminAttendancePage: the month tab", () => {
   it("lists each employee's summary under the server's range", async () => {
     renderAttendance();
     const month = await card("Attendance this month");
+    expect(within(month).getByRole("table", { name: "Attendance table" })).toBeInTheDocument();
     const priya = within(month).getByText("Priya Nair").closest("tr");
     if (priya === null) throw new Error("no row for Priya");
     // The name opens the employee's profile (owner request, 2026-11-28) —
@@ -205,6 +206,17 @@ describe("AdminAttendancePage: the report tab", () => {
     expect(
       within(report).getByText(/A PDF showing attendance for all offices/),
     ).toBeInTheDocument();
+    expect(
+      within(report).getByRole("heading", { level: 2, name: "Attendance report" }),
+    ).toBeInTheDocument();
+    expect(
+      within(report).getByRole("heading", { level: 3, name: "Previous Attendance Reports" }),
+    ).toBeInTheDocument();
+    // The report card's history title is an h3 beneath its h2 — no skipped level.
+    const levels = screen.getAllByRole("heading").map((h) => Number(h.tagName.slice(1)));
+    for (let i = 1; i < levels.length; i++) {
+      expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
+    }
     expect(screen.queryByText("Priya Nair")).toBeNull();
     // A tab the user never opened costs nothing.
     expect(sentRequests().some((r) => r.url.includes("/attendance/monthly"))).toBe(false);
@@ -295,11 +307,23 @@ describe("AdminAttendancePage: the owner's console shell", () => {
     renderAttendance();
     await card("Attendance this month");
     // The greeting is the loader's users/me name ("Ravi Kumar"), not the
-    // session's short name ("Ravi").
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Hello, Ravi Kumar");
-    expect(screen.getByText("Owner")).toBeTruthy();
+    // session's short name ("Ravi"). The Owner pill is beside the heading,
+    // never part of its accessible name.
+    const heading = screen.getByRole("heading", { level: 1, name: "Hello, Ravi Kumar" });
+    expect(heading.textContent).toBe("Hello, Ravi Kumar");
+    const pill = screen.getByText("Owner");
+    expect(heading.contains(pill)).toBe(false);
+    expect(heading.parentElement?.contains(pill)).toBe(true);
     expect(screen.getByLabelText("Breadcrumb").textContent).toBe("Console›Attendance");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    // The month card is the h2 under the greeting — no skipped level.
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Attendance this month" }),
+    ).toBeInTheDocument();
+    const levels = screen.getAllByRole("heading").map((h) => Number(h.tagName.slice(1)));
+    for (let i = 1; i < levels.length; i++) {
+      expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
+    }
   });
 
   it("sums the whole roster into the four tally tiles", async () => {

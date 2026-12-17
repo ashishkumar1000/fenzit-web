@@ -72,7 +72,7 @@
    last one is filled, as the design shows. */
 .list[data-variant="card"] .check {
   box-sizing: content-box;
-  padding: 4px;
+  padding: var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--color-status-done-bg);
 }

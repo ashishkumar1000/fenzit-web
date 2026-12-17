@@ -1,0 +1,21 @@
+.art {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
+  --art-ink: var(--color-primary);
+  --art-tint: var(--color-primary-soft);
+  --art-surface: var(--color-surface-card);
+  --art-paper: var(--color-surface-page);
+  --art-accent: var(--color-status-done-solid);
+}
+
+@media (forced-colors: active) {
+  .art {
+    --art-ink: CanvasText;
+    --art-tint: Canvas;
+    --art-surface: Canvas;
+    --art-paper: Canvas;
+    --art-accent: Highlight;
+  }
+}

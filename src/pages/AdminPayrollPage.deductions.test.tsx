@@ -20,6 +20,23 @@ async function openYourOwn(): Promise<void> {
 }
 
 describe("Payroll: deduction heads", () => {
+  it("keeps the deductions tab outline descending: h1 Salary, h2 cards, nested h3s", async () => {
+    renderPayrollAt("/admin/company/payroll?tab=deductions");
+    await screen.findByText("PF Deduction");
+    // The role pill is outside the h1, so its accessible name is only Salary.
+    const h1 = screen.getByRole("heading", { level: 1, name: "Salary" });
+    expect(h1.textContent).toBe("Salary");
+    expect(screen.getByRole("heading", { level: 2, name: "PF Deduction" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "ESI Deduction" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Change a government deduction" }),
+    ).toBeInTheDocument();
+    const levels = screen.getAllByRole("heading").map((h) => Number(h.tagName.slice(1)));
+    for (let i = 1; i < levels.length; i++) {
+      expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
+    }
+  });
+
   it("renders flat and percent rows with their basis", async () => {
     payroll.heads = [
       {

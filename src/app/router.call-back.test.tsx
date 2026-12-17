@@ -10,6 +10,7 @@ import {
   setRespond,
   useApiBase,
 } from "../testing/fetchMock";
+import contactStyles from "../features/landing/components/ContactForms.module.css";
 import { routes } from "./router";
 
 // The home route binds the call-back action directly — the early-access intent
@@ -51,6 +52,18 @@ describe("the home route's call-back action", () => {
       "href",
       "/privacy-policy",
     );
+  });
+
+  it("wraps the dial select and phone input in the focus-ring phone box", async () => {
+    renderHome();
+
+    const phone = await screen.findByLabelText("Phone number");
+    const box = phone.parentElement;
+    expect(box).not.toBeNull();
+    expect((box?.className ?? "").split(/\s+/).filter(Boolean)).toContain(contactStyles.phoneBox);
+    const dial = document.getElementById("contact-dial");
+    expect(dial).not.toBeNull();
+    expect(box?.contains(dial)).toBe(true);
   });
 
   it("sends a submitted call-back form to /api/v1/contact-requests as a call_back", async () => {

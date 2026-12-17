@@ -1,0 +1,24 @@
+.motif {
+  display: block;
+  width: 100%;
+  height: 100%;
+  --feat-ink: var(--color-primary);
+  --feat-mid: color-mix(in srgb, var(--color-primary) 70%, var(--color-primary-soft));
+  --feat-tint: var(--color-primary-soft);
+  --feat-surface: var(--color-surface-card);
+  --feat-line: var(--color-border-default);
+  --feat-soft: var(--color-border-subtle);
+  --feat-green: var(--color-status-done-solid);
+}
+
+@media (forced-colors: active) {
+  .motif {
+    --feat-ink: CanvasText;
+    --feat-mid: CanvasText;
+    --feat-tint: Canvas;
+    --feat-surface: Canvas;
+    --feat-line: CanvasText;
+    --feat-soft: CanvasText;
+    --feat-green: Highlight;
+  }
+}

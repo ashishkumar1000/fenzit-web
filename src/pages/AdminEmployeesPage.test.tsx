@@ -183,6 +183,7 @@ describe("AdminEmployeesPage: who gets the control (CAP-1)", () => {
   it("offers job settings on employee rows only — owner and viewer read em dashes", async () => {
     renderEmployees();
     await screen.findByText("Asha V");
+    expect(screen.getByRole("table", { name: "Employees table" })).toBeInTheDocument();
     // The owner's name also shows in the sidebar chip; the row cell is scoped.
     const ownerRow = screen.getByRole("cell", { name: /Ravi Kumar/ }).closest("tr");
     expect(within(ownerRow as HTMLElement).queryByRole("button")).toBeNull();

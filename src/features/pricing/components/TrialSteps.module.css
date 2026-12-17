@@ -76,3 +76,13 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.card,
+.title,
+.body,
+.footer,
+.badge {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

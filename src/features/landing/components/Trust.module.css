@@ -1,6 +1,6 @@
 .section {
-  padding: var(--space-6) 0;
-  scroll-margin-top: var(--space-16);
+  padding-block: var(--space-12);
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
 }
 
 .list {
@@ -18,6 +18,7 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
+  line-height: var(--leading-relaxed);
   color: var(--color-text-body);
 }
 
@@ -30,11 +31,17 @@
 
 @media (min-width: 768px) {
   .section {
-    padding: var(--space-8) 0;
+    padding-block: var(--space-16);
   }
 
   .list {
     grid-template-columns: repeat(3, 1fr);
     gap: var(--space-8);
+  }
+}
+
+@media (min-width: 1024px) {
+  .section {
+    padding-block: var(--space-20);
   }
 }

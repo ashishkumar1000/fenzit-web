@@ -122,7 +122,11 @@ export function ComponentsPanel({
               )}
             </p>
           </div>
-          <DataTable columns={["Component", "Status", "Actions"]} rows={tableRows} />
+          <DataTable
+            label="Salary components table"
+            columns={["Component", "Status", "Actions"]}
+            rows={tableRows}
+          />
           <div className={styles.footer}>
             <span>
               {plural(rows.length, "component", "components")} · {activeCount} active · Basic:{" "}
@@ -205,7 +209,7 @@ function AddComponentForm({ close }: { close: () => void }) {
           "{name.trim()}" has been added successfully.
         </p>
         <div className={dialogStyles.dialogActions}>
-          <button type="button" className={dialogStyles.saveButton} onClick={close}>
+          <button type="button" className={dialogStyles.saveButton} onClick={close} autoFocus>
             Close
           </button>
         </div>
@@ -231,6 +235,7 @@ function AddComponentForm({ close }: { close: () => void }) {
         autoComplete="off"
         maxLength={60}
         hint="Enter the name of this salary component."
+        autoFocus
       />
       <label className={dialogStyles.switchRow}>
         <input
@@ -345,6 +350,9 @@ function ComponentEditControl({ component }: { component: SalaryComponentView })
             maxLength={60}
             hint="Enter the name of this salary component."
             error={nameCleared ? "Please enter a component name." : undefined}
+            /* Only while the dialog is open: the form stays mounted when it
+               closes, and a closed dialog must never pull focus. */
+            autoFocus={openCount > 0}
           />
           <label className={dialogStyles.switchRow}>
             <input

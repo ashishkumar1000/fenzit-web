@@ -1,9 +1,16 @@
-/* No bottom padding: the next section (Get the app) already adds its own space above. */
 .section {
-  padding: var(--space-6) 0 0;
-  scroll-margin-top: var(--space-16);
+  padding-block: var(--space-12);
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
 }
 
-.form {
-  margin-top: var(--space-6);
+@media (min-width: 768px) {
+  .section {
+    padding-block: var(--space-16);
+  }
+}
+
+@media (min-width: 1024px) {
+  .section {
+    padding-block: var(--space-20);
+  }
 }

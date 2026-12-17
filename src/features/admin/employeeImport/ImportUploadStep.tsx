@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Calendar, CircleCheck, Download, List, Upload } from "lucide-react";
 import { SkeletonBlock } from "../../../components/ui/Skeleton";
+import { REVIEW_COLUMNS } from "./reviewColumns";
 import styles from "./ImportUploadStep.module.css";
 
 /** The client checks only the type and the 5 MB size. The server is the real check. */
@@ -77,7 +78,9 @@ export function ImportUploadStep({
         <ul className={styles.facts}>
           <li>
             <List size={18} aria-hidden="true" />
-            <span>20 columns. Only 2 are required: Full name and Mobile number.</span>
+            <span>
+              {REVIEW_COLUMNS.length} columns. Only 2 are required: Full name and Mobile number.
+            </span>
           </li>
           <li>
             <Calendar size={18} aria-hidden="true" />

@@ -15,6 +15,7 @@
 .label {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
   color: var(--color-text-body);
 }
 
@@ -40,7 +41,7 @@
   );
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
-  line-height: 1.2;
+  line-height: var(--leading-tight);
   color: var(--color-text-muted);
   white-space: nowrap;
 }
@@ -77,6 +78,7 @@
   /* 16px or more: iOS Safari zooms in on any focused input with smaller text. */
   font-family: inherit;
   font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
   color: var(--color-text-strong);
   background: var(--field-fill);
   border: 1px solid var(--color-border-default);
@@ -128,18 +130,24 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
+  max-width: 68ch;
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
   color: var(--color-text-muted);
+  text-wrap: pretty;
 }
 
 .hintIcon {
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-block-start: calc((var(--leading-normal) * var(--font-size-sm) - 16px) / 2);
 }
 
 .error {
+  max-width: 68ch;
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
   color: var(--color-danger);
+  text-wrap: pretty;
 }
 
 /* With a prefix, one box holds the prefix and the text. The border moves from the input to the box. */

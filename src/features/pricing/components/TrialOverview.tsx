@@ -1,45 +1,31 @@
 import { Clock, Route } from "lucide-react";
-import { CheckBadgeIcon } from "../PerkIcons";
 import { LinkButton } from "../../../components/ui/LinkButton";
-import { TRIAL_FEATURES } from "../pricingContent";
+import { CheckBadgeIcon } from "../PerkIcons";
+import {
+  PRICING_ACTIONS,
+  PRICING_LINKS,
+  PRICING_SAMPLE,
+  PRICING_TRIAL,
+  TRIAL_INCLUDES,
+} from "../pricingCopy";
 import styles from "./TrialOverview.module.css";
 
-// Sample rows for the live simulator. Mock data until real account figures are wired in.
-const SIMULATOR_ROWS = [
-  {
-    key: "checkin",
-    icon: Clock,
-    title: "Office check-in",
-    detail: "Inside the office area",
-    status: "Active",
-  },
-  {
-    key: "updates",
-    icon: Route,
-    title: "Live job updates",
-    detail: "Everyone on a job sees changes right away",
-    status: "Live",
-  },
-];
-
-/** The 180-day trial card, with a mock live simulator beside it. */
+/** The free-trial card, with an honest sample panel beside it. */
 export function TrialOverview() {
   return (
     <section className={styles.section} aria-labelledby="trial-title">
       <div className={styles.card}>
         <div className={styles.copy}>
           <p className={styles.badge}>
-            <span>100% free trial</span>
-            <span className={styles.badgeTier}>Plan: all features</span>
+            <span>{PRICING_TRIAL.badge}</span>
+            <span className={styles.badgeTier}>{PRICING_TRIAL.badgeNote}</span>
           </p>
           <h2 id="trial-title" className={styles.title}>
-            180 days free for every team
+            {PRICING_TRIAL.title}
           </h2>
-          <p className={styles.text}>
-            Your team can use everything on our features page for the first 180 days.
-          </p>
-          <ul className={styles.features}>
-            {TRIAL_FEATURES.map((feature) => (
+          <p className={styles.text}>{PRICING_TRIAL.text}</p>
+          <ul className={styles.features} role="list">
+            {TRIAL_INCLUDES.map((feature) => (
               <li key={feature} className={styles.feature}>
                 <CheckBadgeIcon className={styles.featureIcon} />
                 <span>{feature}</span>
@@ -47,36 +33,45 @@ export function TrialOverview() {
             ))}
           </ul>
           <div className={styles.actions}>
-            <LinkButton to="/features" variant="primary">
-              See the features
+            <LinkButton
+              to={PRICING_LINKS.features}
+              variant="primary"
+              className={styles.actionButton}
+            >
+              {PRICING_ACTIONS.seeFeatures}
             </LinkButton>
-            <LinkButton to="/book-demo" variant="secondary">
-              Book a demo
+            <LinkButton
+              to={PRICING_LINKS.bookDemo}
+              variant="secondary"
+              className={styles.actionButton}
+            >
+              {PRICING_ACTIONS.bookDemo}
             </LinkButton>
           </div>
         </div>
 
-        <aside className={styles.simulator} aria-label="Sample simulator">
+        <div className={styles.simulator} role="group" aria-label={PRICING_SAMPLE.caption}>
           <div className={styles.simHead}>
             <span className={styles.dots} aria-hidden="true" />
-            <span className={styles.simLabel}>Sample view · 180 days</span>
+            <span className={styles.simLabel}>{PRICING_SAMPLE.label}</span>
           </div>
-          <ul className={styles.rows}>
-            {SIMULATOR_ROWS.map((row) => (
-              <li key={row.key} className={styles.row}>
-                <row.icon className={styles.rowIcon} aria-hidden="true" focusable="false" />
-                <div className={styles.rowText}>
-                  <span className={styles.rowTitle}>{row.title}</span>
-                  <span className={styles.rowDetail}>{row.detail}</span>
-                </div>
-                <span className={styles.rowStatus}>{row.status}</span>
-              </li>
-            ))}
+          <ul className={styles.rows} role="list">
+            {PRICING_SAMPLE.rows.map((row) => {
+              const Icon = row.key === "attendance" ? Clock : Route;
+              return (
+                <li key={row.key} className={styles.row}>
+                  <Icon className={styles.rowIcon} aria-hidden="true" focusable="false" />
+                  <div className={styles.rowText}>
+                    <span className={styles.rowTitle}>{row.title}</span>
+                    <span className={styles.rowDetail}>{row.detail}</span>
+                  </div>
+                  <span className={styles.rowStatus}>{row.status}</span>
+                </li>
+              );
+            })}
           </ul>
-          <p className={styles.note}>
-            No contract to sign. We show prices only after the trial. You can cancel before day 180.
-          </p>
-        </aside>
+          <p className={styles.note}>{PRICING_SAMPLE.note}</p>
+        </div>
       </div>
     </section>
   );

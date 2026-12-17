@@ -129,6 +129,13 @@
   color: var(--color-primary);
 }
 
+.addRevisionButton:focus-visible,
+.addButton:focus-visible,
+.editButton:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
 /* The header's right side: the one action and the tip that explains it. */
 .revisionsActions {
   display: inline-flex;
@@ -317,7 +324,7 @@
 .revisionNote {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
 }
 
 .tableWrap {
@@ -331,7 +338,7 @@
   border-radius: var(--radius-pill);
   background: var(--color-primary-soft);
   color: var(--color-primary);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
 }

@@ -135,6 +135,15 @@
   background: var(--color-primary-soft);
 }
 
+.option input[type="radio"]:focus-visible {
+  outline: none;
+}
+
+.option:has(input:focus-visible) {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
 /* The picked convention wears the leave policy's blue: its glyph sits on a
    solid primary tile and its name goes primary, so the choice reads at a
    glance rather than by the border alone. */

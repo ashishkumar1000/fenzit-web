@@ -9,7 +9,7 @@ import { PageHeader } from "../features/admin/components/PageHeader";
 import { RegionTableSkeleton } from "../features/admin/components/RegionSkeleton";
 import { Tabs } from "../features/admin/components/Tabs";
 import { SkeletonSlot } from "../components/ui/Skeleton";
-import { RolePill } from "../features/admin/components/RolePill";
+import { HeadingWithRole } from "../features/admin/components/HeadingWithRole";
 import { ComponentsPanel } from "../features/admin/components/payroll/ComponentsPanel";
 import { StructuresPanel } from "../features/admin/components/payroll/StructuresPanel";
 import { DeductionSections } from "../features/admin/components/payroll/DeductionSections";
@@ -103,10 +103,14 @@ export function AdminPayrollPage() {
         <TopBar />
         <header className={styles.pageHead}>
           <div>
-            <h1 className={styles.heading} ref={headingRef} tabIndex={-1}>
+            <HeadingWithRole
+              headingClassName={styles.heading}
+              isOwner={data.isOwner}
+              headingRef={headingRef}
+              tabIndex={-1}
+            >
               Salary
-              <RolePill role="company_admin" isOwner={data.isOwner} size="heading" />
-            </h1>
+            </HeadingWithRole>
             <p className={styles.lede}>
               Set up how employee salaries are calculated and paid. Manage salary details,
               deductions and extra payments from here.

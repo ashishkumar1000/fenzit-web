@@ -182,7 +182,7 @@ export function DeductionSections({
                   <SlidersHorizontal size={18} />
                 </span>
                 <div className={styles.overrideText}>
-                  <h3 className={styles.overrideTitle}>Change a government deduction</h3>
+                  <h2 className={styles.overrideTitle}>Change a government deduction</h2>
                   <p className={styles.overrideLede}>
                     Set what one employee pays for PF, ESI or income tax in this month only. The
                     next month returns to the company rule.

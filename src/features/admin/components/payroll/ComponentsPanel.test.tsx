@@ -1,5 +1,7 @@
-import { afterEach, describe, expect, it } from "bun:test";
-import { screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { ComponentsPanel } from "./ComponentsPanel";
 import { payrollComponent, defaultComponents } from "../../../../testing/payrollPageKit";
 import { renderRouted, resetFake } from "../../../../testing/extrasKit";
@@ -40,7 +42,7 @@ describe("Components panel: first run", () => {
         components={{ ok: true, data: [payrollComponent("c-1", "Basic salary", true)] }}
       />,
     );
-    const table = screen.getByRole("table");
+    const table = screen.getByRole("table", { name: "Salary components table" });
     expect(within(table).getByText("Basic salary")).toBeInTheDocument();
     expect(screen.queryByText(EMPTY_TITLE)).toBeNull();
     expect(screen.queryByText(EMPTY_GUIDANCE)).toBeNull();
@@ -122,5 +124,60 @@ describe("Components panel: first run", () => {
     expect(screen.getByText("No component is marked Basic.")).toBeInTheDocument();
     expect(screen.queryByText(/Basic salary is the main part of your salary/)).toBeNull();
     expect(screen.getByText("1 component · 1 active · Basic: none in use")).toBeInTheDocument();
+  });
+});
+
+describe("Components panel: dialog focus and touch targets", () => {
+  const originalShowModal = HTMLDialogElement.prototype.showModal;
+  const originalClose = HTMLDialogElement.prototype.close;
+
+  // happy-dom has no modal dialog stack; the component only needs open/close.
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function showModal() {
+      this.setAttribute("open", "");
+    };
+    HTMLDialogElement.prototype.close = function close() {
+      this.removeAttribute("open");
+    };
+  });
+
+  afterEach(() => {
+    HTMLDialogElement.prototype.showModal = originalShowModal;
+    HTMLDialogElement.prototype.close = originalClose;
+  });
+
+  it("opens the Edit dialog with focus in the Component Name field, and never steals it on load", () => {
+    renderRouted(<ComponentsPanel components={{ ok: true, data: defaultComponents() }} />);
+    expect(document.activeElement).toBe(document.body);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
+    const dialog = document.querySelector("dialog[open]") as HTMLElement;
+    expect(dialog).not.toBeNull();
+    const nameField = within(dialog).getByLabelText("Component Name");
+    expect(document.activeElement).toBe(nameField);
+  });
+
+  it("opens the Add dialog with focus in the Component Name field", () => {
+    renderRouted(<ComponentsPanel components={{ ok: true, data: [] }} />);
+    expect(document.activeElement).toBe(document.body);
+
+    fireEvent.click(screen.getByRole("button", { name: "Add Salary Component" }));
+    const dialog = document.querySelector("dialog[open]") as HTMLElement;
+    expect(dialog).not.toBeNull();
+    expect(document.activeElement).toBe(within(dialog).getByLabelText("Component Name"));
+  });
+
+  it("gives the shared dialog buttons 44px height and 14px text, and 44px checkbox rows", () => {
+    const css = readFileSync(join(import.meta.dir, "..", "JobSettingsDialog.module.css"), "utf8");
+    const rule = (selector: string) => {
+      const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+    };
+    for (const selector of [".quietButton", ".saveButton"]) {
+      const body = rule(selector);
+      expect(body).toMatch(/min-height:\s*var\(--touch-min\)/);
+      expect(body).toMatch(/font-size:\s*var\(--font-size-sm\)/);
+    }
+    expect(rule(".switchRow")).toMatch(/min-height:\s*var\(--touch-min\)/);
   });
 });

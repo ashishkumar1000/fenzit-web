@@ -330,6 +330,7 @@ describe("AdminJobsPage: the New job card follows the create switch (CAP-2)", ()
     writeSession({ token: "tok-1", name: "Priya" });
     renderJobs();
     const newJob = await card("New job");
+    expect(screen.getByRole("heading", { level: 2, name: "New job" })).toBeInTheDocument();
     expect(within(newJob).getByRole("link", { name: "Create Job" })).toHaveAttribute(
       "href",
       "/admin/me/new-job",
@@ -725,8 +726,11 @@ describe("AdminJobsPage: the owner's console jobs tab", () => {
 
   it("greets the owner, wears the Owner pill and breadcrumbs the console with a single h1", async () => {
     await renderOwnerJobs();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Hello, Beta Yela");
-    expect(screen.getByText("Owner")).toBeTruthy();
+    const heading = screen.getByRole("heading", { level: 1, name: "Hello, Beta Yela" });
+    expect(heading.textContent).toBe("Hello, Beta Yela");
+    const pill = screen.getByText("Owner");
+    expect(heading.contains(pill)).toBe(false);
+    expect(heading.parentElement?.contains(pill)).toBe(true);
     expect(screen.getByLabelText("Breadcrumb").textContent).toBe("Console›Jobs");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
@@ -1042,6 +1046,12 @@ describe("AdminJobsPage: the owner's console jobs tab", () => {
     );
     renderJobs("/admin/company/jobs?tab=report");
     await screen.findByText("Previous Job Activity Reports");
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Job Activity Report" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Previous Job Activity Reports" }),
+    ).toBeInTheDocument();
     // The scope rides the row's meta line, so match its leading count.
     expect(screen.getByText(/^1 Employee · Created:/)).toBeTruthy();
     expect(screen.getByText(/^3 Employees · Created:/)).toBeTruthy();

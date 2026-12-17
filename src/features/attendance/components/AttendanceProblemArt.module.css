@@ -1,0 +1,23 @@
+.art {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
+  --art-ink: var(--color-primary);
+  --art-tint: var(--color-primary-soft);
+  --art-surface: var(--color-surface-card);
+  --art-paper: var(--color-surface-page);
+  --art-warn: var(--color-status-rejected-fg);
+  --art-warn-tint: var(--color-status-rejected-bg);
+}
+
+@media (forced-colors: active) {
+  .art {
+    --art-ink: CanvasText;
+    --art-tint: Canvas;
+    --art-surface: Canvas;
+    --art-paper: Canvas;
+    --art-warn: CanvasText;
+    --art-warn-tint: Canvas;
+  }
+}

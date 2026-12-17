@@ -56,6 +56,7 @@ export function MeReportCard({
   return (
     <SectionCard
       title="My Job Activity"
+      headingLevel={2}
       meta={
         report.ok
           ? `${fmtDay(report.data.range.from)} to ${fmtDay(report.data.range.to)}`
@@ -102,6 +103,7 @@ export function MeRejectedCard({
   return (
     <SectionCard
       title="My Rejected Jobs"
+      headingLevel={2}
       meta={
         rejected.ok
           ? rejectedMore

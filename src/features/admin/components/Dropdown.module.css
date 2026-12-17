@@ -26,7 +26,7 @@
   background: var(--field-label-bg, var(--color-surface-card));
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
-  line-height: 1.2;
+  line-height: var(--leading-tight);
   color: var(--color-text-muted);
   white-space: nowrap;
   pointer-events: none;

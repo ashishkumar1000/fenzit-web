@@ -14,9 +14,9 @@
 
 .avg {
   font-size: var(--font-size-4xl);
-  font-weight: var(--font-weight-extra);
+  font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-tight);
-  line-height: 1;
+  line-height: var(--leading-display);
   color: var(--color-text-strong);
   font-variant-numeric: tabular-nums;
 }
@@ -50,7 +50,7 @@
 }
 
 .numLabel {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;

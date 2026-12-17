@@ -72,7 +72,7 @@
   padding: var(--space-3) var(--space-5);
   background: var(--color-surface-sunken);
   color: var(--color-text-muted);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
@@ -132,6 +132,11 @@
 .monthLink:hover,
 .monthLink:focus-visible {
   text-decoration: underline;
+}
+
+.monthLink:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 /* The newest calculation, and the lock: badges, not controls. */
@@ -243,6 +248,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  min-height: var(--space-6);
   color: var(--color-text-link);
   font-size: var(--font-size-sm);
   text-decoration: none;
@@ -251,6 +257,11 @@
 .viewMore:hover,
 .viewMore:focus-visible {
   text-decoration: underline;
+}
+
+.viewMore:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 /* ── Earlier calculations ─────────────────────────────────────────────── */
@@ -344,8 +355,8 @@
   inset-inline-start: calc(var(--space-5) + var(--space-4));
   inline-size: 8px;
   block-size: 8px;
-  margin-block-start: -4px;
-  margin-inline-start: -3px;
+  margin-block-start: calc(-1 * var(--space-1));
+  margin-inline-start: calc(-1 * var(--space-1));
   border-radius: 999px;
   background: var(--color-border-strong);
 }

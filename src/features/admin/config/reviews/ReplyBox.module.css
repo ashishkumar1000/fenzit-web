@@ -48,7 +48,7 @@
   );
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
-  line-height: 1.2;
+  line-height: var(--leading-tight);
   color: var(--color-text-muted);
   white-space: nowrap;
 }
@@ -134,7 +134,7 @@
 .cancel:focus-visible,
 .send:focus-visible,
 .textarea:focus-visible {
-  outline: 2px solid var(--color-ring-focus);
+  outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
 }
 

@@ -111,7 +111,7 @@ export function EsiSection({
       <header className={styles.cardHead}>
         <div className={styles.headRow}>
           <div className={styles.titleGroup}>
-            <h3 className={styles.panelTitle}>ESI Deduction</h3>
+            <h2 className={styles.panelTitle}>ESI Deduction</h2>
             <StatuteStateChip enabled={covered} />
           </div>
           <div className={styles.headChips}>

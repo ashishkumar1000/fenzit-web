@@ -5,7 +5,9 @@
 
 .queue {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
+  min-width: 0;
   padding: var(--space-3);
   background: var(--color-surface-card);
   border: 1px solid var(--color-border-subtle);
@@ -13,10 +15,12 @@
 }
 
 .labels {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 }
@@ -25,15 +29,21 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
   color: var(--color-status-done-fg);
 }
 
 .labelProgress {
+  min-width: 0;
+  max-width: 100%;
   color: var(--color-status-progress-fg);
   text-align: center;
 }
 
 .labelMuted {
+  min-width: 0;
+  max-width: 100%;
   color: var(--color-text-muted);
   text-align: right;
 }
@@ -75,14 +85,18 @@
 
 .list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
+  min-width: 0;
   list-style: none;
 }
 
 .card,
 .cardActive {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
+  min-width: 0;
   padding: var(--space-3);
   background: var(--color-surface-card);
   border: 1px solid var(--color-border-subtle);
@@ -99,6 +113,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+  min-width: 0;
 }
 
 .cardTitle {
@@ -191,6 +206,19 @@
 
 .route {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: end;
   flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .labels {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .labelMuted {
+    text-align: right;
+  }
 }

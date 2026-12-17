@@ -90,16 +90,20 @@ function RevokeForm({ requestId, close }: { requestId: string; close: () => void
           {error}
         </p>
       ) : null}
-      <div className={dialogStyles.dialogActions}>
+      <div className={`${dialogStyles.dialogActions} ${styles.dialogActions}`}>
         {done ? (
-          <button type="button" className={dialogStyles.saveButton} onClick={close}>
+          <button
+            type="button"
+            className={`${dialogStyles.saveButton} ${styles.action}`}
+            onClick={close}
+          >
             Close
           </button>
         ) : (
           <>
             <button
               type="button"
-              className={dialogStyles.quietButton}
+              className={`${dialogStyles.quietButton} ${styles.action}`}
               onClick={close}
               disabled={busy}
             >
@@ -107,7 +111,7 @@ function RevokeForm({ requestId, close }: { requestId: string; close: () => void
             </button>
             <button
               type="submit"
-              className={dialogStyles.saveButton}
+              className={`${dialogStyles.saveButton} ${styles.action}`}
               disabled={busy || reasonMissing}
             >
               {busy ? <Spinner size={13} /> : null}

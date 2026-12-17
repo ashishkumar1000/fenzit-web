@@ -3,14 +3,16 @@
    leave blue, sick = done green, bereavement = scheduled amber, comp off
    = neutral), the way the Types tab and day modal already tone them. */
 
-/* On a phone the seven columns keep a usable width and the grid scrolls
-   sideways inside its own card, instead of squeezing every day under the
-   44px tap target and clipping the names. The wrapper is a tab stop so a
-   keyboard user can reach that scroll. */
+/* On phones each day is a full-width row (date column + who is out): the
+   names and chips keep readable line lengths without sideways scrolling.
+   From 640px up the same cells lay out as the seven-column month grid. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(44px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
+  /* Room for the 2px day outline + 2px offset inside the scrollport. */
+  padding: var(--space-1);
+  scroll-padding: var(--space-1);
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
@@ -29,10 +31,11 @@
 }
 
 .weekday {
-  font-size: var(--font-size-2xs);
+  display: none;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-text-muted);
   text-align: center;
   padding: var(--space-1) 0;
@@ -44,19 +47,32 @@
 }
 
 .blank {
+  display: none;
   min-height: 105px;
+}
+
+@media (min-width: 640px) {
+  .weekday {
+    display: block;
+  }
+
+  .blank {
+    display: block;
+  }
 }
 
 .day {
   display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: var(--space-1);
-  min-height: 105px;
+  grid-template-columns: minmax(44px, max-content) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  min-width: 0;
+  max-width: 100%;
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--color-surface-card);
-  padding: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   font: inherit;
   text-align: left;
   transition:
@@ -74,8 +90,8 @@ button.day:hover {
 }
 
 .day:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 .day[data-weekend] {
@@ -91,22 +107,47 @@ button.day:hover {
   box-shadow: 0 0 0 1px var(--color-primary);
 }
 
+@media (min-width: 640px) {
+  .day {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    justify-items: start;
+    gap: var(--space-1);
+    min-height: 105px;
+    border-radius: var(--radius-lg);
+    padding: var(--space-2);
+  }
+}
+
 .dayHead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 44px;
   max-width: 100%;
+}
+
+@media (min-width: 640px) {
+  .dayHead {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 .dayNumber {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  height: 20px;
+  min-width: var(--space-5);
+  min-height: var(--space-5);
+  padding: 1px var(--space-1);
   border-radius: 999px;
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
   color: var(--color-text-strong);
 }
 
@@ -115,39 +156,68 @@ button.day:hover {
   color: var(--color-surface-card);
 }
 
+/* Mobile rows carry their weekday beside the date because the seven-column
+   header is only shown once the grid itself returns at 640px. */
+.dayWeekday {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 640px) {
+  .dayWeekday {
+    display: none;
+  }
+}
+
 .todayChip {
-  font-size: 9px;
+  max-width: 100%;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-primary);
   background: var(--color-primary-soft);
   border-radius: var(--radius-pill);
   padding: 1px var(--space-2);
+  white-space: nowrap;
 }
 
 .holidayGlyph {
-  margin-left: auto;
   color: var(--color-status-scheduled-solid);
   flex-shrink: 0;
 }
 
-/* The chip row: the day's leave chip, or the holiday's pill. On a shared
-   day the leave chip yields to the closure pill and the holiday line
-   below carries the name; alone the holiday names itself in the pill. */
+@media (min-width: 640px) {
+  .holidayGlyph {
+    margin-left: auto;
+  }
+}
+
+.dayBody {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Chip labels wrap at word spaces only — never one letter per line. */
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-1);
   max-width: 100%;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-md);
   padding: 2px var(--space-2);
   background: var(--color-status-leave-bg);
   color: var(--color-status-leave-fg);
-  white-space: nowrap;
-  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .chip[data-code="sick"] {
@@ -170,62 +240,80 @@ button.day:hover {
   color: var(--color-surface-card);
 }
 
+/* The holiday chip wraps at every width — no ellipsis or clipping on the
+   desktop grid (WCAG 1.4.12). */
 .holidayChip {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-md);
   padding: 2px var(--space-2);
   background: var(--color-status-scheduled-bg);
   color: var(--color-status-scheduled-fg);
-  white-space: nowrap;
-  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .officeChip {
   display: inline-flex;
   align-items: center;
-  font-size: var(--font-size-2xs);
+  max-width: 100%;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-md);
   padding: 2px var(--space-2);
   background: var(--color-surface-card);
   border: 1px solid var(--color-border-subtle);
   color: var(--color-text-muted);
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .holidayLine {
-  font-size: var(--font-size-2xs);
-  color: var(--color-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   max-width: 100%;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 /* The span's position line on today's cell — dotted underline, the
    design's "Day 2 of 4". */
 .dayProgress {
-  font-size: var(--font-size-2xs);
+  max-width: 100%;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   border-bottom: 1px dotted var(--color-border-strong);
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .person {
   display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  min-width: 0;
   max-width: 100%;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   border-radius: var(--radius-pill);
   padding: 1px var(--space-2);
   background: var(--color-primary-soft);
   color: var(--color-primary);
-  white-space: nowrap;
-  overflow: hidden;
 }
+
+.personName,
+.personTag {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+/* The person chip wraps at every width — no ellipsis or clipping on the
+   desktop grid, so the full name and leave type stay readable at every zoom,
+   text size and text spacing (WCAG 1.4.12). */
 
 .person[data-code="sick"] {
   background: var(--color-status-done-bg);
@@ -244,17 +332,17 @@ button.day:hover {
 
 .personTag {
   font-weight: var(--font-weight-semibold);
-  opacity: 0.85;
 }
 
 /* A lone person's final day — bare toned text, no pill (the design's
    "Last day" line). */
 .lastDay {
-  font-size: var(--font-size-2xs);
+  max-width: 100%;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--color-primary);
-  white-space: nowrap;
-  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .lastDay[data-code="sick"] {
@@ -270,7 +358,7 @@ button.day:hover {
 }
 
 .more {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-muted);
 }

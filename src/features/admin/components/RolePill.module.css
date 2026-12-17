@@ -6,7 +6,7 @@
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
   padding: var(--space-1) var(--space-3);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
 }
 
 .pill[data-size="heading"] {

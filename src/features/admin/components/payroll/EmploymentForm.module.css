@@ -53,13 +53,13 @@
    counts are information, not actions. */
 .tabCount {
   min-width: 20px;
-  padding: 0 6px;
+  padding: 0 var(--space-1);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--color-primary) 14%, transparent);
   color: var(--color-primary);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-  line-height: 20px;
+  line-height: var(--leading-normal);
   text-align: center;
 }
 

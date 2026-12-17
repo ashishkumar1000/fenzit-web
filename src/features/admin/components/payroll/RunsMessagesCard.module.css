@@ -88,7 +88,7 @@
   border-radius: var(--radius-pill);
   background: var(--color-primary-soft);
   color: var(--color-primary);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   flex: none;
 }
@@ -96,7 +96,7 @@
 /* Name and note share the line; the sentence wraps only when it must. */
 .noteText {
   margin: 0;
-  padding-block-start: 3px;
+  padding-block-start: var(--space-1);
   min-inline-size: 0;
   color: var(--color-text-body);
   font-size: var(--font-size-sm);
@@ -126,7 +126,7 @@ a.who:focus-visible {
   margin-inline-end: var(--space-2);
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   vertical-align: 1px;
   background: var(--color-surface-sunken);

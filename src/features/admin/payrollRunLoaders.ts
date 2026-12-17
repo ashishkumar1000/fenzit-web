@@ -22,8 +22,9 @@ import type { PayrollTab } from "./payrollLoaders";
  * run lookup and the history (the BE answers the newest 50); the month is the
  * BE's salary month (`runnableMonth`) — the web never decides it and never
  * reads its own clock. `?month=` opens a past month read-only from History.
- * The lock confirmation is fetched for a locked month (the BE 404s an
- * unlocked one; that maps to null). Extra payments have their own tab
+ * The lock confirmation is fetched only when the month status says the month
+ * is locked (the BE 404s an unlocked one by contract, and the month status
+ * already carries the plain `locked` flag). Extra payments have their own tab
  * (extrasLoaders.ts); this tab reads only the month status's staged count.
  */
 
@@ -93,14 +94,22 @@ export async function loadRunsTab(
       run.status === "running" &&
       run.startedAt !== null &&
       Date.now() - new Date(run.startedAt).getTime() > STALE_RUNNING_MS;
-    const [monthStatus, lock, members, overrides] = await Promise.all([
+    const [monthStatus, members, overrides] = await Promise.all([
       month === salaryMonth
         ? Promise.resolve({ ok: true as const, data: current.data })
         : settle(() => fetchMonthStatus(token, month, request.signal)),
-      settle(() => fetchMonthLock(token, month, request.signal)),
       settle(() => fetchMembers(token, request.signal)),
       settle(() => fetchRunOverrides(token, month, {}, request.signal)),
     ]);
+    // The lock read is gated on the month-status flag: the BE's contract is a
+    // 404 for an unlocked month, so calling it unconditionally only logs a
+    // console error on every Runs load. A failed status read leaves the lock
+    // unknown; an unlocked (or legacy, flag-less) month needs no lock view.
+    const lock: Slice<LockView | null> = !monthStatus.ok
+      ? { ok: false }
+      : monthStatus.data.locked === true
+        ? await settle(() => fetchMonthLock(token, month, request.signal))
+        : { ok: true, data: null };
     return {
       state: "ok",
       tab: "runs",

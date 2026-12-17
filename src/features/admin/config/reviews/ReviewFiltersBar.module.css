@@ -66,7 +66,7 @@
 
 .check:focus-visible + .chipFace,
 .check:focus-visible + .switchTrack {
-  outline: 2px solid var(--color-ring-focus);
+  outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
 }
 
@@ -149,7 +149,7 @@
   );
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
-  line-height: 1.2;
+  line-height: var(--leading-tight);
   color: var(--color-text-muted);
   white-space: nowrap;
 }
@@ -168,8 +168,8 @@
 }
 
 .input:focus-visible {
-  outline: 2px solid var(--color-ring-focus);
-  outline-offset: 1px;
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 .apply {
@@ -190,7 +190,7 @@
 
 .apply:focus-visible,
 .reset:focus-visible {
-  outline: 2px solid var(--color-ring-focus);
+  outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
 }
 

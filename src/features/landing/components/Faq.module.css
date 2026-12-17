@@ -1,17 +1,11 @@
 .section {
-  padding: var(--space-6) 0;
-  scroll-margin-top: var(--space-16);
+  padding-block: var(--space-12);
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
   background: var(--color-surface-sunken);
 }
 
-@media (min-width: 768px) {
-  .section {
-    padding: var(--space-8) 0;
-  }
-}
-
 .list {
-  max-width: 1040px;
+  max-width: 75rem;
   border-top: 1px solid var(--color-border-subtle);
 }
 
@@ -28,9 +22,13 @@
   padding: var(--space-4) 0;
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-strong);
   cursor: pointer;
   list-style: none;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .summary::-webkit-details-marker {
@@ -48,7 +46,7 @@
   width: 20px;
   height: 20px;
   /* Centre on the question's first line, however far the question wraps. */
-  margin-block-start: calc((1.55 * 1rem - 20px) / 2);
+  margin-block-start: calc((var(--leading-normal) * var(--font-size-base) - 20px) / 2);
   color: var(--color-text-muted);
   transition: transform var(--motion-duration-base) var(--motion-ease-standard);
 }
@@ -58,7 +56,49 @@
 }
 
 .answer {
-  padding: 0 0 var(--space-4);
-  max-width: 720px;
+  padding: 0 0 var(--space-6);
+  max-width: 68ch;
+  font-size: var(--font-size-base);
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-body);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.answerLink {
+  color: var(--color-text-link);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+  border-radius: var(--radius-xs);
+}
+
+.answerLink:hover {
+  color: var(--color-primary-hover);
+}
+
+.answerLink:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .section {
+    padding-block: var(--space-16);
+  }
+}
+
+@media (min-width: 1024px) {
+  .section {
+    padding-block: var(--space-20);
+  }
 }

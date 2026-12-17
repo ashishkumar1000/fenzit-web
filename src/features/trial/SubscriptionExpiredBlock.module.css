@@ -38,7 +38,8 @@
 .frameBrand {
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-snug);
   color: var(--color-text-strong);
 }
 
@@ -144,8 +145,9 @@
   border-radius: 9999px;
   background: var(--palette-red-100);
   color: var(--color-status-cancelled-fg);
-  font-size: var(--font-size-2xs);
-  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
 }
@@ -160,18 +162,23 @@
 .title {
   margin: 0;
   max-width: 22ch;
-  font-size: clamp(1.6rem, 2.2vw, 2rem);
+  font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-tight);
+  letter-spacing: var(--tracking-snug);
   color: var(--color-text-strong);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .copy {
   margin: 0;
   font-size: var(--font-size-base);
   line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-muted);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .stats {
@@ -191,8 +198,9 @@
 }
 
 .statLabel {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--color-text-muted);
@@ -201,6 +209,7 @@
 .statValue {
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
+  line-height: var(--leading-snug);
   color: var(--color-text-strong);
 }
 
@@ -213,6 +222,7 @@
   padding-top: var(--space-4);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
   color: var(--color-text-strong);
 }
 
@@ -233,6 +243,7 @@
 
 .sectionHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -241,7 +252,8 @@
 .sectionLabel {
   margin: 0;
   font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--color-text-strong);
@@ -254,7 +266,8 @@
   border-radius: var(--radius-sm);
   background: var(--color-surface-sunken);
   color: var(--color-text-muted);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-snug);
 }
 
 .blockedList {
@@ -292,17 +305,20 @@
 .rowText {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
   min-width: 0;
 }
 
 .rowTitle {
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
   color: var(--color-text-strong);
 }
 
 .rowDetail {
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-muted);
 }
 
@@ -326,6 +342,8 @@
   color: var(--color-text-strong);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
 }
 
 .teamDot {
@@ -348,6 +366,8 @@
   color: var(--color-on-primary);
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-normal);
   text-decoration: none;
 }
 
@@ -378,7 +398,10 @@
   border-radius: var(--radius-md);
   background: var(--color-surface-card);
   color: var(--color-text-strong);
+  font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-normal);
   text-decoration: none;
 }
 
@@ -388,6 +411,8 @@
 
 .helpLine {
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-muted);
   text-decoration: none;
 }
@@ -420,6 +445,8 @@
   color: var(--color-text-muted);
   font-family: inherit;
   font-size: var(--font-size-sm);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-normal);
   cursor: pointer;
 }
 
@@ -437,7 +464,7 @@
   height: 1rem;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .frame {
     display: none;
   }
@@ -453,5 +480,11 @@
 
   .title {
     max-width: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .title {
+    font-size: var(--font-size-3xl);
   }
 }

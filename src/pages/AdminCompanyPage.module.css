@@ -27,12 +27,26 @@
 }
 
 .crumbRoot {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
   color: var(--color-text-muted);
   text-decoration: none;
 }
 
 .crumbRoot:hover {
   color: var(--color-text-strong);
+}
+
+.crumbRoot:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+@media (any-pointer: coarse) {
+  .crumbRoot {
+    min-height: var(--touch-min);
+  }
 }
 
 .crumbSep {
@@ -61,7 +75,7 @@
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-strong);
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-tight);
 }
 
 .lede {
@@ -103,7 +117,7 @@
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-strong);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tracking-snug);
 }
 
 .bannerChip {
@@ -188,7 +202,7 @@
 }
 
 .bannerMetaSoft {
-  color: var(--color-text-disabled);
+  color: var(--color-text-muted);
 }
 
 .bannerDivider {
@@ -222,17 +236,25 @@
   background: color-mix(in srgb, var(--color-primary) 88%, #000000);
 }
 
+.managePlan:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
 /* ── The chart cards ────────────────────────────────────── */
 
 .chartGrid {
   display: grid;
   gap: var(--space-5);
-  grid-template-columns: 1fr;
+  /* minmax(0, 1fr): a chart canvas has a 300px intrinsic width — a bare
+     1fr track would let that min-content widen the column past 320px
+     viewports (P2-05). */
+  grid-template-columns: minmax(0, 1fr);
 }
 
 @media (min-width: 1024px) {
   .chartGrid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   /* The workforce card is the grid's full-width third row. */
@@ -250,6 +272,8 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  /* Let the grid track win over the canvas's intrinsic min-content width. */
+  min-width: 0;
   transition: box-shadow 0.2s ease;
 }
 
@@ -292,7 +316,7 @@
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-md);
   background: var(--color-surface-card);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-muted);
   min-height: 28px;
@@ -300,6 +324,8 @@
 
 .presetGroup {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   align-items: center;
   gap: var(--space-1);
   background: #f1f5f9;
@@ -310,7 +336,7 @@
 .presetLink {
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-sm, 6px);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-muted);
   text-decoration: none;
@@ -319,6 +345,11 @@
 
 .presetLink:hover {
   color: var(--color-text-strong);
+}
+
+.presetLink:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 .presetLink[aria-current="page"] {
@@ -340,6 +371,7 @@
 .legendItem {
   display: inline-flex;
   align-items: center;
+  min-height: var(--space-6);
   gap: var(--space-2);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-muted);
@@ -380,9 +412,11 @@
 
 .axisRow {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  font-size: 11px;
-  color: var(--color-text-disabled);
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
   margin-top: var(--space-2);
   padding: 0 var(--space-1);
   font-weight: var(--font-weight-medium);
@@ -403,17 +437,19 @@
 
 .footerCluster {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
 }
 
 .footerSoft {
-  color: var(--color-text-disabled);
+  color: var(--color-text-muted);
 }
 
 .footerStat {
   font-weight: var(--font-weight-semibold);
-  color: #059669;
+  color: var(--color-status-done-fg);
 }
 
 .footerLink {
@@ -422,6 +458,7 @@
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  min-height: var(--space-6);
   gap: var(--space-1);
 }
 
@@ -429,7 +466,15 @@
   text-decoration: underline;
 }
 
+.footerLink:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
 .csvButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
   border: none;
   background: none;
   padding: 0;
@@ -442,6 +487,11 @@
 
 .csvButton:hover {
   text-decoration: underline;
+}
+
+.csvButton:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 /* ── Failure + loading states ───────────────────────────── */
@@ -468,17 +518,22 @@
   text-decoration: underline;
 }
 
+.retry:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
 /* The loading region's stand-in: three card-shaped blocks (two half, one
    full) — the footprint the loaded charts fill. */
 .dashSkeleton {
   display: grid;
   gap: var(--space-5);
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 @media (min-width: 1024px) {
   .dashSkeleton {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .dashSkeleton .fullWidth {

@@ -162,8 +162,14 @@
   transform: translateX(20px);
 }
 
-.switch input:focus-visible + .switchTrack {
-  outline: 2px solid var(--color-primary);
+.switch input:focus-visible,
+.rowSwitch input:focus-visible {
+  outline: none;
+}
+
+.switch input:focus-visible + .switchTrack,
+.rowSwitch input:focus-visible + .switchTrack {
+  outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
 }
 
@@ -352,14 +358,14 @@
   color: var(--color-primary);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
-  line-height: 1.45;
+  line-height: var(--leading-normal);
 }
 
 .rulesNote {
   margin: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
-  line-height: 1.55;
+  line-height: var(--leading-normal);
 }
 
 .rulesFooter {
@@ -457,7 +463,7 @@
   border-radius: var(--radius-pill);
   background: var(--color-surface-page);
   color: var(--color-text-muted);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   white-space: nowrap;
 }
 
@@ -566,7 +572,7 @@
   max-inline-size: 62ch;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
-  line-height: 1.55;
+  line-height: var(--leading-normal);
 }
 
 .exclusionToolbar {
@@ -626,7 +632,7 @@
   border-radius: var(--radius-pill);
   background: transparent;
   font-family: inherit;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
   cursor: pointer;
@@ -747,7 +753,7 @@
 
 .rosterCode {
   color: var(--color-text-muted);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
 }
 
 /* The missing-number note sits immediately before the switch it explains. */
@@ -814,11 +820,6 @@
   transform: translateX(20px);
 }
 
-.rowSwitch input:focus-visible + .switchTrack {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
 .rosterEmpty {
   display: grid;
   flex: 1 1 auto;
@@ -834,7 +835,7 @@
   padding: 0 var(--space-5) var(--space-3);
   color: var(--color-danger);
   font-size: var(--font-size-sm);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 .exclusionDialogFooter {

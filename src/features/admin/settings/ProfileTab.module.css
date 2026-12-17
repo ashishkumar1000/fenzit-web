@@ -65,7 +65,7 @@
   color: var(--color-text-on-color);
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.02em;
+  letter-spacing: var(--tracking-wide);
 }
 
 .avatarOverlay {
@@ -89,9 +89,9 @@
 }
 
 .overlayText {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-  line-height: 1.1;
+  line-height: var(--leading-display);
 }
 
 .avatarBadge {
@@ -129,7 +129,7 @@
 .photoHelp {
   max-width: 96px;
   margin: 0;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   line-height: var(--leading-tight);
   text-align: center;
   color: var(--color-text-muted);
@@ -280,7 +280,7 @@
   margin: 0 0 var(--space-1);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--color-text-muted);
 }
@@ -312,7 +312,7 @@
   margin: var(--space-4) 0 0;
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--color-text-muted);
 }

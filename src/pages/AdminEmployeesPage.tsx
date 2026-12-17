@@ -2,7 +2,7 @@ import { Link, useLoaderData, useLocation, useNavigation, useRevalidator } from 
 import type { adminEmployeesLoader } from "../features/admin/adminBrowseLoaders";
 import { ConsoleTiles, type ConsoleTile } from "../features/admin/components/ConsoleTiles";
 import { MembersTable } from "../features/admin/components/MembersTable";
-import { TableSkeleton } from "../features/admin/components/Table";
+import { TableScroll, TableSkeleton } from "../features/admin/components/Table";
 import { AddEmployeeControl } from "../features/admin/components/AddEmployeeDialog";
 import { ExportCsvButton } from "../features/admin/components/EmployeesExport";
 import {
@@ -23,7 +23,7 @@ import {
 } from "../components/ui/consoleIcons";
 import { JOB_WORDS, ROLE_WORDS, SORT_WORDS } from "../features/admin/employeesLabels";
 import { Tabs } from "../features/admin/components/Tabs";
-import { RolePill } from "../features/admin/components/RolePill";
+import { HeadingWithRole } from "../features/admin/components/HeadingWithRole";
 import { useIsOwner } from "../features/admin/useIsOwner";
 import { EMPLOYEE_TABS, EMPLOYEES_PATH } from "../features/admin/employeeImport/employeeTabs";
 import styles from "./AdminEmployeesPage.module.css";
@@ -114,10 +114,9 @@ export function AdminEmployeesPage() {
       <Tabs basePath={EMPLOYEES_PATH} tabs={EMPLOYEE_TABS} current="employees" />
       <header className={styles.pageHead}>
         <div>
-          <h1 className={styles.heading}>
+          <HeadingWithRole headingClassName={styles.heading} isOwner={isOwner}>
             {selfName === null ? "Hello" : `Hello, ${selfName}`}
-            <RolePill role="company_admin" isOwner={isOwner} size="heading" />
-          </h1>
+          </HeadingWithRole>
           <p className={styles.lede}>
             Manage your team, send invitations, update employee details and approve their jobs from
             one place.
@@ -233,7 +232,7 @@ export function AdminEmployeesPage() {
           <TableSkeleton rows={6} />
         ) : (
           <>
-            <div className={styles.tableWrap}>
+            <TableScroll label="Employees table" className={styles.tableWrap}>
               <MembersTable
                 rows={result.data}
                 sort={filters.sort}
@@ -241,7 +240,7 @@ export function AdminEmployeesPage() {
                 selfUserId={selfUserId}
                 directory={data.directory.ok ? data.directory.data : []}
               />
-            </div>
+            </TableScroll>
             <footer className={styles.tableFooter}>
               <p className={styles.showing}>
                 Showing {from} to {to} of {result.total}{" "}

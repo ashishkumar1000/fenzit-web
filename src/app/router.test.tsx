@@ -9,6 +9,7 @@ import {
   TERMS_PAGE,
 } from "./pageMeta";
 import { ALL_USE_CASE_CONTENT } from "../features/use-case/content/registry";
+import { clearSession } from "../services/session";
 import { routes } from "./router";
 
 // Every use-case page must render its own heading under its own address, and hoist its own
@@ -51,6 +52,7 @@ afterAll(() => {
 afterEach(() => {
   setOnline(true);
   cleanup();
+  clearSession();
 });
 
 describe("router", () => {
@@ -66,9 +68,23 @@ describe("router", () => {
         { timeout: 3000 },
       ),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Trusted by growing businesses" }),
-    ).toBeInTheDocument();
+    // The removed clients strip must stay gone: no anchor, no invented client names.
+    expect(document.getElementById("clients")).toBeNull();
+    expect(document.getElementById("clients-title")).toBeNull();
+    for (const name of [
+      "Surya College",
+      "Raj Electronics",
+      "Crown International",
+      "Surya International School",
+      "Master Mind",
+      "Pearl",
+      "Aircool Airconditioners",
+      "Fem Pharma",
+      "Zuba Spirits",
+    ]) {
+      expect(screen.queryByText(name)).toBeNull();
+    }
+    expect(screen.queryByText("Trusted by growing businesses")).toBeNull();
     expect(screen.queryByText("Page not found")).toBeNull();
   });
 
@@ -104,6 +120,13 @@ describe("router", () => {
 
       expect(screen.getByRole("heading", { level: 1, name: heading })).toBeInTheDocument();
       expect(document.title).toBe(title);
+      // The sidebar is a named group inside main, not a nested complementary landmark.
+      const main = screen.getByRole("main");
+      expect(
+        within(main).getByRole("group", { name: "Page navigation and help" }),
+      ).toBeInTheDocument();
+      expect(document.querySelectorAll("main aside")).toHaveLength(0);
+      expect(screen.queryByRole("complementary")).toBeNull();
     },
   );
 
@@ -148,15 +171,30 @@ describe("router", () => {
     expect(brand).toHaveAttribute("href", "/");
   });
 
-  it("points the header's section links at the home page, so they work from any page", () => {
+  it("points the header at real public routes with no hash-only section links", () => {
     renderAt("/attendance");
 
-    const nav = screen.getByRole("navigation", { name: "Page sections" });
-    const hrefs = within(nav)
-      .getAllByRole("link")
-      .map((link) => link.getAttribute("href"));
-    // The three section links jump to the home page. "Pricing" and "Book a demo" are real pages, so they work from anywhere too.
-    expect(hrefs).toEqual(["/#how-it-works", "/#features", "/#faq", "/pricing", "/book-demo"]);
+    // Two CSS-hidden responsive trees share the Primary label (desktop inline nav
+    // and the mobile/tablet disclosure sheet); scope each query to one of them.
+    const navs = screen.getAllByRole("navigation", { name: "Primary" });
+    expect(navs).toHaveLength(2);
+    const navHrefs = (nav: HTMLElement) =>
+      within(nav)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href"));
+    expect(navHrefs(navs[0]!)).toEqual(["/features", "/attendance", "/pricing"]);
+    expect(navHrefs(navs[1]!)).toEqual([
+      "/features",
+      "/attendance",
+      "/pricing",
+      "/app/download",
+      "/book-demo",
+      "/login",
+    ]);
+    expect(document.querySelector('a[href*="/#"]')).toBeNull();
+    expect(
+      screen.queryByText("The Fenzit app is live on Google Play and the App Store."),
+    ).toBeNull();
   });
 
   it("scrolls to the top when a link moves to another page", async () => {

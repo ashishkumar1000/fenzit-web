@@ -104,9 +104,9 @@ export function JobSettingsCell({
         <Form method="post" className={styles.dialogForm}>
           <input type="hidden" name="intent" value="job-settings" />
           <input type="hidden" name="userId" value={row.userId} />
-          <h3 id={titleId} className={styles.dialogTitle}>
+          <h2 id={titleId} className={styles.dialogTitle}>
             Job settings
-          </h3>
+          </h2>
           <p className={styles.dialogHint}>
             These settings will apply to the next job this employee creates. Jobs already waiting
             for approval will not be affected.

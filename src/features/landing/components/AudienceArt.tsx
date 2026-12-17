@@ -3,7 +3,7 @@ import styles from "./AudienceArt.module.css";
 
 // Hand-drawn marks for the two audience cards, drawn in-house from researched
 // motif conventions (clipboard+chart for the owner's desk, check-in phone for
-// the field employee). Same single ink as the client marks: currentColor, so
+// the field employee). Same single ink as the owner mark: currentColor, so
 // the card's tinted tile controls the colour.
 
 export function OwnerArt(): ReactElement {

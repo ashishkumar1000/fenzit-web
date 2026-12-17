@@ -1,5 +1,68 @@
+import type { FocusEvent } from "react";
 import { Link, useLocation } from "react-router";
 import styles from "./Tabs.module.css";
+
+const EDGE_GAP = 8;
+
+function positivePx(...values: Array<string | undefined>): number {
+  for (const value of values) {
+    const parsed = Number.parseFloat(value ?? "");
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return EDGE_GAP;
+}
+
+function inlineShorthand(value: string): [string, string] {
+  const parts = value.trim().split(/\s+/);
+  return [parts[0] ?? "", parts[1] ?? parts[0] ?? ""];
+}
+
+/**
+ * Bring a tab fully into its strip's own viewport — sideways only, so the
+ * page itself never moves. Used when the active tab mounts/changes and when
+ * keyboard focus visits a tab, so a deep link or a long strip never hides
+ * the section the page is on. Exported for the config tab strip, which has
+ * its own glyphs but the same horizontal scroller pattern.
+ *
+ * The edge gap follows the strip's scroll padding so a tab never comes to
+ * rest inside the fade band when the strip sets one (Tabs uses the fade
+ * width); strips without it keep the small default gap.
+ */
+export function revealTab(tab: HTMLElement | null): void {
+  if (tab === null) return;
+  const strip = tab.closest("nav");
+  if (strip === null) return;
+  const view = strip.getBoundingClientRect();
+  const box = tab.getBoundingClientRect();
+  if (box.width === 0 && box.height === 0) return;
+  const style = getComputedStyle(strip);
+  const [inlineStart, inlineEnd] = inlineShorthand(style.scrollPaddingInline ?? "");
+  const fallback = style.getPropertyValue("--tabs-fade-size");
+  const startGap = positivePx(
+    style.scrollPaddingLeft,
+    style.scrollPaddingInlineStart,
+    inlineStart,
+    fallback,
+  );
+  const endGap = positivePx(
+    style.scrollPaddingRight,
+    style.scrollPaddingInlineEnd,
+    inlineEnd,
+    fallback,
+  );
+  // scrollLeft snaps to whole pixels on some engines, so round the scroll
+  // distance up — a fractional distance could leave the tab a sub-pixel
+  // inside the fade band instead of clear of it.
+  if (box.left < view.left) {
+    strip.scrollLeft -= Math.ceil(view.left - box.left + startGap);
+  } else if (box.right > view.right) {
+    strip.scrollLeft += Math.ceil(box.right - view.right + endGap);
+  }
+}
+
+function onTabFocus(event: FocusEvent<HTMLAnchorElement>): void {
+  revealTab(event.currentTarget);
+}
 
 /**
  * A page's tab strip — the sections that used to stack in one long scroll now
@@ -58,6 +121,8 @@ export function Tabs({
           to={hrefFor(tab)}
           className={tab.value === current ? styles.tabActive : styles.tab}
           aria-current={tab.value === current ? "page" : undefined}
+          ref={tab.value === current ? revealTab : undefined}
+          onFocus={onTabFocus}
         >
           {tab.label}
           {tab.badge !== undefined ? <span className={styles.badge}>{tab.badge}</span> : null}

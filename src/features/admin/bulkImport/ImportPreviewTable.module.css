@@ -18,7 +18,7 @@
   padding: var(--space-1) var(--space-2);
   background: var(--color-surface-sunken);
   color: var(--color-text-muted);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
   border-bottom: 1px solid var(--color-border-subtle);
@@ -53,6 +53,8 @@
   color: var(--color-text-body);
   font-family: inherit;
   font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
 }
 
 .input:focus-visible {
@@ -68,16 +70,16 @@
 .note {
   display: block;
   margin: var(--space-1) 0 0;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   max-width: 14rem;
 }
 
 /* The badge and its flags share one line and wrap only when the column is too narrow. */
 .flag {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
+  line-height: var(--leading-snug);
   color: var(--color-text-muted);
-  line-height: 1.3;
 }
 
 .result {
@@ -92,7 +94,7 @@
   flex-basis: 100%;
   margin: 0;
   padding-left: var(--space-4);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   color: var(--color-danger);
 }
 
@@ -100,8 +102,8 @@
 @media (pointer: fine) {
   .input {
     width: 7.5rem;
-    min-height: 1.75rem;
-    padding: 0 var(--space-1);
-    font-size: var(--font-size-xs);
+    min-height: var(--touch-min);
+    padding: 0 var(--space-2);
+    font-size: var(--font-size-base);
   }
 }

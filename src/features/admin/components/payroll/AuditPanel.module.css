@@ -1,6 +1,7 @@
-/* The audit trail: one card, newest-first, banded by day and held to one
-   compact line per entry. The chevron gives back the whole sentence when the
-   line is too narrow to show it. */
+/* The audit trail: one card, newest-first, banded by day. Rows grow and
+   wrap so the label and sentence are always fully readable at every zoom,
+   text size and text spacing (WCAG 1.4.12); the chevron still toggles the
+   row's expanded state. */
 
 .card {
   background: var(--color-surface-card);
@@ -65,7 +66,7 @@
   background: none;
   color: var(--color-text-muted);
   font: inherit;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   letter-spacing: var(--tracking-caps);
   text-align: left;
@@ -84,7 +85,7 @@
 
 .groupCount {
   font-weight: var(--font-weight-regular);
-  letter-spacing: 0;
+  letter-spacing: var(--tracking-normal);
   text-transform: none;
 }
 
@@ -192,9 +193,8 @@
   color: var(--color-text-strong);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .summary {
@@ -202,13 +202,8 @@
   min-width: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.summary[data-open="true"] {
   white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .when {

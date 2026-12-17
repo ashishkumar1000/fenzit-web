@@ -8,6 +8,7 @@ import {
 } from "react-router";
 import { Button } from "../components/ui/Button";
 import { LinkButton } from "../components/ui/LinkButton";
+import { SkipLink } from "../components/ui/SkipLink";
 import { CONTACT_EMAIL } from "../config/contact";
 import { RecoveryArt } from "../features/recovery/components/RecoveryArt";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
@@ -149,6 +150,7 @@ export function RouteError({ embedded = false }: { embedded?: boolean }) {
   return (
     <div className={styles.page} data-embedded={embedded}>
       <title>{copy.heading} · Fenzit</title>
+      {!embedded && !inConsole ? <SkipLink /> : null}
       {embedded ? null : (
         <header className={styles.topBar}>
           <Link to="/" className={styles.brand}>
@@ -184,14 +186,14 @@ export function RouteError({ embedded = false }: { embedded?: boolean }) {
 
           <div className={styles.actions}>
             {copy.retry ? (
-              <Button size="large" onClick={retry} disabled={retryBusy}>
+              <Button size="large" className={styles.wide} onClick={retry} disabled={retryBusy}>
                 Try again
               </Button>
             ) : null}
             <LinkButton
               to={copy.to ?? backTo}
               variant={copy.retry ? "secondary" : "primary"}
-              className={styles.actionLink}
+              className={`${styles.actionLink} ${styles.wide}`}
             >
               {copy.label ?? backLabel}
             </LinkButton>
@@ -201,7 +203,7 @@ export function RouteError({ embedded = false }: { embedded?: boolean }) {
 
           <div className={styles.footer}>
             <p className={styles.code}>
-              Problem code <strong>{code}</strong>
+              Problem code <strong className={styles.codeValue}>{code}</strong>
             </p>
             <button type="button" className={styles.copyButton} onClick={copyDetails}>
               {copyState === "done"
@@ -234,7 +236,9 @@ function RecoveryShell({ embedded, children }: { embedded: boolean; children: Re
   return embedded ? (
     <section className={styles.main}>{children}</section>
   ) : (
-    <main className={styles.main}>{children}</main>
+    <main id="main" tabIndex={-1} className={styles.main}>
+      {children}
+    </main>
   );
 }
 

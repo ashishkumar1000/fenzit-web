@@ -46,7 +46,7 @@ export function ApprovalQueueSection({
 }) {
   if (!data.ok) {
     return (
-      <SectionCard title="Jobs Waiting for Approval">
+      <SectionCard title="Jobs Waiting for Approval" headingLevel={2}>
         <p className={styles.failed} role="alert">
           We could not load the jobs waiting for approval.
           <RetryHere />
@@ -68,7 +68,7 @@ export function ApprovalQueueSection({
 function FilterBar({ data }: { data: QueueState }) {
   const [searchParams, setSearchParams] = useSearchParams();
   return (
-    <SectionCard title="Filter">
+    <SectionCard title="Filter" headingLevel={2}>
       {data.members.ok ? (
         <div className={styles.filterRow}>
           <label className={styles.filterField}>
@@ -148,7 +148,7 @@ function EditBlock({ data, basePath }: { data: QueueState; basePath: string }) {
 
   if (!edit.ok) {
     return (
-      <SectionCard title="Edit Job">
+      <SectionCard title="Edit Job" headingLevel={2}>
         <p className={styles.failed} role="alert">
           We could not load this job for editing.{" "}
           <Link to={basePath + "?tab=approval"} className={styles.retry}>
@@ -163,7 +163,7 @@ function EditBlock({ data, basePath }: { data: QueueState; basePath: string }) {
   // form whose every save the backend would refuse.
   if (edit.data.job.status !== "pending_approval") {
     return (
-      <SectionCard title="Edit Job">
+      <SectionCard title="Edit Job" headingLevel={2}>
         <p className={styles.failed} role="alert">
           This job is no longer waiting for approval.{" "}
           <Link to={basePath + "?tab=approval"} className={styles.retry}>
@@ -175,7 +175,7 @@ function EditBlock({ data, basePath }: { data: QueueState; basePath: string }) {
   }
 
   return (
-    <SectionCard title="Edit Job">
+    <SectionCard title="Edit Job" headingLevel={2}>
       <PendingJobEditForm bundle={edit.data} busy={busy === true} saved={saved} error={error} />
     </SectionCard>
   );
@@ -189,7 +189,7 @@ function QueueBlock({ data, basePath }: { data: QueueState; basePath: string }) 
 
   if (!data.queue.ok) {
     return (
-      <SectionCard title="Jobs Waiting for Approval">
+      <SectionCard title="Jobs Waiting for Approval" headingLevel={2}>
         <p className={styles.failed} role="alert">
           We could not load the jobs waiting for approval.
           <RetryHere />
@@ -220,6 +220,7 @@ function QueueBlock({ data, basePath }: { data: QueueState; basePath: string }) 
   return (
     <SectionCard
       title="Jobs Waiting for Approval"
+      headingLevel={2}
       meta={
         data.queue.data.hasMore
           ? `${rows.length}+ Jobs Waiting`

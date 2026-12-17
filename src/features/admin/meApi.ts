@@ -20,7 +20,9 @@ export interface TodayFacts {
 export interface TodayRecord {
   checkinAt: string | null;
   checkoutAt: string | null;
-  lateMinutes: number;
+  /** Null with isLate false when a record exists but no office rule covers
+   *  the day (the backend's honest null, never a fabricated 0). */
+  lateMinutes: number | null;
   isLate: boolean;
   workedMinutes: number | null;
 }
@@ -53,7 +55,8 @@ export interface MeMonthSummary {
     checkoutMissing: number;
   };
   weeklyOffs: number[];
-  upcomingHolidays: Array<{ id: string; date: string; name: string }>;
+  /** Next 10 holidays from today — the BE sends no id, just date and name. */
+  upcomingHolidays: Array<{ holidayDate: string; holidayName: string }>;
 }
 
 export function fetchMySummary(token: string, signal?: AbortSignal): Promise<MeSummary> {

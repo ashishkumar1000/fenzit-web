@@ -1,5 +1,6 @@
 .section {
-  padding: var(--space-4) 0 var(--space-6);
+  padding-block: var(--space-8) var(--space-12);
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
 }
 
 .hero {
@@ -16,11 +17,14 @@
 }
 
 .title {
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
   font-size: var(--font-size-3xl);
-  font-weight: var(--font-weight-extra);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  font-weight: var(--font-weight-bold);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-tight);
   color: var(--color-text-strong);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .accent {
@@ -28,9 +32,13 @@
 }
 
 .sub {
-  max-width: 480px;
+  max-width: 60ch;
   font-size: var(--font-size-lg);
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-body);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .actions {
@@ -41,12 +49,16 @@
 
 @media (min-width: 768px) {
   .section {
-    padding: var(--space-8) 0;
+    padding-block: var(--space-12) var(--space-16);
   }
 
   .hero {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-8);
+  }
+
+  .copy {
+    gap: var(--space-6);
   }
 
   .title {
@@ -65,5 +77,11 @@
 
   .actions {
     justify-content: center;
+  }
+}
+
+@media (min-width: 1024px) {
+  .section {
+    padding-block: var(--space-12) var(--space-20);
   }
 }

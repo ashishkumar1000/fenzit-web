@@ -30,6 +30,21 @@ const CHIPS: { value: Filter; label: string }[] = [
   { value: "undone", label: "Reversed" },
 ];
 
+/** Brings a focused chip's full ring (2px outline + 2px offset) inside the
+ *  filter strip's scrollport on narrow screens. */
+function revealFilterChip(chip: HTMLElement): void {
+  const strip = chip.parentElement;
+  if (strip === null) return;
+  const view = strip.getBoundingClientRect();
+  const box = chip.getBoundingClientRect();
+  const ring = 4;
+  if (box.left - ring < view.left) {
+    strip.scrollLeft -= Math.ceil(view.left - (box.left - ring));
+  } else if (box.right + ring > view.right) {
+    strip.scrollLeft += Math.ceil(box.right + ring - view.right);
+  }
+}
+
 function matches(item: HistoryItem, filter: Filter): boolean {
   if (filter === "all") return true;
   if (filter === "stopped") return item.status === "interrupted";
@@ -101,7 +116,14 @@ export function ImportHistory({ token, initial }: { token: string; initial: Hist
             Previous imports
           </h2>
         </div>
-        <div className={styles.filters} role="group" aria-label="Filter import history">
+        <div
+          className={styles.filters}
+          role="group"
+          aria-label="Filter import history"
+          onFocus={(event) => {
+            if (event.target instanceof HTMLElement) revealFilterChip(event.target);
+          }}
+        >
           {CHIPS.map((chip) => (
             <FilterChip
               key={chip.value}
@@ -144,7 +166,7 @@ export function ImportHistory({ token, initial }: { token: string; initial: Hist
                     className={styles.file}
                     title={item.fileName}
                   >
-                    {item.fileName}
+                    <span className={styles.fileText}>{item.fileName}</span>
                   </Link>
                   <span className={styles.by} title={item.createdByName || "Unknown"}>
                     {item.createdByName || "Unknown"}

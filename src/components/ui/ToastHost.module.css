@@ -36,9 +36,11 @@
 
 .message {
   margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-body);
   min-width: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
+  color: var(--color-text-body);
 }
 
 .dismiss {
@@ -47,7 +49,8 @@
   color: var(--color-text-muted);
   font: inherit;
   font-size: var(--font-size-lg);
-  line-height: 1;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-normal);
   cursor: pointer;
   padding: 0 var(--space-1);
   border-radius: var(--radius-sm);

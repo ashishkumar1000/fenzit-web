@@ -10,6 +10,13 @@
   gap: var(--space-6);
   padding: var(--space-8) var(--layout-gutter-mobile)
     calc(var(--space-10) + env(safe-area-inset-bottom));
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-10));
+}
+
+/* Skip-link target, not a control: the link paints the focus ring, so main
+   draws none when it receives programmatic focus. */
+.main:focus {
+  outline: none;
 }
 
 .visual {
@@ -36,15 +43,17 @@
 
 .heading {
   font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-extra);
-  letter-spacing: -0.02em;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-snug);
   line-height: var(--leading-tight);
   color: var(--color-text-strong);
   text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 /* Wide screens: the form on the left and the scene filling the right half of the screen, edge to edge. */
-@media (min-width: 960px) {
+@media (min-width: 1024px) {
   .main {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: stretch;
@@ -65,7 +74,7 @@
   .panel {
     align-self: center;
     justify-self: center;
-    max-width: 400px;
+    max-width: 25rem;
     padding: var(--space-10) var(--space-6);
   }
 

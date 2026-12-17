@@ -1,45 +1,30 @@
-import { Link } from "react-router";
-import { Container } from "../../../components/ui/Container";
+import { Menu, X } from "lucide-react";
+import { Link, NavLink } from "react-router";
 import logo from "../../../assets/brand/logo.png";
 import logo2x from "../../../assets/brand/logo-2x.png";
 import logo3x from "../../../assets/brand/logo-3x.png";
+import startupIndiaLogo from "../../../assets/brand/dpiit-startupindia.png";
+import { LinkButton } from "../../../components/ui/LinkButton";
 import { CONSOLE_URL } from "../../../config/console";
-import { SALES_PHONE_DISPLAY, SALES_PHONE_HREF } from "../../../config/contact";
 import { useIsSignedIn } from "../../../hooks/useIsSignedIn";
-// TEMPORARY, LOCAL TEST ONLY. See the note where the wordmark is rendered.
-import startupIndiaWordmark from "../../../assets/brand/startupindia-wordmark.LOCAL-TEST.png";
+import { HeaderMenu } from "./HeaderMenu";
+import menuStyles from "./HeaderMenu.module.css";
+import { HEADER_ROUTES, PRIMARY_LINKS } from "./headerNav";
+import { useHeaderMenu } from "./useHeaderMenu";
 import styles from "./Header.module.css";
-
-// Links to the sections on the home page. Qualified with the path so they work from every page,
-// not only from home itself. The header stays on screen while the visitor scrolls.
-const LINKS = [
-  { href: "/#how-it-works", label: "How it works" },
-  { href: "/#features", label: "Features" },
-  { href: "/#faq", label: "Questions" },
-  { href: "/pricing", label: "Pricing" },
-  { href: "/book-demo", label: "Book a demo" },
-] as const;
 
 export function Header() {
   const isSignedIn = useIsSignedIn();
+  const menu = useHeaderMenu();
+
   return (
     <>
-      <div className={styles.strip}>
-        <p className={styles.stripText}>The Fenzit app is live on Google Play and the App Store.</p>
-        <a className={styles.stripLink} href="/#get-app">
-          Get the app
-        </a>
-        <a className={styles.stripLink} href={SALES_PHONE_HREF}>
-          Call {SALES_PHONE_DISPLAY}
-        </a>
-      </div>
-      <header className={styles.header}>
-        <Container>
-          <div className={styles.bar}>
+      <header ref={menu.setHeader} className={styles.header}>
+        <div className={styles.container}>
+          <div className={styles.row}>
             <div className={styles.brandGroup}>
               {/* The brand is the home link, on every page. */}
-              <Link to="/" className={styles.logo}>
-                {/* Same brand glyph as the mobile app. Decorative: the wordmark beside it names the brand. */}
+              <Link to={HEADER_ROUTES.home} className={styles.logo}>
                 <img
                   className={styles.mark}
                   src={logo}
@@ -50,43 +35,87 @@ export function Header() {
                 />
                 <span>Fenzit</span>
               </Link>
-              {/* TEMPORARY, LOCAL TEST ONLY: Startup India wordmark. Kept outside the home link so the
-                link's name stays "Fenzit". Remove or replace before any commit or deploy. */}
+              {/* Official DPIIT Startup India lockup, outside the home link so its
+                accessible name stays "Fenzit"; never lazy, width tiers in CSS. */}
               <img
-                className={styles.partnerWordmark}
-                src={startupIndiaWordmark}
-                width={96}
-                height={23}
-                alt="Startup India"
+                className={styles.recognition}
+                src={startupIndiaLogo}
+                width={400}
+                height={151}
+                alt="DPIIT Startup India"
               />
             </div>
-            <nav aria-label="Page sections" className={styles.nav}>
-              <ul className={styles.links}>
-                {LINKS.map((link) => (
-                  <li key={link.href}>
-                    <a className={styles.navLink} href={link.href}>
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-            {/* Signed in, the public pages lead into the console on its own host. A plain anchor,
-              not a router Link: the console lives at console.fenzit.com, so the browser must make
-              a real navigation instead of routing within this site. Logging out lives in the
-              console's sidebar, not on the public pages. */}
-            {!isSignedIn ? (
-              <a className={styles.login} href="/login">
-                Log in
-              </a>
-            ) : (
-              <a className={styles.login} href={CONSOLE_URL}>
-                Console
-              </a>
-            )}
+
+            <div className={styles.desktopNavWrap}>
+              <nav aria-label="Primary">
+                <ul className={styles.links}>
+                  {PRIMARY_LINKS.map((link) => (
+                    <li key={link.to}>
+                      <NavLink end to={link.to} className={styles.navLink}>
+                        {link.label}
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+              <div className={styles.desktopActions}>
+                <LinkButton
+                  to={HEADER_ROUTES.bookDemo}
+                  variant="secondary"
+                  className={styles.demoCta}
+                >
+                  Book a demo
+                </LinkButton>
+                {!isSignedIn ? (
+                  <Link to={HEADER_ROUTES.login} className={styles.loginLink}>
+                    Log in
+                  </Link>
+                ) : (
+                  <a
+                    className={styles.loginLink}
+                    href={CONSOLE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Console<span className={menuStyles.srOnly}> (opens in a new tab)</span>
+                  </a>
+                )}
+                <LinkButton
+                  to={HEADER_ROUTES.download}
+                  variant="primary"
+                  className={styles.desktopCta}
+                >
+                  Start free
+                </LinkButton>
+              </div>
+            </div>
+
+            <div className={styles.mobileActions}>
+              <LinkButton
+                to={HEADER_ROUTES.download}
+                variant="primary"
+                className={styles.compactCta}
+              >
+                Start free
+              </LinkButton>
+              <button
+                ref={menu.setButton}
+                type="button"
+                className={styles.menuButton}
+                popoverTarget="primary-menu"
+                aria-controls="primary-menu"
+                aria-expanded={menu.open}
+                aria-label={menu.open ? "Close menu" : "Menu"}
+                onClick={menu.handleButtonClick}
+              >
+                <Menu className={styles.iconMenu} size={20} aria-hidden="true" focusable="false" />
+                <X className={styles.iconClose} size={20} aria-hidden="true" focusable="false" />
+              </button>
+            </div>
           </div>
-        </Container>
+        </div>
       </header>
+      <HeaderMenu signedIn={isSignedIn} sheetRef={menu.setSheet} onClick={menu.handleSheetClick} />
     </>
   );
 }

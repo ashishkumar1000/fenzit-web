@@ -14,6 +14,35 @@ import type { LockView } from "../features/admin/payrollRunApi";
 
 setUpPayrollPageTests();
 
+// The console access check and the payroll loaders both answer before the page
+// paints; under a loaded host the 1s Testing Library default flakes. Explicit
+// async waits keep failures visible.
+const ASYNC_WAIT = { timeout: 5000 } as const;
+
+function findText(
+  matcher: Parameters<typeof screen.findByText>[0],
+  options?: Parameters<typeof screen.findByText>[1],
+  waitOptions?: Parameters<typeof screen.findByText>[2],
+): ReturnType<typeof screen.findByText> {
+  return screen.findByText(matcher, options, { ...ASYNC_WAIT, ...waitOptions });
+}
+
+function findAllText(
+  matcher: Parameters<typeof screen.findAllByText>[0],
+  options?: Parameters<typeof screen.findAllByText>[1],
+  waitOptions?: Parameters<typeof screen.findAllByText>[2],
+): ReturnType<typeof screen.findAllByText> {
+  return screen.findAllByText(matcher, options, { ...ASYNC_WAIT, ...waitOptions });
+}
+
+function findRole(
+  role: Parameters<typeof screen.findByRole>[0],
+  options?: Parameters<typeof screen.findByRole>[1],
+  waitOptions?: Parameters<typeof screen.findByRole>[2],
+): ReturnType<typeof screen.findByRole> {
+  return screen.findByRole(role, options, { ...ASYNC_WAIT, ...waitOptions });
+}
+
 const G_ROW = runRow({
   month: "2026-11",
   summary: {
@@ -43,7 +72,7 @@ describe("Payroll: the runs tab", () => {
       lastRunDivisor: null,
     };
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText(/Daily salary calculation/);
+    await findText(/Daily salary calculation/);
     expect(screen.getByText(/Daily salary calculation/)).toHaveTextContent("26 days");
     expect(screen.getByRole("link", { name: "Change" }).getAttribute("href")).toBe(
       "/admin/company/payroll?tab=structures",
@@ -62,7 +91,7 @@ describe("Payroll: the runs tab", () => {
       missingCheckouts: 2,
     };
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText("Before you calculate");
+    await findText("Before you calculate");
     expect(screen.getByText("1 pending leave request")).toBeTruthy();
     expect(screen.getByText("2 days with a missing check-out")).toBeTruthy();
     expect(screen.queryByText("No pending leave requests")).toBeNull();
@@ -76,7 +105,7 @@ describe("Payroll: the runs tab", () => {
       missingCheckouts: 1,
     };
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText("Payslips created");
+    await findText("Payslips created");
     expect(screen.queryByText("Before you calculate")).toBeNull();
     expect(screen.queryByText(/pending leave request/)).toBeNull();
   });
@@ -84,7 +113,7 @@ describe("Payroll: the runs tab", () => {
   it("renders the completed summary exactly as the BE built it", async () => {
     payroll.runs.history = [G_ROW];
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText("Payslips created");
+    await findText("Payslips created");
     expect(screen.getAllByText("5").length).toBeGreaterThan(0);
     expect(screen.getByText("No joining date")).toBeTruthy();
     // The BE's sentence for a skipped employee lives in the fix queue now.
@@ -113,7 +142,7 @@ describe("Payroll: the runs tab", () => {
       }),
     ];
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText("Payslips created");
+    await findText("Payslips created");
 
     const strip = screen.getByText("Important messages").closest("section") as HTMLElement;
     expect(within(strip).getByText("3")).toBeInTheDocument();
@@ -158,7 +187,7 @@ describe("Payroll: the runs tab", () => {
       }),
     ];
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText(/This month.s calculation found no employees/);
+    await findText(/This month.s calculation found no employees/);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -174,9 +203,9 @@ describe("Payroll: the runs tab", () => {
       },
     };
     renderPayrollAt("/admin/company/payroll?tab=runs&month=2026-11");
-    await screen.findByRole("button", { name: "Calculate salary" });
+    await findRole("button", { name: "Calculate salary" });
     fireEvent.click(screen.getByRole("button", { name: "Calculate salary" }));
-    await screen.findByText(/opens on day 25 of the month/);
+    await findText(/opens on day 25 of the month/);
     const sent = lastSent("/payroll/runs", "POST");
     expect(sent.body).toEqual({ month: "2026-11" });
   });
@@ -186,7 +215,7 @@ describe("Payroll: the runs tab", () => {
       runRow({ month: "2026-11", status: "failed", errorMessage: "the run stopped" }),
     ];
     renderPayrollAt("/admin/company/payroll?tab=runs&month=2026-11");
-    const again = await screen.findByRole("button", { name: "Calculate again" });
+    const again = await findRole("button", { name: "Calculate again" });
     fireEvent.click(again);
     // The first press only asks — in a modal, with the scene and the wording.
     const ask = screen.getByRole("dialog");
@@ -196,15 +225,16 @@ describe("Payroll: the runs tab", () => {
       false,
     );
     fireEvent.click(screen.getByRole("button", { name: "Yes, calculate again" }));
-    await waitFor(() =>
-      expect(lastSent("/payroll/runs", "POST").body).toEqual({ month: "2026-11" }),
+    await waitFor(
+      () => expect(lastSent("/payroll/runs", "POST").body).toEqual({ month: "2026-11" }),
+      ASYNC_WAIT,
     );
   });
 
   it("asks before a completed month is calculated again", async () => {
     payroll.runs.history = [runRow({ month: "2026-11", status: "completed" })];
     renderPayrollAt("/admin/company/payroll?tab=runs&month=2026-11");
-    fireEvent.click(await screen.findByRole("button", { name: "Calculate again" }));
+    fireEvent.click(await findRole("button", { name: "Calculate again" }));
     expect(screen.getByText(/replaces this month.s payslips/i)).toBeTruthy();
     expect(sentRequests().some((r) => r.url.includes("/payroll/runs") && r.method === "POST")).toBe(
       false,
@@ -216,9 +246,9 @@ describe("Payroll: the runs tab", () => {
       runRow({ month: "2026-11", status: "failed", errorMessage: "the run stopped" }),
     ];
     renderPayrollAt("/admin/company/payroll?tab=runs&month=2026-11");
-    fireEvent.click(await screen.findByRole("button", { name: "Calculate again" }));
+    fireEvent.click(await findRole("button", { name: "Calculate again" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
-    expect(await screen.findByRole("button", { name: "Calculate again" })).toBeTruthy();
+    expect(await findRole("button", { name: "Calculate again" })).toBeTruthy();
     expect(sentRequests().some((r) => r.url.includes("/payroll/runs") && r.method === "POST")).toBe(
       false,
     );
@@ -229,7 +259,7 @@ describe("Payroll: the runs tab", () => {
     renderPayrollAt("/admin/company/payroll?tab=runs");
     // The same run shows in the month card, the run card and the history —
     // one pill each.
-    expect((await screen.findAllByText("In progress")).length).toBe(2);
+    expect((await findAllText("In progress")).length).toBe(2);
     expect(screen.getByRole("button", { name: "Refresh" })).toBeTruthy();
     // The re-post is the BE's reclaim (idempotent while genuinely running),
     // so the run form stays reachable during a run.
@@ -244,7 +274,7 @@ describe("Payroll: the runs tab", () => {
       runRow({ month: "2026-11", status: "running", startedAt: staleStarted, finishedAt: null }),
     ];
     renderPayrollAt("/admin/company/payroll?tab=runs&month=2026-11");
-    await screen.findByText(/may have stopped working/);
+    await findText(/may have stopped working/);
     expect(screen.getByRole("button", { name: "Calculate again" })).toBeTruthy();
   });
 
@@ -259,7 +289,7 @@ describe("Payroll: the runs tab", () => {
       "POST /payroll/runs": { status: 202, body: queued as unknown as Record<string, unknown> },
     };
     renderPayrollAt("/admin/company/payroll?tab=runs&month=2026-11");
-    fireEvent.click(await screen.findByRole("button", { name: "Calculate salary" }));
+    fireEvent.click(await findRole("button", { name: "Calculate salary" }));
     // Seed before the revalidation reads — the fake answers the POST
     // synchronously, so the follow-up GETs are the first thing that runs
     // after the click block.
@@ -267,10 +297,10 @@ describe("Payroll: the runs tab", () => {
     await waitFor(() => {
       const sent = lastSent("/payroll/runs", "POST");
       expect(sent.body).toEqual({ month: "2026-11" });
-    });
+    }, ASYNC_WAIT);
     // The revalidation reads the seeded history — the queued run renders in
     // the month card, the run card and the history.
-    expect((await screen.findAllByText("Waiting to start")).length).toBe(2);
+    expect((await findAllText("Waiting to start")).length).toBe(2);
   });
 
   it("renders the chosen month's failed run in plain English, never the BE's message", async () => {
@@ -282,7 +312,7 @@ describe("Payroll: the runs tab", () => {
       }),
     ];
     renderPayrollAt("/admin/company/payroll?tab=runs&month=2026-11");
-    await screen.findByText("Salary calculation failed");
+    await findText("Salary calculation failed");
     // The raw failure string is written for developers; the owner gets copy.
     expect(screen.getByText(/We could not finish this salary calculation/)).toBeTruthy();
     expect(screen.queryByText(/the run executor stopped before finishing/)).toBeNull();
@@ -299,7 +329,7 @@ describe("Payroll: the runs tab", () => {
     renderPayrollAt("/admin/company/payroll?tab=runs");
     // A failed salary-month read leaves the month unknown, so the tab takes
     // its failed state — one retry line, never a guessed month.
-    await screen.findByText(/This page could not load/);
+    await findText(/This page could not load/);
     expect(screen.getByRole("alert")).toBeTruthy();
   });
 
@@ -320,7 +350,7 @@ describe("Payroll: the runs tab", () => {
     };
     payroll.runs.history = [G_ROW];
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByRole("button", { name: "Lock" });
+    await findRole("button", { name: "Lock" });
     // The page sits idle here — seed the post-lock world BEFORE the submit:
     // the POST answers the BE's 200 LockView, and the revalidation GETs find
     // the locked month. (Seeding after the click races the fake's answer.)
@@ -343,11 +373,11 @@ describe("Payroll: the runs tab", () => {
     await waitFor(() => {
       const sent = lastSent("/payroll/months/2026-11/lock", "POST");
       expect(sent.body).toEqual({});
-    });
+    }, ASYNC_WAIT);
     // After the save the action lands on the locked month (D15): the loader
     // refetches, the locked chip and its time render, and the page offers the
     // way back to the new salary month.
-    expect(await screen.findByRole("button", { name: "What the lock means" })).toBeTruthy();
+    expect(await findRole("button", { name: "What the lock means" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Locked on/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to December 2026" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Calculate salary" })).toBeNull();
@@ -370,7 +400,7 @@ describe("Payroll: the runs tab", () => {
       lockBlockedReason: "This month has not ended yet.",
     };
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText("This month has not ended yet.");
+    await findText("This month has not ended yet.");
     expect(screen.queryByRole("button", { name: "Lock" })).toBeNull();
     // The month is still finished, so its summary stays.
     expect(screen.getByText("Payslips created")).toBeTruthy();
@@ -402,7 +432,7 @@ describe("Payroll: the runs tab", () => {
     };
     renderPayrollAt("/admin/company/payroll?tab=runs");
 
-    expect(await screen.findByText("Only Ravi Kumar can lock this month")).toBeTruthy();
+    expect(await findText("Only Ravi Kumar can lock this month")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Lock" })).toBeNull();
     // The heading pill follows the real owner flag (D10), not the role value.
     expect(screen.getAllByText("Admin").length).toBeGreaterThan(0);
@@ -435,9 +465,7 @@ describe("Payroll: the runs tab", () => {
     };
     renderPayrollAt("/admin/company/payroll?tab=runs");
 
-    expect(
-      await screen.findByText("Only the company owner can approve or lock salary."),
-    ).toBeTruthy();
+    expect(await findText("Only the company owner can approve or lock salary.")).toBeTruthy();
     // Never "Only  can lock this month".
     expect(screen.queryByText(/^Only\s+can lock/)).toBeNull();
   });
@@ -447,7 +475,7 @@ describe("Payroll: the runs tab", () => {
     renderPayrollAt("/admin/company/payroll?tab=runs&month=2026-10");
 
     // The page's month is October, the salary month is still November.
-    await screen.findByText("October 2026", { selector: "h2" });
+    await findText("October 2026", { selector: "h2" });
     const back = screen.getByRole("link", { name: "Back to November 2026" });
     expect(back.getAttribute("href")).toBe("/admin/company/payroll?tab=runs");
     expect(screen.queryByRole("button", { name: "Calculate salary" })).toBeNull();
@@ -467,7 +495,7 @@ describe("Payroll: the runs tab", () => {
       lastRunDivisor: "fixed-26",
     };
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText(/The daily salary basis changed/);
+    await findText(/The daily salary basis changed/);
   });
 
   it("hides the divisor-changed notice when the run used the current setting", async () => {
@@ -478,7 +506,7 @@ describe("Payroll: the runs tab", () => {
       lastRunDivisor: "fixed-30",
     };
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText("Payslips created");
+    await findText("Payslips created");
     expect(screen.queryByText(/The daily salary basis changed/)).toBeNull();
   });
 
@@ -492,7 +520,7 @@ describe("Payroll: the runs tab", () => {
       lastRunDivisor: null,
     };
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findAllByText("In progress");
+    await findAllText("In progress");
     expect(screen.queryByText(/The daily salary basis changed/)).toBeNull();
   });
 
@@ -502,7 +530,7 @@ describe("Payroll: the runs tab", () => {
     const held = new Promise<Response>(() => {});
     payroll.runs.history = [G_ROW];
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByRole("button", { name: "Lock" });
+    await findRole("button", { name: "Lock" });
     setRespond((url) => {
       if (url.includes("/payroll/months/2026-11/lock")) return held;
       return payrollStandard(url);
@@ -512,8 +540,12 @@ describe("Payroll: the runs tab", () => {
     const dialog = screen.getByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Lock permanently" }));
 
-    const locking = await within(dialog).findByRole("button", { name: "Locking…" });
-    await waitFor(() => expect(locking).toBeDisabled());
+    const locking = await within(dialog).findByRole(
+      "button",
+      { name: "Locking…" },
+      { timeout: 5000 },
+    );
+    await waitFor(() => expect(locking).toBeDisabled(), ASYNC_WAIT);
     fireEvent.click(locking);
 
     const posts = sentRequests().filter(
@@ -525,7 +557,7 @@ describe("Payroll: the runs tab", () => {
   it("shows the overdue notice on the Salary Runs page for everyone", async () => {
     payroll.monthStatus = { ...payroll.monthStatus, reminderPhase: "overdue" };
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    const alert = await screen.findByRole("alert");
+    const alert = await findRole("alert");
     expect(alert).toHaveTextContent(
       "Wages for November 2026 are overdue. Pay employees by the 7th of the next month.",
     );
@@ -537,7 +569,7 @@ describe("Payroll: the runs tab", () => {
     payroll.runs.offCycleLines = [offCycleRow({})];
     payroll.monthStatus = { ...payroll.monthStatus, stagedExtras: { count: 2, notInLastRun: 0 } };
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText(/2 extra payments staged for/);
+    await findText(/2 extra payments staged for/);
     expect(screen.queryByText("Festival bonus")).toBeNull();
     const link = screen.getByRole("link", { name: "See extra payments" });
     expect(link.getAttribute("href")).toContain("tab=extras");
@@ -547,7 +579,7 @@ describe("Payroll: the runs tab", () => {
     payroll.runs.history = [G_ROW];
     payroll.monthStatus = { ...payroll.monthStatus, stagedExtras: { count: 2, notInLastRun: 2 } };
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText(/2 extra payments added after November 2026 was calculated/);
+    await findText(/2 extra payments added after November 2026 was calculated/);
     expect(screen.getByText(/Calculate November 2026 again to include them/)).toBeTruthy();
   });
 
@@ -555,7 +587,7 @@ describe("Payroll: the runs tab", () => {
     payroll.runs.history = [G_ROW];
     payroll.monthStatus = { ...payroll.monthStatus, stagedExtras: { count: 4, notInLastRun: 0 } };
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText(
+    await findText(
       /4 extra payments for November 2026 were skipped in the last salary calculation/,
     );
     expect(screen.queryByText(/added after/)).toBeNull();
@@ -565,7 +597,7 @@ describe("Payroll: the runs tab", () => {
     payroll.runs.history = [G_ROW];
     payroll.monthStatus = { ...payroll.monthStatus, stagedExtras: { count: 5, notInLastRun: 1 } };
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText(
+    await findText(
       /5 extra payments for November 2026 are not in the last salary calculation: 1 added after it was calculated and 4 skipped/,
     );
   });
@@ -574,9 +606,7 @@ describe("Payroll: the runs tab", () => {
     payroll.runs.history = [G_ROW];
     payroll.monthStatus = { ...payroll.monthStatus, stagedExtras: { count: 1, notInLastRun: 0 } };
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText(
-      /1 extra payment for November 2026 was skipped in the last salary calculation/,
-    );
+    await findText(/1 extra payment for November 2026 was skipped in the last salary calculation/);
   });
 
   it("counts the summary's not-included lines from the orphaned list, not every staged line", async () => {
@@ -604,7 +634,7 @@ describe("Payroll: the runs tab", () => {
       }),
     ];
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText(/in payslips, 4 left out \(see below\)/);
+    await findText(/in payslips, 4 left out \(see below\)/);
     expect(screen.queryByText(/7 left out/)).toBeNull();
   });
 
@@ -618,7 +648,7 @@ describe("Payroll: the runs tab", () => {
       }),
     ];
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByRole("heading", { name: "History" });
+    await findRole("heading", { name: "History" });
     expect(screen.getByText("Failed")).toBeTruthy();
     // Month labels read in words now (28-5), and a past month keeps its link.
     const octoberLink = screen.getByRole("link", { name: "October 2026" });
@@ -632,7 +662,7 @@ describe("Payroll: the runs tab", () => {
       runRow({ id: "sep", month: "2026-09", monthLocked: false }),
     ];
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByRole("heading", { name: "History" });
+    await findRole("heading", { name: "History" });
     // One row per month: one October link, the older run folded away behind
     // the toggle (it stays in the DOM so the block can unfold in place).
     expect(screen.getAllByRole("link", { name: "October 2026" })).toHaveLength(1);
@@ -661,23 +691,31 @@ describe("Payroll: the runs tab", () => {
     payroll.runs.history = [G_ROW];
     payroll.monthStatus = { ...payroll.monthStatus, locked: false };
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    await screen.findByText("Payslips created");
+    await findText("Payslips created");
     expect(screen.queryByText("Locked")).toBeNull();
     expect(screen.queryByText("Open")).toBeNull();
+    // An unlocked month never asks for its lock view, so the BE's documented
+    // 404 never appears in the network log.
+    expect(
+      sentRequests().some(
+        (r) =>
+          r.method === "GET" && /\/payroll\/months\/[\d-]+\/lock$/.test(new URL(r.url).pathname),
+      ),
+    ).toBe(false);
   });
 
   it("marks a locked month with the lock chip", async () => {
     payroll.runs.history = [G_ROW];
     payroll.monthStatus = { ...payroll.monthStatus, locked: true };
     renderPayrollAt("/admin/company/payroll?tab=runs");
-    expect((await screen.findAllByText(/Locked/)).length).toBeGreaterThan(0);
+    expect((await findAllText(/Locked/)).length).toBeGreaterThan(0);
     expect(screen.queryByText("Open")).toBeNull();
     expect(screen.queryByRole("button", { name: "Lock" })).toBeNull();
   });
 
   it("says why a typed override amount cannot be saved, then stops saying it", async () => {
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    fireEvent.click(await screen.findByRole("button", { name: "Modify deductions" }));
+    fireEvent.click(await findRole("button", { name: "Modify deductions" }));
     const dialog = screen.getByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Employee" }));
     fireEvent.click(screen.getByRole("option", { name: /Asha V/ }));
@@ -709,7 +747,7 @@ describe("Payroll: the runs tab", () => {
       },
     };
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    fireEvent.click(await screen.findByRole("button", { name: "Modify deductions" }));
+    fireEvent.click(await findRole("button", { name: "Modify deductions" }));
     const dialog = screen.getByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Employee" }));
     fireEvent.click(screen.getByRole("option", { name: /Asha V/ }));
@@ -723,7 +761,7 @@ describe("Payroll: the runs tab", () => {
     fireEvent.click(within(dialog).getByLabelText(/company must make up any difference/));
     expect(save().disabled).toBe(false);
     fireEvent.click(save());
-    expect(await screen.findByText(/the override amount cannot be zero/)).toBeTruthy();
+    expect(await findText(/the override amount cannot be zero/)).toBeTruthy();
     // The failure speaks through the toast layer; the form stays open.
     expect(screen.getByRole("alert")).toHaveTextContent(/cannot be zero/);
     expect(screen.getByRole("dialog")).toBeTruthy();
@@ -735,12 +773,12 @@ describe("Payroll: the runs tab", () => {
         amount: "12000.50",
         acknowledgedLiability: true,
       });
-    });
+    }, ASYNC_WAIT);
   });
 
   it("saves the override and shows the saved note", async () => {
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    fireEvent.click(await screen.findByRole("button", { name: "Modify deductions" }));
+    fireEvent.click(await findRole("button", { name: "Modify deductions" }));
     const dialog = screen.getByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Employee" }));
     fireEvent.click(screen.getByRole("option", { name: /Asha V/ }));
@@ -749,7 +787,7 @@ describe("Payroll: the runs tab", () => {
     });
     fireEvent.click(within(dialog).getByLabelText(/company must make up any difference/));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
-    await screen.findByText("PF amount saved for November 2026.");
+    await findText("PF amount saved for November 2026.");
     // The dialog stays where it is — only the toast reports the outcome.
     expect(screen.getByRole("dialog")).toBeTruthy();
     const sent = lastSent("/run-override", "PUT");
@@ -763,7 +801,7 @@ describe("Payroll: the runs tab", () => {
 
   it("offers the ESI employee share and sends esi_employee", async () => {
     renderPayrollAt("/admin/company/payroll?tab=deductions");
-    fireEvent.click(await screen.findByRole("button", { name: "Modify deductions" }));
+    fireEvent.click(await findRole("button", { name: "Modify deductions" }));
     const dialog = screen.getByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Employee" }));
     fireEvent.click(screen.getByRole("option", { name: /Asha V/ }));
@@ -777,7 +815,7 @@ describe("Payroll: the runs tab", () => {
     });
     fireEvent.click(within(dialog).getByLabelText(/company must make up any difference/));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
-    await screen.findByText("ESI amount saved for November 2026.");
+    await findText("ESI amount saved for November 2026.");
     expect(lastSent("/run-override", "PUT").body).toEqual({
       month: "2026-11",
       field: "esi_employee",

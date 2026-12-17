@@ -1,4 +1,4 @@
-import { TRIAL_STEPS } from "../pricingContent";
+import { PRICING_SECTIONS, TRIAL_STEPS } from "../pricingCopy";
 import { PricingSectionHead } from "./PricingSectionHead";
 import styles from "./TrialSteps.module.css";
 
@@ -8,10 +8,10 @@ export function TrialSteps() {
     <section className={styles.section} aria-labelledby="steps-title">
       <PricingSectionHead
         id="steps-title"
-        title="How pricing works after the trial"
-        lead="Our prices are simple. No hidden fees and no lock-in tricks."
+        title={PRICING_SECTIONS.steps}
+        lead={PRICING_SECTIONS.stepsLead}
       />
-      <ol className={styles.list}>
+      <ol className={styles.list} role="list">
         {TRIAL_STEPS.map((step, index) => (
           <li key={step.key} className={styles.card}>
             <span className={styles.number} aria-hidden="true">

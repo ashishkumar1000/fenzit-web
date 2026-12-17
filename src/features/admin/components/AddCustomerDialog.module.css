@@ -17,9 +17,13 @@
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   padding: var(--space-2) var(--space-4);
-  min-height: 38px;
+  min-height: var(--touch-min);
+  min-width: 0;
+  max-width: 100%;
   cursor: pointer;
-  white-space: nowrap;
+  /* Wrap the label inside the page gutters on a 320px viewport (or at
+     200% text zoom) instead of clipping it (P2-05). */
+  white-space: normal;
   box-shadow: 0 2px 6px color-mix(in srgb, var(--color-primary) 30%, transparent);
 }
 

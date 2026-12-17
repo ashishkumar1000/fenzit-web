@@ -20,6 +20,10 @@ describe("AdminEmployeesPage: the role pill", () => {
     team.rows = [owner, second];
 
     renderAt("/admin/company/employees");
+    // The page h1 is just the greeting; the role pill sits beside it.
+    const heading = await screen.findByRole("heading", { level: 1 });
+    expect(heading.textContent).not.toContain("Owner");
+    expect(heading.textContent).not.toContain("Admin");
     const rows = await screen.findAllByRole("row");
     const rowFor = (name: string): HTMLElement => {
       const found = rows.find((candidate) => within(candidate).queryByText(name) !== null);

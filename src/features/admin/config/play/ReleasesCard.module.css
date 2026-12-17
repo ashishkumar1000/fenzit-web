@@ -47,7 +47,7 @@
 }
 
 .trackName {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
@@ -75,7 +75,7 @@
 .build {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
-  letter-spacing: normal;
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-muted);
 }
 

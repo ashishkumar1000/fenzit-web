@@ -57,7 +57,7 @@ export function UseCasePage({ content }: { content: UseCaseContent }) {
     <div className={styles.page}>
       <title>{content.meta.title}</title>
       <Header />
-      <main className={styles.main}>
+      <main id="main" tabIndex={-1} className={styles.main}>
         <section className={styles.hero} aria-labelledby="use-case-title">
           <Container>
             <div className={styles.heroGrid}>
@@ -80,7 +80,9 @@ export function UseCasePage({ content }: { content: UseCaseContent }) {
             <SectionHeading id="problem-heading" title={content.problemHeading} />
             <ul className={styles.points}>
               {content.problem.map((line) => (
-                <li key={line}>{line}</li>
+                <li key={line} className={styles.point}>
+                  {line}
+                </li>
               ))}
             </ul>
           </Container>

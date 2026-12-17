@@ -1,6 +1,10 @@
 // WCAG 2.2 contrast audit of the design system's text pairs. Body and label text
 // needs at least 4.5:1 against its background (success criterion 1.4.3).
 // Disabled text is exempt by the same criterion, so it is not audited here.
+//
+// Non-text UI components, including the 2px focus outline, need at least 3:1
+// against their background (success criterion 1.4.11). The soft `ringFocus`
+// token is only a decorative tint, so focus outlines use `borderFocus`.
 import { describe, expect, it } from "bun:test";
 import { colors } from "../theme/colors";
 
@@ -23,6 +27,7 @@ function contrastRatio(foreground: string, background: string): number {
 }
 
 const MIN_TEXT_RATIO = 4.5;
+const MIN_NON_TEXT_RATIO = 3;
 
 describe("contrastRatio", () => {
   it("gives 21:1 for black on white, the maximum", () => {
@@ -71,6 +76,18 @@ const STATUS_PAIRS: Array<[string, string, string]> = Object.keys(colors.status)
   return [`status ${key} text on its tint`, status.fg, status.bg];
 });
 
+const NON_TEXT_FOCUS_PAIRS: Array<[string, string, string]> = [
+  ["borderFocus on surfaceCard", colors.borderFocus, colors.surfaceCard],
+  ["borderFocus on surfacePage", colors.borderFocus, colors.surfacePage],
+  ["borderFocus on surfaceSunken", colors.borderFocus, colors.surfaceSunken],
+];
+
+const SOFT_RING_PAIRS: Array<[string, string, string]> = [
+  ["ringFocus on surfaceCard", colors.ringFocus, colors.surfaceCard],
+  ["ringFocus on surfacePage", colors.ringFocus, colors.surfacePage],
+  ["ringFocus on surfaceSunken", colors.ringFocus, colors.surfaceSunken],
+];
+
 describe("design-system text contrast", () => {
   it.each(TEXT_ON_SURFACES)("%s meets 4.5:1", (_label, foreground, background) => {
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(MIN_TEXT_RATIO);
@@ -79,4 +96,19 @@ describe("design-system text contrast", () => {
   it.each(STATUS_PAIRS)("%s meets 4.5:1", (_label, foreground, background) => {
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(MIN_TEXT_RATIO);
   });
+});
+
+describe("design-system non-text focus contrast", () => {
+  it.each(NON_TEXT_FOCUS_PAIRS)("%s meets 3:1", (_label, foreground, background) => {
+    expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(MIN_NON_TEXT_RATIO);
+  });
+
+  // Rationale guard: `ringFocus` is a pale tint meant for soft shadows, not
+  // the focus outline. If these ratios ever pass 3:1, revisit the token role.
+  it.each(SOFT_RING_PAIRS)(
+    "%s stays below 3:1, so it cannot carry the focus outline",
+    (_label, foreground, background) => {
+      expect(contrastRatio(foreground, background)).toBeLessThan(MIN_NON_TEXT_RATIO);
+    },
+  );
 });

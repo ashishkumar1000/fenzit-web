@@ -42,7 +42,7 @@ export function AdminAccountPage() {
           show={busy && hasQuery}
           className={styles.stack}
           skeleton={
-            <SectionCard title="Searching…">
+            <SectionCard title="Searching…" headingLevel={2}>
               <TableSkeleton rows={4} />
             </SectionCard>
           }

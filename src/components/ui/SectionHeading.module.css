@@ -1,24 +1,35 @@
 .head {
   display: grid;
   gap: var(--space-3);
-  max-width: 640px;
-  margin-bottom: var(--space-8);
+  max-width: 40rem;
+  margin-bottom: var(--space-6);
 }
 
 .title {
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-snug);
   color: var(--color-text-strong);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .lead {
-  font-size: var(--font-size-base);
+  max-width: 60ch;
+  font-size: var(--font-size-lg);
+  line-height: var(--leading-relaxed);
   color: var(--color-text-body);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 768px) {
+  .head {
+    margin-bottom: var(--space-8);
+  }
+
   .title {
     font-size: var(--font-size-3xl);
   }

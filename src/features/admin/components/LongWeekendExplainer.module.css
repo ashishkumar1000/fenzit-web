@@ -25,25 +25,27 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 16px 20px 12px;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-3);
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .title {
   margin: 0;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-snug);
 }
 
 .close {
   border: none;
   background: none;
-  font-size: 22px;
-  line-height: 1;
+  font-size: var(--font-size-xl);
+  line-height: var(--leading-display);
   color: var(--color-text-muted);
   cursor: pointer;
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   border-radius: 8px;
 }
 
@@ -53,43 +55,43 @@
 
 .scroll {
   overflow-y: auto;
-  padding: 14px 20px;
+  padding: var(--space-3) var(--space-5);
 }
 
 .body {
-  margin: 0 0 10px;
-  font-size: 13.5px;
-  line-height: 1.55;
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
   color: var(--color-text-body);
 }
 
 .rule {
   border: 1px solid var(--color-border-subtle);
   border-radius: 10px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-2);
   background: var(--color-surface-page);
 }
 
 .ruleTitle {
-  margin: 0 0 4px;
-  font-size: 13px;
-  font-weight: 700;
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
 }
 
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
-  font-size: 12px;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
-  margin: 14px 0 4px;
+  margin: var(--space-3) 0 var(--space-1);
 }
 
 .legend span {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .sw {
@@ -119,9 +121,9 @@
 }
 
 .sectionTitle {
-  margin: 18px 0 6px;
-  font-size: 13.5px;
-  font-weight: 700;
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
 }
 
 .stripList {
@@ -132,9 +134,10 @@
 
 .stripRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding: 6px 0;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-1) 0;
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
@@ -144,8 +147,9 @@
 
 .week {
   display: inline-flex;
-  gap: 3px;
+  gap: var(--space-1);
   flex-shrink: 0;
+  max-width: 100%;
 }
 
 .day {
@@ -154,9 +158,9 @@
   border-radius: 7px;
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-style: normal;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   border: 1px solid var(--color-border-default);
 }
 
@@ -183,16 +187,18 @@
 }
 
 .stripBody {
-  font-size: 12.5px;
+  min-width: 0;
+  font-size: var(--font-size-xs);
   color: var(--color-text-body);
+  overflow-wrap: anywhere;
 }
 
 .yesTag,
 .noTag {
-  font-weight: 700;
-  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-xs);
   border-radius: 999px;
-  padding: 2px 8px;
+  padding: 2px var(--space-2);
   margin-right: 2px;
   white-space: nowrap;
 }
@@ -214,27 +220,40 @@
 
 .matrix {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   border: 1px solid var(--color-border-subtle);
-  font-size: 12.5px;
-  margin-bottom: 10px;
+  font-size: var(--font-size-xs);
+  margin-bottom: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.matrix thead th:first-child {
+  width: 36%;
 }
 
 .matrix th,
 .matrix td {
-  padding: 6px 10px;
+  padding: var(--space-1) var(--space-2);
   text-align: left;
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
+@media (max-width: 480px) {
+  .matrix th,
+  .matrix td {
+    padding: var(--space-1);
+  }
+}
+
 .matrix thead th {
   background: var(--color-surface-sunken);
-  font-size: 11.5px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 
 .matrix tbody th {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .matrix tr:last-child th,
@@ -244,7 +263,7 @@
 
 .cellYes {
   color: var(--color-status-done-fg);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .cellNo {
@@ -256,26 +275,26 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   border: 1px solid var(--color-border-subtle);
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: var(--space-2) var(--space-3);
   background: var(--color-surface-page);
-  margin-bottom: 10px;
+  margin-bottom: var(--space-2);
 }
 
 .dayChip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  font-weight: 600;
+  gap: var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-body);
 }
 
 .dayChip em {
   font-style: normal;
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
   color: var(--color-text-muted);
 }
 
@@ -285,9 +304,9 @@
   border-radius: 7px;
   display: grid;
   place-items: center;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-style: normal;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   border: 1px solid var(--color-border-default);
 }
 
@@ -303,18 +322,18 @@
 }
 
 .summary {
-  margin: 14px 0 0;
-  font-size: 13.5px;
-  line-height: 1.55;
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
   color: var(--color-text-body);
   border-top: 1px solid var(--color-border-subtle);
-  padding-top: 12px;
+  padding-top: var(--space-3);
 }
 
 .foot {
   display: flex;
   justify-content: flex-end;
-  padding: 12px 20px 16px;
+  padding: var(--space-3) var(--space-5) var(--space-4);
   border-top: 1px solid var(--color-border-subtle);
 }
 
@@ -323,13 +342,19 @@
   background: var(--color-primary);
   color: var(--color-text-on-color);
   border-radius: 10px;
-  padding: 8px 18px;
+  padding: var(--space-2) var(--space-4);
   font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
 
 .okButton:hover {
   background: var(--color-primary-hover);
+}
+
+.close:focus-visible,
+.okButton:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }

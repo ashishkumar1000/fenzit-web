@@ -1,46 +1,18 @@
-import { CalendarCheck, FileText, LayoutDashboard, MapPin, Smartphone } from "lucide-react";
+import { ChevronDown, CircleCheck } from "lucide-react";
 import { Link } from "react-router";
 import { ATTENDANCE_PAGE } from "../app/pageMeta";
 import { Container } from "../components/ui/Container";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { StoreBadge } from "../components/ui/StoreBadge";
+import { TRIAL_DAYS } from "../config/trial";
 import { AttendanceArt } from "../features/attendance/components/AttendanceArt";
+import { AttendanceCtaArt } from "../features/attendance/components/AttendanceCtaArt";
+import { AttendancePitch } from "../features/attendance/components/AttendancePitch";
 import { Footer } from "../features/landing/components/Footer";
 import { Header } from "../features/landing/components/Header";
 import styles from "./AttendancePage.module.css";
 
-const STEPS = [
-  {
-    key: "rules",
-    icon: MapPin,
-    title: "Set the rules once",
-    text: "Office locations, working hours, weekly offs and holidays — attendance runs on your rules, not on memory.",
-  },
-  {
-    key: "checkin",
-    icon: Smartphone,
-    title: "Check in from their own phone",
-    text: "Employees check in and out in the Fenzit app. The button works inside their office location, so a check-in is GPS-verified.",
-  },
-  {
-    key: "today",
-    icon: LayoutDashboard,
-    title: "See today, live",
-    text: "A daily dashboard shows who is in, who is on leave and who had a short day — while the day is still on.",
-  },
-  {
-    key: "month",
-    icon: FileText,
-    title: "Month-end, already done",
-    text: "A monthly attendance report for each person. Need to fix a day? Correct it — the change keeps a record.",
-  },
-];
-
-const LEAVE_POINTS = [
-  "Employees apply for leave from the phone and see their own history.",
-  "You approve or revoke in a tap — even on someone's behalf.",
-  "Leave sits beside attendance, so one view answers both questions.",
-];
+const HERO_POINTS = ["GPS-verified at office locations", "Works standalone or with Fenzit jobs"];
 
 const FAQ_ITEMS = [
   {
@@ -59,7 +31,7 @@ const FAQ_ITEMS = [
     key: "office",
     question: "What if an employee is not at the office?",
     answer:
-      "The check-in button stays locked until they are inside their office location. That is what makes a check-in trustworthy.",
+      "Fenzit checks the phone's location against the office. If an employee is too far from the office, the check-in is not accepted. They see how far away they are.",
   },
   {
     key: "offline",
@@ -79,106 +51,105 @@ export function AttendancePage() {
     <div className={styles.page}>
       <title>{ATTENDANCE_PAGE.title}</title>
       <Header />
-      <main className={styles.main}>
+      <main id="main" tabIndex={-1} className={styles.main}>
         <section className={styles.hero} aria-labelledby="attendance-title">
           <Container>
             <div className={styles.heroGrid}>
-              <div>
-                <h1 id="attendance-title" className={styles.title}>
-                  Attendance and leave, without the register
+              <div className={styles.heroCopy}>
+                <p className={styles.eyebrow}>{TRIAL_DAYS} days free · DPIIT Recognised Startup</p>
+                <h1
+                  id="attendance-title"
+                  className={styles.title}
+                  aria-label="Attendance and leave, without the register"
+                >
+                  Atten&shy;dance and leave, without the register
                 </h1>
                 <p className={styles.lead}>
                   Your team checks in from their own phones at the office. You see today live, get a
                   clean monthly report, and handle leave in a tap — on its own, or with Fenzit jobs.
                 </p>
-                <StoreBadge />
+                <div className={styles.heroStores}>
+                  <StoreBadge />
+                </div>
+                <ul className={styles.heroPoints} role="list">
+                  {HERO_POINTS.map((point) => (
+                    <li key={point} className={styles.heroPoint}>
+                      <CircleCheck
+                        className={styles.heroPointIcon}
+                        size={18}
+                        aria-hidden="true"
+                        focusable="false"
+                      />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <div className={styles.artPanel}>
-                <AttendanceArt />
+              <div className={styles.artCard}>
+                <div className={styles.artFrame}>
+                  <AttendanceArt />
+                </div>
               </div>
             </div>
           </Container>
         </section>
 
-        <section className={styles.section} aria-labelledby="problem-title">
-          <Container>
-            <SectionHeading
-              id="problem-title"
-              title="The register lives at the office. Your team doesn't."
-            />
-            <ul className={styles.points}>
-              <li>
-                The paper register sits at the shop, so field employees never mark their day in it.
-              </li>
-              <li>Leave requests arrive as WhatsApp messages and get lost in the chat.</li>
-              <li>At month-end you rebuild who came on which day — from memory.</li>
-            </ul>
-          </Container>
-        </section>
+        <AttendancePitch />
 
-        <section className={styles.section} aria-labelledby="how-title">
+        <section id="questions" className={styles.faq} aria-labelledby="faq-title">
           <Container>
-            <SectionHeading id="how-title" title="How attendance works in Fenzit" />
-            <ol className={styles.steps}>
-              {STEPS.map((step) => (
-                <li key={step.key} className={styles.step}>
-                  <span className={styles.stepIcon}>
-                    <step.icon aria-hidden="true" focusable="false" />
-                  </span>
-                  <h3 className={styles.stepTitle}>{step.title}</h3>
-                  <p className={styles.stepText}>{step.text}</p>
-                </li>
-              ))}
-            </ol>
-          </Container>
-        </section>
-
-        <section className={styles.section} aria-labelledby="leave-title">
-          <Container>
-            <SectionHeading id="leave-title" title="Leave, in the same place" />
-            <ul className={styles.points}>
-              {LEAVE_POINTS.map((point) => (
-                <li key={point}>{point}</li>
-              ))}
-            </ul>
-            <p className={styles.leaveNote}>
-              <CalendarCheck className={styles.leaveIcon} aria-hidden="true" focusable="false" />
-              Attendance and leave ship together, but each can be switched on separately.
-            </p>
-          </Container>
-        </section>
-
-        <section className={styles.section} aria-labelledby="faq-title">
-          <Container>
-            <SectionHeading id="faq-title" title="Questions" />
-            <div className={styles.faqList}>
-              {FAQ_ITEMS.map((item) => (
-                <details key={item.key} className={styles.faqItem}>
-                  <summary className={styles.faqSummary}>{item.question}</summary>
-                  <p className={styles.faqAnswer}>{item.answer}</p>
-                </details>
-              ))}
+            <div className={styles.faqInner}>
+              <SectionHeading
+                id="faq-title"
+                title="Questions"
+                lead="Practical answers on setup, the employee app, and keeping attendance accurate."
+              />
+              <div className={styles.faqList}>
+                {FAQ_ITEMS.map((item, index) => (
+                  <details key={item.key} className={styles.faqItem} open={index === 0}>
+                    <summary className={styles.faqSummary}>
+                      <span>{item.question}</span>
+                      <ChevronDown
+                        className={styles.faqChevron}
+                        size={20}
+                        aria-hidden="true"
+                        focusable="false"
+                      />
+                    </summary>
+                    <p className={styles.faqAnswer}>{item.answer}</p>
+                  </details>
+                ))}
+              </div>
             </div>
           </Container>
         </section>
 
-        <section className={styles.cta} aria-labelledby="cta-title">
+        <section id="get-app" className={styles.cta} aria-labelledby="cta-title">
           <Container>
-            <h2 id="cta-title" className={styles.ctaTitle}>
-              See it working for your team
-            </h2>
-            <p className={styles.ctaText}>
-              Download the Fenzit app for Android or iPhone, add your team, and start with 180 days
-              free.
-            </p>
-            <StoreBadge />
-            <p className={styles.ctaMore}>
-              Want the whole picture?{" "}
-              <Link className={styles.ctaLink} to="/features">
-                See the full feature list
-              </Link>
-              .
-            </p>
+            <div className={styles.ctaPanel}>
+              <AttendanceCtaArt />
+              <div className={styles.ctaContent}>
+                <h2 id="cta-title" className={styles.ctaTitle}>
+                  See it working for your team
+                </h2>
+                <p className={styles.ctaText}>
+                  Download the Fenzit app for Android or iPhone, add your team, and start with{" "}
+                  {TRIAL_DAYS} days free.
+                </p>
+                <div className={styles.ctaStores}>
+                  <StoreBadge store="play" />
+                  <StoreBadge store="appStore" />
+                </div>
+                <p className={styles.ctaMore}>
+                  <span>Want the whole picture?</span>{" "}
+                  <Link className={styles.ctaLink} to="/features">
+                    <span className={styles.ctaLinkText}>
+                      See the full feature list<span aria-hidden="true">.</span>
+                    </span>
+                  </Link>
+                </p>
+              </div>
+            </div>
           </Container>
         </section>
       </main>

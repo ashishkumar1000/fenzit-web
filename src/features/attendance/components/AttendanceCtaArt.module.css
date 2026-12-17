@@ -1,0 +1,44 @@
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--color-on-primary);
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+.desktop {
+  display: none;
+}
+
+.mobile {
+  display: block;
+  height: var(--space-8);
+  opacity: 0.2;
+}
+
+.mobileTop {
+  inset: 0 0 auto 0;
+}
+
+.mobileBottom {
+  inset: auto 0 0 0;
+  transform: scaleY(-1);
+}
+
+@media (min-width: 768px) {
+  .desktop {
+    display: block;
+  }
+
+  .mobile {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .art {
+    display: none;
+  }
+}

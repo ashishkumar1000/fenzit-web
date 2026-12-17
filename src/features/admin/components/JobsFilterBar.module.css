@@ -19,7 +19,8 @@
 
 .topSearch:focus-within {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 15%, transparent);
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 .searchIcon {
@@ -33,7 +34,7 @@
   border: none;
   background: none;
   font: inherit;
-  font-size: 16px;
+  font-size: var(--font-size-base);
   color: var(--color-text-strong);
 }
 
@@ -52,8 +53,16 @@
   background: var(--color-surface-sunken);
   color: var(--color-text-muted);
   font-family: inherit;
-  font-size: var(--font-size-2xs);
-  padding: 1px 6px;
+  font-size: var(--font-size-xs);
+  padding: 1px var(--space-1);
+}
+
+/* Keyboard shortcut hints are only useful where there is a keyboard and
+   room for them; touch phones keep the field width for the search text. */
+@media (max-width: 767px), (pointer: coarse) {
+  .searchKbd {
+    display: none;
+  }
 }
 
 /* ── Status chips ───────────────────────────────────────── */
@@ -90,8 +99,8 @@
 .chip:focus-visible,
 .chipActive:focus-visible,
 .clearAll:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 .chipActive {
@@ -102,7 +111,7 @@
 }
 
 .chipCount {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-muted);
 }

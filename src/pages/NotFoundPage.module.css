@@ -11,6 +11,13 @@
   padding: var(--space-8) var(--layout-gutter-mobile)
     calc(var(--space-10) + env(safe-area-inset-bottom));
   text-align: center;
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-10));
+}
+
+/* Skip-link target, not a control: the link paints the focus ring, so main
+   draws none when it receives programmatic focus. */
+.main:focus {
+  outline: none;
 }
 
 .visual {
@@ -29,13 +36,21 @@
 
 .heading {
   font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-extra);
-  letter-spacing: -0.02em;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-snug);
   line-height: var(--leading-tight);
+  color: var(--color-text-strong);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .body {
   font-size: var(--font-size-base);
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-muted);
-  max-width: 36ch;
+  max-width: 46ch;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }

@@ -56,7 +56,7 @@ export function AdminMeNewJobPage() {
 
   if (data.state === "failed") {
     return (
-      <SectionCard title="New job">
+      <SectionCard title="New job" headingLevel={2}>
         <p className={styles.refusal} role="alert">
           We could not open the new job form.
           <button
@@ -77,7 +77,7 @@ export function AdminMeNewJobPage() {
 
   if (!data.canCreateJobs) {
     return (
-      <SectionCard title="New job">
+      <SectionCard title="New job" headingLevel={2}>
         <p className={styles.refusal} role="alert">
           You do not have permission to create jobs. Please ask your company owner to allow this.
         </p>
@@ -98,7 +98,7 @@ export function AdminMeNewJobPage() {
   const blocked = !pickersReady || creating;
 
   return (
-    <SectionCard title="New job">
+    <SectionCard title="New job" headingLevel={2}>
       {action?.state === "done" ? (
         <div className={styles.outcome} role="status">
           <p className={styles.outcomeTitle}>

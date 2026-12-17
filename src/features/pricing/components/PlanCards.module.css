@@ -27,12 +27,12 @@
   box-shadow: var(--shadow-lg);
 }
 
-.popular {
+.badge {
   justify-self: center;
   margin-top: calc(var(--space-3) * -1);
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
@@ -51,7 +51,7 @@
 .name {
   margin: 0;
   font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-extra);
+  font-weight: var(--font-weight-bold);
   color: var(--color-text-strong);
 }
 
@@ -69,6 +69,7 @@
   font-size: var(--font-size-sm);
   line-height: var(--leading-normal);
   color: var(--color-text-muted);
+  overflow-wrap: anywhere;
 }
 
 .price {
@@ -82,13 +83,15 @@
 
 .priceValue {
   font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-extra);
+  font-weight: var(--font-weight-bold);
   color: var(--color-text-strong);
+  overflow-wrap: anywhere;
 }
 
 .priceNote {
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
+  overflow-wrap: anywhere;
 }
 
 .features {
@@ -125,4 +128,35 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: stretch;
   }
+}
+
+.card,
+.head,
+.features,
+.action {
+  min-width: 0;
+}
+
+.badge,
+.name,
+.users,
+.summary,
+.priceValue,
+.priceNote,
+.feature {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  white-space: normal;
+  text-align: center;
+}
+
+.action .actionButton {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
 }

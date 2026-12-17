@@ -53,6 +53,7 @@ export function LatestJobActivity({
   return (
     <SectionCard
       title="Latest Job Updates"
+      headingLevel={2}
       meta={data.ok && data.data.length > 0 ? `${data.data.length}` : null}
     >
       {!data.ok ? (

@@ -4,6 +4,7 @@
  */
 export const SALES_PHONE_DISPLAY = "+91 92792 30451";
 export const SALES_PHONE_HREF = "tel:+919279230451";
+export const WHATSAPP_URL = "https://wa.me/919279230451";
 export const CONTACT_EMAIL = "hello@fenzit.com";
 
 /** The company's public social pages. Shown in the footer. */

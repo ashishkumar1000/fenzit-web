@@ -1,81 +1,50 @@
-.strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-2) var(--layout-gutter-mobile);
-  text-align: center;
-  color: var(--color-on-primary);
-  background: var(--color-primary);
-}
-
-.stripText {
-  font-size: var(--font-size-sm);
-}
-
-.stripLink {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: inherit;
-  text-decoration: underline;
-}
-
-.stripLink:focus-visible {
-  outline: 2px solid var(--color-on-primary);
-  outline-offset: 2px;
-  border-radius: var(--radius-xs);
-}
-
-/* The sticky band keeps the bar on screen. No blur or shadow: the site stays flat. */
+/* Sticky white header bar: flat, hairline border, wrap-safe min-height; no shadow/blur. */
 .header {
   position: sticky;
   top: 0;
-  /* No z-index token exists yet. Keeps the bar above the sections as they scroll under it. */
   z-index: 10;
-  padding: var(--space-3) 0;
-  background: var(--color-surface-page);
+  padding-top: env(safe-area-inset-top);
+  background: var(--color-surface-card);
+  border-bottom: 1px solid var(--color-border-subtle);
+  anchor-name: --site-header;
 }
-
-.bar {
+.container {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: max(var(--layout-gutter-mobile), env(safe-area-inset-left))
+    max(var(--layout-gutter-mobile), env(safe-area-inset-right));
+}
+.row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-surface-card);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
+  min-height: calc(var(--layout-app-bar-h) - 1px);
+  padding-block: calc(var(--space-1) / 2);
 }
-
-.logo {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-extra);
-  letter-spacing: -0.02em;
-  color: var(--color-text-strong);
-  text-decoration: none;
-}
-
-/* Logo and partner wordmark sit together on the left of the header. */
 .brandGroup {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  flex: 0 0 auto;
 }
-
-/* TEMPORARY, LOCAL TEST ONLY. Remove with the wordmark. */
-.partnerWordmark {
-  display: block;
-  width: 84px;
-  height: auto;
-  padding: 2px 4px;
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  flex-shrink: 0;
   border-radius: var(--radius-xs);
-  background: var(--color-surface-card);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  white-space: nowrap;
+  text-decoration: none;
 }
-
 .mark {
   display: block;
   width: 36px;
@@ -83,50 +52,246 @@
   flex-shrink: 0;
   object-fit: contain;
 }
-
-.nav {
+/* DPIIT lockup, 400 x 151 source: 44/48/60/64/84px width tiers; height keeps ratio. */
+.recognition {
+  --lockup-w: 60px;
+  display: block;
+  width: var(--lockup-w);
+  height: calc(var(--lockup-w) * 151 / 400);
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.desktopNavWrap {
   display: none;
 }
-
-.links {
+.mobileActions {
   display: flex;
-  gap: var(--space-6);
-  list-style: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex: 0 0 auto;
+  margin-left: auto;
+  max-width: 100%;
 }
-
-.navLink {
+.menuButton {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  min-width: var(--touch-min);
   min-height: var(--touch-min);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-body);
-  text-decoration: none;
-}
-
-.navLink:hover {
-  color: var(--color-text-strong);
-}
-
-.login {
-  display: inline-flex;
   flex-shrink: 0;
-  align-items: center;
+  padding: 0;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-strong);
+  cursor: pointer;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+.menuButton:hover {
+  background: var(--color-surface-sunken);
+}
+.menuButton:active {
+  background: var(--color-border-subtle);
+}
+.iconMenu {
+  display: block;
+}
+.iconClose {
+  display: none;
+}
+.menuButton[aria-expanded="true"] .iconMenu {
+  display: none;
+}
+.menuButton[aria-expanded="true"] .iconClose {
+  display: block;
+}
+/* Flat CTAs: parent-scoped overrides beat the LinkButton primitive regardless of order. */
+.header .compactCta {
   min-height: var(--touch-min);
-  padding: 0 var(--space-1);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-link);
-  text-decoration: none;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-sm);
+  white-space: normal;
+  box-shadow: none;
 }
-
+.header .desktopCta {
+  padding: var(--space-1) var(--space-5);
+  white-space: normal;
+  box-shadow: none;
+}
+.header .demoCta {
+  min-height: var(--touch-min);
+  padding: var(--space-1) var(--space-4);
+  white-space: normal;
+}
+.header .demoCta:active {
+  background: var(--color-border-subtle);
+}
+.logo:focus-visible,
 .navLink:focus-visible,
-.login:focus-visible {
-  outline: 2px solid var(--color-ring-focus);
+.loginLink:focus-visible,
+.menuButton:focus-visible {
+  outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
-  border-radius: var(--radius-xs);
 }
-
+@media (max-width: 389px) {
+  .recognition {
+    --lockup-w: 48px;
+  }
+}
+/* 320px tier: 44px lockup floor; tighten gaps/padding rather than hide it. */
+@media (max-width: 359px) {
+  .row {
+    column-gap: var(--space-1);
+    row-gap: var(--space-2);
+  }
+  .brandGroup {
+    gap: var(--space-1);
+  }
+  .logo {
+    gap: var(--space-1);
+  }
+  .recognition {
+    --lockup-w: 44px;
+  }
+  .mobileActions {
+    gap: var(--space-1);
+  }
+  .header .compactCta {
+    padding-inline: var(--space-1);
+  }
+}
 @media (min-width: 768px) {
-  .nav {
-    display: block;
+  .container {
+    padding-inline: max(var(--layout-gutter-desktop), env(safe-area-inset-left))
+      max(var(--layout-gutter-desktop), env(safe-area-inset-right));
+  }
+  .brandGroup {
+    gap: var(--space-3);
+  }
+  .logo {
+    gap: var(--space-3);
+  }
+  .recognition {
+    --lockup-w: 64px;
+  }
+}
+/* Desktop >=1024: inline Primary nav + actions; mobile actions and sheet hidden. */
+@media (min-width: 1024px) {
+  .mobileActions {
+    display: none;
+  }
+  .recognition {
+    --lockup-w: 84px;
+  }
+  .desktopNavWrap {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2) var(--space-6);
+    min-width: 0;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2) var(--space-4);
+    list-style: none;
+  }
+  .navLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-min);
+    padding: var(--space-1);
+    border-radius: var(--radius-xs);
+    color: var(--color-text-body);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-snug);
+    text-decoration: none;
+    transition: color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+  .navLink:hover {
+    color: var(--color-text-strong);
+  }
+  .navLink:active {
+    color: var(--color-text-strong);
+  }
+  .navLink[aria-current="page"] {
+    color: var(--color-text-link);
+    font-weight: var(--font-weight-semibold);
+    text-decoration-line: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+  .desktopActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2) var(--space-3);
+  }
+  .loginLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-min);
+    padding: var(--space-1);
+    border-radius: var(--radius-xs);
+    color: var(--color-text-link);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    text-decoration: none;
+    transition: color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+  .loginLink:hover {
+    color: var(--color-primary-hover);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .loginLink:active {
+    color: var(--color-primary-active);
+  }
+}
+@media (min-width: 1280px) {
+  .links {
+    gap: var(--space-2) var(--space-6);
+  }
+}
+@media (forced-colors: active) {
+  .header {
+    border-color: CanvasText;
+  }
+  .navLink[aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  /* Primary CTA keeps a system ButtonFace/ButtonText boundary in forced colors. */
+  .header .compactCta,
+  .header .desktopCta {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+    text-decoration: none;
+    transition: none;
+  }
+  .header .compactCta:hover,
+  .header .desktopCta:hover,
+  .header .compactCta:active,
+  .header .desktopCta:active {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .header .compactCta:focus-visible,
+  .header .desktopCta:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
   }
 }

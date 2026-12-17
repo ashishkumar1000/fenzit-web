@@ -21,12 +21,26 @@
 }
 
 .crumbRoot {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
   color: var(--color-text-muted);
   text-decoration: none;
 }
 
 .crumbRoot:hover {
   color: var(--color-text-strong);
+}
+
+.crumbRoot:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+@media (any-pointer: coarse) {
+  .crumbRoot {
+    min-height: var(--touch-min);
+  }
 }
 
 .crumbSep {
@@ -58,7 +72,7 @@
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-strong);
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-tight);
 }
 
 .lede {
@@ -67,10 +81,16 @@
   color: var(--color-text-muted);
 }
 
+/* The two controls own their touch-target and label-wrap rules in their
+   own modules (AddEmployeeDialog, EmployeesExport), so the dialog mounted
+   beside the Invite Employee button is never styled through this container. */
 .pageActions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* ── The team card ───────────────────────────────────────── */

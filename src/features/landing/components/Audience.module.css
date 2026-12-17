@@ -1,6 +1,6 @@
 .section {
   position: relative;
-  padding: var(--space-6) 0;
+  padding-block: var(--space-12);
   background: var(--color-surface-sunken);
 }
 
@@ -76,10 +76,12 @@
 }
 
 .cardTitle {
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
   line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-snug);
   color: var(--color-text-strong);
+  overflow-wrap: anywhere;
 }
 
 .list {
@@ -92,6 +94,7 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
+  line-height: var(--leading-relaxed);
   color: var(--color-text-body);
 }
 
@@ -99,14 +102,14 @@
   flex-shrink: 0;
   width: 18px;
   height: 18px;
-  /* Centre the tick on the text's first line (line-height 1.55 x 1rem). */
-  margin-block-start: calc((1.55 * 1rem - 18px) / 2);
+  /* Centre the tick on the list text's first line (leading-relaxed x base). */
+  margin-block-start: calc((var(--leading-relaxed) * var(--font-size-base) - 18px) / 2);
   color: var(--color-success);
 }
 
 @media (min-width: 768px) {
   .section {
-    padding: var(--space-8) 0;
+    padding-block: var(--space-16);
   }
 
   .grid {
@@ -116,5 +119,15 @@
 
   .card {
     padding: var(--space-6);
+  }
+
+  .cardTitle {
+    font-size: var(--font-size-xl);
+  }
+}
+
+@media (min-width: 1024px) {
+  .section {
+    padding-block: var(--space-20);
   }
 }

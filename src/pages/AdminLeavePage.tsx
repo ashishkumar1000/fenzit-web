@@ -9,7 +9,7 @@ import { RegionTableSkeleton } from "../features/admin/components/RegionSkeleton
 import { SectionCard } from "../features/admin/components/SectionCard";
 import { Tabs } from "../features/admin/components/Tabs";
 import { SkeletonSlot } from "../components/ui/Skeleton";
-import { RolePill } from "../features/admin/components/RolePill";
+import { HeadingWithRole } from "../features/admin/components/HeadingWithRole";
 import { FailedSplit } from "../features/admin/components/FailedSplit";
 import { useIsOwner } from "../features/admin/useIsOwner";
 import styles from "./AdminLeavePage.module.css";
@@ -56,7 +56,7 @@ export function AdminLeavePage() {
         <TopBar />
         <div className={styles.stack}>
           <Tabs basePath={LEAVE_PATH} tabs={LEAVE_TABS} current={data.tab} />
-          <SectionCard title="Leave">
+          <SectionCard title="Leave" headingLevel={2}>
             <FailedSplit>
               <p className={styles.failed} role="alert">
                 This page could not load.
@@ -82,10 +82,9 @@ export function AdminLeavePage() {
         <TopBar />
         <header className={styles.pageHead}>
           <div>
-            <h1 className={styles.heading}>
+            <HeadingWithRole headingClassName={styles.heading} isOwner={isOwner}>
               {data.selfName === null ? "Hello" : `Hello, ${data.selfName}`}
-              <RolePill role="company_admin" isOwner={isOwner} size="heading" />
-            </h1>
+            </HeadingWithRole>
             <p className={styles.lede}>
               Decide how many days off employees can take and approve or reject their leave
               requests.

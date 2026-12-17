@@ -80,6 +80,28 @@ function namedMonthReads(): string[] {
     .filter((month): month is string => month !== null && month !== "current");
 }
 
+/** The GET lock reads, one per month whose lock view was requested. */
+function lockRequests(): string[] {
+  return sentRequests()
+    .filter((request) => request.method === "GET")
+    .map((request) => new URL(request.url).pathname)
+    .map((pathname) => /\/payroll\/months\/([\d-]+)\/lock$/.exec(pathname)?.[1] ?? null)
+    .filter((month): month is string => month !== null);
+}
+
+const LOCK: LockView = {
+  month: "2026-11",
+  lockedAt: "2026-11-25T04:00:00.000Z",
+  lockedBy: "u-owner",
+  confirmation: {
+    statement: "You cannot make any changes to salary, deductions or attendance for this month.",
+    permanence:
+      "Once the month is locked, it cannot be opened again. You cannot run the salary again or change any payslip.",
+    remedy:
+      "If anything is missed, you can add it to the next month's salary. It will be paid along with the next month's salary.",
+  },
+};
+
 beforeAll(() => useApiBase());
 afterAll(() => clearApiBase());
 
@@ -136,12 +158,11 @@ describe("loadRunsTab: a named month from History", () => {
     expect(data.viewingOther).toBe(true);
     expect(data.run?.month).toBe("2026-10");
     expect(namedMonthReads()).toEqual(["2026-10"]);
-    // The lock belongs to the viewed month too — an October page must never
-    // show November's lock. Extra payments are no longer read here (28-15
-    // changed this requirement: they have their own tab).
-    expect(
-      sentRequests().some((request) => request.url.includes("/payroll/months/2026-10/lock")),
-    ).toBe(true);
+    // An unlocked month never asks for its lock view (the BE 404s it by
+    // contract). Extra payments are no longer read here (28-15 changed this
+    // requirement: they have their own tab).
+    expect(lockRequests()).toEqual([]);
+    if (data.lock.ok) expect(data.lock.data).toBeNull();
     expect(sentRequests().some((request) => request.url.includes("/payroll/off-cycle-lines"))).toBe(
       false,
     );
@@ -176,6 +197,121 @@ describe("loadRunsTab: a named month from History", () => {
     if (data.state !== "ok" || data.tab !== "runs") throw new Error("expected a runs tab");
     expect(data.month).toBe("2026-10");
     expect(data.monthStatus.ok).toBe(false);
+  });
+});
+
+describe("loadRunsTab: the lock read is gated on the month status", () => {
+  it("skips the lock endpoint for an unlocked salary month (no 404 request)", async () => {
+    const data = await loadRunsTab(runsRequest(), "tok-1", "runs");
+
+    if (data.state !== "ok" || data.tab !== "runs") throw new Error("expected a runs tab");
+    expect(data.monthStatus.ok).toBe(true);
+    if (data.monthStatus.ok) expect(data.monthStatus.data.locked).toBe(false);
+    expect(lockRequests()).toEqual([]);
+    expect(data.lock).toEqual({ ok: true, data: null });
+  });
+
+  it("skips the lock endpoint when the legacy status omits the locked flag", async () => {
+    world.current = { ...status(), locked: undefined as unknown as boolean };
+
+    const data = await loadRunsTab(runsRequest(), "tok-1", "runs");
+
+    if (data.state !== "ok" || data.tab !== "runs") throw new Error("expected a runs tab");
+    expect(lockRequests()).toEqual([]);
+    expect(data.lock).toEqual({ ok: true, data: null });
+  });
+
+  it("fetches and parses the lock view for a locked salary month", async () => {
+    world.current = status({ locked: true });
+    world.lock = LOCK;
+
+    const data = await loadRunsTab(runsRequest(), "tok-1", "runs");
+
+    if (data.state !== "ok" || data.tab !== "runs") throw new Error("expected a runs tab");
+    expect(lockRequests()).toEqual(["2026-11"]);
+    expect(data.lock).toEqual({ ok: true, data: LOCK });
+  });
+
+  it("degrades a 404 lock read for a locked month to no lock view", async () => {
+    world.current = status({ locked: true });
+    // The status says locked but the lock row is not readable yet (race).
+    world.lock = null;
+
+    const data = await loadRunsTab(runsRequest(), "tok-1", "runs");
+
+    if (data.state !== "ok" || data.tab !== "runs") throw new Error("expected a runs tab");
+    expect(data.monthStatus.ok).toBe(true);
+    if (data.monthStatus.ok) expect(data.monthStatus.data.locked).toBe(true);
+    expect(lockRequests()).toEqual(["2026-11"]);
+    expect(data.lock).toEqual({ ok: true, data: null });
+  });
+
+  it("fetches the lock view for a locked named month, never another month's lock", async () => {
+    world.byMonth["2026-10"] = status({ month: "2026-10", locked: true });
+    world.lock = { ...LOCK, month: "2026-10" };
+
+    const data = await loadRunsTab(runsRequest("&month=2026-10"), "tok-1", "runs");
+
+    if (data.state !== "ok" || data.tab !== "runs") throw new Error("expected a runs tab");
+    expect(lockRequests()).toEqual(["2026-10"]);
+    expect(data.lock).toEqual({ ok: true, data: { ...LOCK, month: "2026-10" } });
+  });
+
+  it("skips the lock endpoint for an unlocked named month", async () => {
+    world.byMonth["2026-10"] = status({ month: "2026-10", locked: false });
+
+    const data = await loadRunsTab(runsRequest("&month=2026-10"), "tok-1", "runs");
+
+    if (data.state !== "ok" || data.tab !== "runs") throw new Error("expected a runs tab");
+    expect(data.month).toBe("2026-10");
+    expect(data.viewingOther).toBe(true);
+    expect(namedMonthReads()).toEqual(["2026-10"]);
+    expect(data.monthStatus.ok).toBe(true);
+    if (data.monthStatus.ok) expect(data.monthStatus.data.locked).toBe(false);
+    expect(lockRequests()).toEqual([]);
+    expect(data.lock).toEqual({ ok: true, data: null });
+  });
+
+  it("skips the lock read when the salary month status fails", async () => {
+    setRespond((url) => {
+      if (new URL(url).pathname.endsWith("/payroll/months/current")) {
+        return jsonResponse({ error_code: "INTERNAL_ERROR", message: "boom" }, 500);
+      }
+      return respond(url);
+    });
+
+    const data = await loadRunsTab(runsRequest(), "tok-1", "runs");
+
+    expect(data.state).toBe("failed");
+    expect(data.tab).toBe("runs");
+    expect(lockRequests()).toEqual([]);
+  });
+
+  it("settles a failed lock read for a locked month without failing the tab", async () => {
+    world.current = status({ locked: true });
+    setRespond((url) => {
+      if (/\/payroll\/months\/[\d-]+\/lock$/.test(new URL(url).pathname)) {
+        return jsonResponse({ error_code: "INTERNAL_ERROR", message: "boom" }, 500);
+      }
+      return respond(url);
+    });
+
+    const data = await loadRunsTab(runsRequest(), "tok-1", "runs");
+
+    if (data.state !== "ok" || data.tab !== "runs") throw new Error("expected a runs tab");
+    expect(lockRequests()).toEqual(["2026-11"]);
+    expect(data.lock).toEqual({ ok: false });
+  });
+
+  it("skips the lock read when the named month's status read fails", async () => {
+    world.byMonth["2026-10"] = "fail";
+
+    const data = await loadRunsTab(runsRequest("&month=2026-10"), "tok-1", "runs");
+
+    if (data.state !== "ok" || data.tab !== "runs") throw new Error("expected a runs tab");
+    expect(data.monthStatus.ok).toBe(false);
+    expect(lockRequests()).toEqual([]);
+    expect(data.lock).toEqual({ ok: false });
   });
 });
 

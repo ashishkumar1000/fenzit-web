@@ -9,9 +9,9 @@
 
 .table th {
   text-align: left;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--color-text-muted);
   background: var(--color-surface-sunken);
@@ -53,18 +53,34 @@
   text-underline-offset: 3px;
 }
 
+.jobLink:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
 /* The employee cell: the console's standing link affordance — link blue at
    rest (the same token the CSV and footer links wear), darker on hover. A
    secondary attribute that navigates reads clickable; the row's primary
    object (the job title) keeps its quiet treatment. */
 .employeeLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
+  max-width: 100%;
   color: var(--color-text-link);
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .employeeLink:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.employeeLink:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .jobTitle {
@@ -112,9 +128,9 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-danger) 12%, transparent);
   color: var(--color-danger);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-  padding: 2px 9px;
+  padding: 2px var(--space-2);
   white-space: nowrap;
 }
 

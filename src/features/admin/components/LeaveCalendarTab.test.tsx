@@ -127,6 +127,12 @@ function renderTab(summary: LeaveSummary | null = { activeEmployees: 10 }) {
 describe("LeaveCalendarTab: the controls and the rail", () => {
   afterEach(cleanup);
 
+  it("keeps the rail inside the page without adding a second complementary landmark", () => {
+    renderTab();
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "Monthly Pulse" })).toBeInTheDocument();
+  });
+
   it("the grid view carries the nav pill, the toggle, the pills and the honest pulse", () => {
     const { today, month, futureStart, holidayDate, ashaDays, buntyDays, chitraDays, capacity } =
       renderTab();

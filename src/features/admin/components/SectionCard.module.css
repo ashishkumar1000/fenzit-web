@@ -15,6 +15,7 @@
 
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
@@ -38,7 +39,10 @@
 .headText {
   display: grid;
   gap: var(--space-1);
-  flex: 1 1 auto;
+  /* Keep a readable title column; when the meta line no longer fits beside
+     it (narrow viewport or 200% text/spacing), `.head` wraps the meta onto
+     its own line instead of squeezing the title into the meta. */
+  flex: 1 1 12rem;
   min-width: 0;
 }
 
@@ -56,10 +60,12 @@
 }
 
 .meta {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   /* Muted, not disabled — a count is meaningful text, and #9CA3AF on white
      reads at 2.5:1 (detector, critique 2026-11-14). */
   color: var(--color-text-muted);
+  min-width: 0;
+  max-width: 100%;
   overflow-wrap: anywhere;
 }
 
@@ -71,7 +77,7 @@
   margin-top: var(--space-2);
   padding-top: var(--space-2);
   border-top: 1px dashed var(--color-border-subtle);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 

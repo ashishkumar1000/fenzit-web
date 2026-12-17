@@ -65,6 +65,9 @@
 }
 
 .exceptionLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
   color: var(--color-primary);
   font-weight: var(--font-weight-medium);
   border-radius: var(--radius-sm);

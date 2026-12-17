@@ -7,7 +7,7 @@ import { Tabs } from "../features/admin/components/Tabs";
 import { CUSTOMERS_PATH } from "../features/admin/customersUrl";
 import { ConsoleTiles, type ConsoleTile } from "../features/admin/components/ConsoleTiles";
 import { CustomersTable } from "../features/admin/components/CustomersTable";
-import { TableSkeleton } from "../features/admin/components/Table";
+import { TableScroll, TableSkeleton } from "../features/admin/components/Table";
 import { AddCustomerControl } from "../features/admin/components/AddCustomerDialog";
 import { ExportCustomersButton } from "../features/admin/components/CustomersExport";
 import {
@@ -19,7 +19,7 @@ import {
 import { Pager, RowsPerPage } from "../features/admin/components/CustomersPager";
 import { CUSTOMER_SORT_WORDS } from "../features/admin/customersLabels";
 import { UserCheckIcon, UserIcon, UsersIcon, ZapIcon } from "../components/ui/consoleIcons";
-import { RolePill } from "../features/admin/components/RolePill";
+import { HeadingWithRole } from "../features/admin/components/HeadingWithRole";
 import { useIsOwner } from "../features/admin/useIsOwner";
 import styles from "./AdminCustomersPage.module.css";
 import { LoadFailed } from "../features/admin/components/LoadFailed";
@@ -75,9 +75,6 @@ export function AdminCustomersPage() {
         <PageHead selfName={data.selfName} lede="Upload your customer list from a spreadsheet." />
         <Tabs basePath={CUSTOMERS_PATH} tabs={TABS} current={data.tab} preserveSearch />
         <div className={styles.cardSlot}>
-          {/* The panel's card title is an <h3>; this keeps the page's outline
-              descending (h1 → h2 → h3) without a second visible heading. */}
-          <h2 className={styles.visuallyHidden}>Bulk import</h2>
           <BulkImportPanel companyId={data.companyId} countries={data.countries} />
         </div>
       </>
@@ -198,9 +195,9 @@ export function AdminCustomersPage() {
           <TableSkeleton rows={6} />
         ) : (
           <>
-            <div className={styles.tableWrap}>
+            <TableScroll label="Customers table" className={styles.tableWrap}>
               <CustomersTable rows={result.data} sort={filters.sort} filters={filters} />
-            </div>
+            </TableScroll>
             <footer className={styles.tableFooter}>
               <p className={styles.showing}>
                 Showing {from} to {to} of {result.total}{" "}
@@ -234,10 +231,9 @@ function PageHead({
   return (
     <header className={styles.pageHead}>
       <div>
-        <h1 className={styles.heading}>
+        <HeadingWithRole headingClassName={styles.heading} isOwner={isOwner}>
           {selfName === null ? "Hello" : `Hello, ${selfName}`}
-          <RolePill role="company_admin" isOwner={isOwner} size="heading" />
-        </h1>
+        </HeadingWithRole>
         <p className={styles.lede}>{lede}</p>
       </div>
       {actions === undefined ? null : <div className={styles.pageActions}>{actions}</div>}

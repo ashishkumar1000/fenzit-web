@@ -52,9 +52,9 @@
 
 .label {
   margin: 0;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--color-text-muted);
 }
@@ -69,16 +69,16 @@
 .value {
   margin: 0;
   font-size: var(--font-size-3xl);
-  font-weight: var(--font-weight-extra);
+  font-weight: var(--font-weight-bold);
   color: var(--color-text-strong);
   font-variant-numeric: tabular-nums;
 }
 
 .pill {
   display: inline-block;
-  padding: 2px 10px;
+  padding: 2px var(--space-2);
   border-radius: var(--radius-pill);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
 }
 

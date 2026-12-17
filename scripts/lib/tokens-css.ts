@@ -107,6 +107,14 @@ const rem = (leaf: Leaf): string => {
   return `${leaf / ROOT_FONT_PX}rem`;
 };
 
+/** CSS letter-spacing needs a length: unitless non-zero values are invalid. */
+const em = (leaf: Leaf): string => {
+  if (typeof leaf !== "number") {
+    return leaf;
+  }
+  return leaf === 0 ? "0" : `${leaf}em`;
+};
+
 function hexToRgb(hex: string): [number, number, number] {
   const value = hex.replace("#", "");
   return [0, 2, 4].map((i) => parseInt(value.slice(i, i + 2), 16)) as [number, number, number];
@@ -146,7 +154,7 @@ export function buildTokensCss(theme: TokenTheme = CURRENT_THEME): string {
   flatten(theme.fontSize, "font-size", vars, rem);
   flatten(theme.weight, "font-weight", vars, String);
   flatten(theme.leading, "leading", vars, String);
-  flatten(theme.letterSpacing, "tracking", vars, String);
+  flatten(theme.letterSpacing, "tracking", vars, em);
   put(vars, "--motion-duration-fast", `${theme.motion.durationFast}ms`);
   put(vars, "--motion-duration-base", `${theme.motion.durationBase}ms`);
   put(vars, "--motion-duration-slow", `${theme.motion.durationSlow}ms`);

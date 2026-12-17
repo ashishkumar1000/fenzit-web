@@ -167,6 +167,11 @@ describe("AdminMeNewJobPage: the refusal is the page (CAP-2)", () => {
         "You do not have permission to create jobs. Please ask your company owner to allow this.",
       ),
     ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "New job" })).toBeInTheDocument();
+    const levels = screen.getAllByRole("heading").map((h) => Number(h.tagName.slice(1)));
+    for (let i = 1; i < levels.length; i++) {
+      expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
+    }
     expect(screen.queryByLabelText("What Work Needs to Be Done?")).toBeNull();
     expect(window.sessionStorage.getItem(KEY_STORE)).toBeNull();
   });

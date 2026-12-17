@@ -57,7 +57,7 @@ function CustomerCell({ job }: { job: JobRow }) {
  */
 export function JobsTable({ rows }: { rows: JobRow[] }) {
   return (
-    <table className={styles.table}>
+    <table className={styles.table} aria-label="Jobs table">
       <thead>
         <tr>
           <th scope="col">Job Details</th>

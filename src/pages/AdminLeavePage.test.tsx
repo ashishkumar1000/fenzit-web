@@ -14,6 +14,8 @@ import {
 } from "../testing/fetchMock";
 import type { LeaveRow } from "../features/admin/companyApi";
 import { LeaveDayModal } from "../features/admin/components/LeaveDayModal";
+import dialogStyles from "../features/admin/components/JobSettingsDialog.module.css";
+import leaveActionStyles from "../features/admin/components/LeaveRequestActions.module.css";
 import { resetLeaveSummaryCacheForTests } from "../features/admin/leaveSummaryCache";
 import type { LeaveTypeRow } from "../features/admin/leaveApi";
 
@@ -270,6 +272,13 @@ describe("AdminLeavePage: the types tab", () => {
     expect(sickCard).toHaveTextContent("Click to Edit");
     expect(sickCard).toHaveTextContent("Switch to Sick Leave");
     expect(screen.getByText("Earned Leave rules")).toBeInTheDocument();
+    // The greeting h1 excludes the role pill; the selected editor's title is h2.
+    expect(screen.getByRole("heading", { level: 1, name: "Hello, Ravi Kumar" })).toHaveTextContent(
+      /^Hello, Ravi Kumar$/,
+    );
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Earned Leave rules" }),
+    ).toBeInTheDocument();
     // The editor header carries the live chip and the schema pill.
     const earnedEditor = screen.getByText("Earned Leave rules").closest("section")!;
     expect(within(earnedEditor).getByText("Active Type")).toBeInTheDocument();
@@ -424,6 +433,13 @@ describe("AdminLeavePage: the requests tab", () => {
     });
     expect(screen.getByRole("link", { name: /Asha V/ }).getAttribute("aria-current")).toBe("true");
     expect(within(card).getByText("Asha V")).toBeInTheDocument();
+    expect(
+      within(card).getByRole("heading", { level: 2, name: "Request details" }),
+    ).toBeInTheDocument();
+    const levels = screen.getAllByRole("heading").map((h) => Number(h.tagName.slice(1)));
+    for (let i = 1; i < levels.length; i++) {
+      expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
+    }
   });
 
   it("the card renders the facts, the span day by day, every allowance and the coverage line", async () => {
@@ -742,18 +758,54 @@ describe("AdminLeavePage: the requests tab", () => {
     renderLeave("/admin/company/leave?tab=requests&status=approved&selected=r-2");
     const card = await screen.findByRole("complementary", { name: "Request details" });
     expect(within(card).getByText("No balance recorded for Sick Leave.")).toBeInTheDocument();
-    fireEvent.click(within(card).getByRole("button", { name: "Revoke" }));
+    const trigger = within(card).getByRole("button", { name: "Revoke" });
+    expect(trigger.className.split(" ")).toContain(leaveActionStyles.revokeButton);
+    expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+    fireEvent.click(trigger);
+    const dialog = await screen.findByRole("dialog", { name: "Revoke this approved leave?" });
+    expect(
+      within(dialog).getByRole("heading", { name: "Revoke this approved leave?" }),
+    ).toBeInTheDocument();
     const reason = await screen.findByLabelText("Reason (required)");
+    expect(reason.tagName).toBe("INPUT");
+    expect(reason.getAttribute("type")).toBe("text");
+    await waitFor(() => {
+      expect(document.activeElement).toBe(reason);
+    });
+    const cancel = screen.getByRole("button", { name: "Cancel" });
     const confirm = screen.getByRole("button", { name: "Revoke leave" });
+    expect(confirm.className.split(" ")).toContain(leaveActionStyles.action);
+    expect(confirm.className.split(" ")).toContain(dialogStyles.saveButton);
+    expect(cancel.className.split(" ")).toContain(leaveActionStyles.action);
+    expect(cancel.className.split(" ")).toContain(dialogStyles.quietButton);
     // FR-14: no reason, no revoke — the confirm sleeps until there is one.
     expect(confirm).toBeDisabled();
+    // Whitespace-only text still counts as missing and never mutates.
+    fireEvent.change(reason, { target: { value: "   " } });
+    expect(confirm).toBeDisabled();
+    expect(sentRequests().every((r) => r.method === "GET")).toBe(true);
     fireEvent.change(reason, { target: { value: "Covering the shift myself" } });
-    fireEvent.click(screen.getByRole("button", { name: "Revoke leave" }));
+    expect(confirm).toBeEnabled();
+    expect(sentRequests().every((r) => r.method === "GET")).toBe(true);
+    // Cancel closes without posting a mutation.
+    fireEvent.click(cancel);
+    await waitFor(() => {
+      expect(dialog.hasAttribute("open")).toBe(false);
+    });
+    expect(sentRequests().every((r) => r.method === "GET")).toBe(true);
+    // Reopening starts a fresh form — the abandoned reason never returns.
+    fireEvent.click(trigger);
+    const reopened = await screen.findByRole("dialog", { name: "Revoke this approved leave?" });
+    const reasonAgain = within(reopened).getByLabelText("Reason (required)");
+    expect(reasonAgain).toHaveValue("");
+    fireEvent.change(reasonAgain, { target: { value: "Covering the shift myself" } });
+    fireEvent.click(within(reopened).getByRole("button", { name: "Revoke leave" }));
     await waitFor(() => {
       const post = sentRequests().find((r) => r.url.endsWith("/revoke"));
       expect(post).toBeDefined();
       expect(post?.body).toEqual({ reason: "Covering the shift myself" });
     });
+    expect(sentRequests().filter((r) => r.method !== "GET").length).toBe(1);
   });
 
   it("a stale selected id falls back to the first row — the card never goes blank", async () => {
@@ -861,6 +913,19 @@ describe("AdminLeavePage: the requests tab", () => {
     });
   });
 
+  it("each request row keeps its leave type and status badge together for narrow wrapping", async () => {
+    renderLeave("/admin/company/leave?tab=requests&selected=r-1");
+    await screen.findAllByText("Asha V");
+    const row = screen.getByRole("link", { name: /Asha V/ });
+    const type = within(row).getByText("Earned Leave");
+    const status = within(row).getByText("Pending");
+    expect(type.parentElement).toBe(status.parentElement);
+    expect(within(row).getByText(/17 Nov – 20 Nov 2026/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("searchbox", { name: "Search by person or leave reason" }),
+    ).toBeInTheDocument();
+  });
+
   it("the pager carries the cursor — the card stays present across the walk", async () => {
     setRespond((url) => {
       const { pathname, search } = new URL(url);
@@ -916,6 +981,14 @@ describe("AdminLeavePage: the calendar tab", () => {
   it("the month's address drives the 27-1 window plus the upcoming and holidays reads", async () => {
     renderLeave("/admin/company/leave?tab=calendar&month=2026-11");
     await screen.findByText("Who is away");
+    expect(screen.getByRole("heading", { level: 2, name: "November 2026" })).toBeInTheDocument();
+    for (const title of ["Who is away", "Monthly Pulse", "Upcoming Holidays", "Leave Breakdown"]) {
+      expect(screen.getByRole("heading", { level: 2, name: title })).toBeInTheDocument();
+    }
+    const levels = screen.getAllByRole("heading").map((h) => Number(h.tagName.slice(1)));
+    for (let i = 1; i < levels.length; i++) {
+      expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
+    }
     const monthRead = sentRequests().find(
       (r) => r.url.includes("from=2026-11-01") && r.url.includes("to=2026-11-30"),
     );

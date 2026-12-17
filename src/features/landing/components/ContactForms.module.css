@@ -1,13 +1,13 @@
 .form {
   display: grid;
   gap: var(--space-4);
-  max-width: 560px;
+  max-width: 35rem;
   width: 100%;
 }
 
 /* The call-back form is wider, so its phone, email and button fit on one row. */
 .callBackForm {
-  max-width: 880px;
+  max-width: 55rem;
 }
 
 /* Phones and tablets stack the fields and the button. Wide screens put them on one row. */
@@ -17,7 +17,7 @@
   align-items: end;
 }
 
-@media (min-width: 720px) {
+@media (min-width: 768px) {
   .fieldsRow {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) auto;
   }
@@ -36,13 +36,18 @@
   padding: 0;
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-strong);
 }
 
 .hint {
   margin: 0;
+  max-width: 68ch;
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
   color: var(--color-text-muted);
+  text-wrap: pretty;
 }
 
 /* One column that fills the form, so a long control inside cannot push the page wider. */
@@ -56,6 +61,8 @@
 .label {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-body);
 }
 
@@ -77,6 +84,8 @@
   /* 16px or more: iOS Safari zooms in on any focused input with smaller text. */
   font-family: inherit;
   font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-strong);
   background: var(--color-surface-card);
   border: 1px solid var(--color-border-default);
@@ -89,15 +98,16 @@
 }
 
 .input:focus-visible,
-.textarea:focus-visible,
-.numberInput:focus-visible {
+.textarea:focus-visible {
   outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
 }
 
-/* The country select has no ring of its own, so the box shows focus for both controls. */
+/* The country select has no ring of its own, so the box shows the 2px ring for both controls. */
 .phoneBox:focus-within {
   border-color: var(--color-border-focus);
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 /* One box holds the country code and the number, so they read as one field. */
@@ -110,6 +120,11 @@
   border-radius: var(--radius-md);
 }
 
+/* The box around the select and input carries the focus ring, as on the login dial. */
+.numberInput:focus-visible {
+  outline: none;
+}
+
 .numberInput {
   flex: 1 1 0;
   width: 0;
@@ -117,6 +132,8 @@
   padding: 0 var(--space-4);
   font-family: inherit;
   font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-strong);
   background: transparent;
   border: 0;
@@ -135,6 +152,8 @@
   font-family: inherit;
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-on-primary);
   background: var(--color-primary);
   border: 0;
@@ -166,7 +185,10 @@
   min-height: 1lh;
   margin: 0;
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
   color: var(--color-danger);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 /* With no error there is nothing to hold space for, so the button and what follows stay close. */
@@ -177,8 +199,12 @@
 /* The point-of-collection notice under the submit button. */
 .notice {
   margin: 0;
+  max-width: 68ch;
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
   color: var(--color-text-muted);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 /* The demo card's fields are filled, not outlined, so the card reads as one surface. */
@@ -205,6 +231,7 @@
 .fieldHint {
   margin: 0;
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
   color: var(--color-text-muted);
 }
 
@@ -252,9 +279,12 @@
   margin: 0;
   padding: var(--space-4);
   font-size: var(--font-size-base);
+  line-height: var(--leading-relaxed);
   color: var(--color-text-strong);
   background: var(--color-primary-soft);
   border-radius: var(--radius-md);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .done:focus {

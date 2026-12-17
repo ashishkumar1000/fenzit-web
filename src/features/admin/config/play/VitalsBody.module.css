@@ -21,7 +21,7 @@
 }
 
 .statLabel {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
@@ -93,7 +93,7 @@
 .axis {
   display: flex;
   justify-content: space-between;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 
@@ -118,7 +118,7 @@
 .th {
   padding: var(--space-2);
   text-align: left;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;

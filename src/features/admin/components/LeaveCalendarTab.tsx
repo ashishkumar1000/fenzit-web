@@ -127,7 +127,7 @@ export function LeaveCalendarTab({
               >
                 <ChevronLeft size={14} aria-hidden="true" />
               </Link>
-              <h3 className={styles.monthLabel}>{monthLabel(month)}</h3>
+              <h2 className={styles.monthLabel}>{monthLabel(month)}</h2>
               <Link
                 className={styles.navStep}
                 to={leaveCalendarUrl(shiftMonth(month, 1))}
@@ -201,6 +201,7 @@ export function LeaveCalendarTab({
         <SectionCard
           title="Who is away"
           meta="Approved leave only — pending requests live on the Requests tab."
+          headingLevel={2}
         >
           {view === "grid" ? (
             page.data.length === 0 ? (
@@ -257,8 +258,8 @@ export function LeaveCalendarTab({
           ) : null}
         </SectionCard>
       </div>
-      <aside className={styles.rail}>
-        <SectionCard title="Monthly Pulse" meta={monthLabel(month)}>
+      <div className={styles.rail}>
+        <SectionCard title="Monthly Pulse" meta={monthLabel(month)} headingLevel={2}>
           <div className={styles.pulseTiles}>
             <div className={styles.pulseTile}>
               <span className={styles.pulseNumber}>{pulse.people}</span>
@@ -293,6 +294,7 @@ export function LeaveCalendarTab({
         </SectionCard>
         <SectionCard
           title="Upcoming Holidays"
+          headingLevel={2}
           meta={holidaysNext.length > 0 ? `${holidaysNext.length} Upcoming` : undefined}
           footer={
             <Link className={styles.holidaysLink} to={HOLIDAYS_PATH}>
@@ -324,7 +326,7 @@ export function LeaveCalendarTab({
           )}
         </SectionCard>
         <LeaveBreakdownCard month={month} rows={page.data} />
-      </aside>
+      </div>
       <dialog
         ref={dialogRef}
         className={`${dialogStyles.dialog} ${styles.dayDialog}`}

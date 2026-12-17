@@ -49,13 +49,13 @@
 .tagText {
   fill: var(--color-primary);
   font-family: inherit;
-  font-size: 26px;
-  font-weight: var(--font-weight-extra);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
   text-anchor: middle;
 }
 
 /* Wide screens: the scene fills the panel. */
-@media (min-width: 960px) {
+@media (min-width: 1024px) {
   .art {
     max-width: none;
   }

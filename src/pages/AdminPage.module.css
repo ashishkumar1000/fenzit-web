@@ -9,24 +9,37 @@
 }
 
 /* Keyboard users land here first: the link stays out of the way until it
-   takes focus, then jumps to the console's content landmark. */
+   takes focus, then jumps to the console's content landmark. Same 44px
+   target and tokened ring as the public SkipLink. */
 .skipLink {
   position: fixed;
   top: var(--space-2);
   left: var(--space-2);
   z-index: 100;
-  transform: translateY(-200%);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
   padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-md);
   background: var(--color-surface-card);
   color: var(--color-text-strong);
   box-shadow: var(--shadow-md);
   font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-normal);
   text-decoration: none;
+  transform: translateY(calc(-100% - var(--space-4)));
 }
 
 .skipLink:focus {
   transform: translateY(0);
+}
+
+.skipLink:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 /* ── Sidebar (wide screens) ─────────────────────────────────────────── */
@@ -150,9 +163,9 @@
 .navCaption {
   display: none;
   margin: 0 var(--space-2) var(--space-1);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--color-text-muted);
 }
@@ -174,8 +187,8 @@
   text-decoration: none;
   color: var(--color-text-strong);
   font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-extra);
-  letter-spacing: -0.01em;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-snug);
 }
 
 /* Same tokened ring as Button — links never fall back to the UA default. */
@@ -195,9 +208,9 @@
   border-radius: var(--radius-pill);
   background: var(--color-primary-soft);
   color: var(--color-primary);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.05em;
+  letter-spacing: var(--tracking-caps);
 }
 
 .navLink {
@@ -261,7 +274,7 @@
   border-radius: var(--radius-pill);
   background: var(--color-primary);
   color: var(--color-on-primary);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -308,7 +321,7 @@
 
 .chipText {
   display: grid;
-  line-height: 1.2;
+  line-height: var(--leading-tight);
   min-width: 0;
 }
 
@@ -322,7 +335,7 @@
 }
 
 .chipRole {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 
@@ -347,7 +360,7 @@
 .navColumns {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--space-3);
   align-items: start;
 }
 
@@ -366,6 +379,16 @@
   gap: var(--space-5);
   align-content: start;
   min-width: 0;
+  /* The console has no fixed top bar above main (the sidebar sits beside
+     it on wide screens, above it on phones), so the skip target only needs
+     a small gap from the viewport edge. */
+  scroll-margin-top: var(--space-4);
+}
+
+/* Landing target, not a control: the skip link paints the visible ring,
+   so main draws none when it receives programmatic focus. */
+.main:focus {
+  outline: none;
 }
 
 /* Phones get their own gutter; the wide console re-pads inside the media
@@ -379,8 +402,8 @@
 .heading {
   margin: var(--space-1) 0 0;
   font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-extra);
-  letter-spacing: -0.02em;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-tight);
   color: var(--color-text-strong);
   overflow-wrap: anywhere;
 }
@@ -609,9 +632,9 @@
 .accessTitle {
   margin: 0;
   font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-extra);
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
   color: var(--color-text-strong);
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -627,7 +650,7 @@
   max-width: 44ch;
   margin: var(--space-2) 0 0;
   font-size: var(--font-size-sm);
-  line-height: 1.6;
+  line-height: var(--leading-relaxed);
   color: var(--color-text-muted);
   text-wrap: pretty;
 }
@@ -807,7 +830,7 @@
   .navBadge {
     min-width: 18px;
     height: 18px;
-    font-size: var(--font-size-2xs);
+    font-size: var(--font-size-xs);
   }
 
   .sidebarFoot {
@@ -974,12 +997,12 @@
     position: absolute;
     top: 2px;
     right: 2px;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 var(--space-1);
     border: 2px solid var(--color-surface-card);
-    font-size: 9px;
-    line-height: 1;
+    font-size: var(--font-size-xs);
+    line-height: var(--leading-tight);
   }
 
   .sidebar[data-collapsed="true"] .sidebarFoot {
@@ -1018,7 +1041,7 @@
     display: inline-flex;
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-bold);
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-snug);
   }
 
   .sidebar[data-collapsed="true"] .chipStatus {
@@ -1102,6 +1125,7 @@
 .denied {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
   margin: 0 0 var(--space-4);
   padding: var(--space-3) var(--space-4);
@@ -1110,6 +1134,32 @@
   background: var(--color-surface-sunken);
   color: var(--color-text-body);
   font-size: var(--font-size-sm);
+}
+
+.deniedLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
+  color: var(--color-text-link);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+  border-radius: var(--radius-xs);
+}
+
+.deniedLink:hover {
+  color: var(--color-primary-hover);
+  text-decoration-thickness: 2px;
+}
+
+.deniedLink:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+@media (any-pointer: coarse) {
+  .deniedLink {
+    min-height: var(--touch-min);
+  }
 }
 
 /* The company row under the Fenzit mark: the logo the owner set in
@@ -1137,16 +1187,16 @@
   border-radius: var(--radius-sm);
   background: var(--color-primary-soft);
   color: var(--color-primary);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
 }
 
 /* The initials inheriting the wrapper's size and weight is deliberate; the
    class exists so the fallback has a hook and never inherits body text. */
 .workspaceInitials {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
-  line-height: 1;
+  line-height: var(--leading-display);
   color: var(--color-primary);
 }
 

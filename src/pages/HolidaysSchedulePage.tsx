@@ -294,7 +294,7 @@ export function HolidaysSchedulePage() {
               aria-label="Holiday schedule table"
               tabIndex={0}
             >
-              <table className={styles.table}>
+              <table className={styles.table} aria-label="Holiday schedule table">
                 <thead>
                   <tr>
                     <th scope="col">Date</th>
@@ -368,7 +368,7 @@ export function HolidaysSchedulePage() {
         </section>
 
         <section className={styles.card}>
-          <h3 className={styles.coverageTitle}>Branch Office Coverage</h3>
+          <h2 className={styles.coverageTitle}>Branch Office Coverage</h2>
           <p className={styles.coverageSub}>
             How many employees work at each office and which holidays apply to them.
           </p>

@@ -71,6 +71,7 @@ jobs:
       - name: Styles and design system
         run: |
           bun run check:styles
+          bun run check:web-type
           bun run check:design-system
 
       # Bun's coverage reporter emits lcov only — genhtml turns it into the

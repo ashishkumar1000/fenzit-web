@@ -79,7 +79,7 @@
 }
 
 .label {
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   color: var(--color-text-muted);
 }
@@ -91,7 +91,7 @@
   border-radius: var(--radius-md);
   background: var(--color-surface-card);
   color: var(--color-text-strong);
-  font-size: 16px;
+  font-size: var(--font-size-base);
   font-family: inherit;
 }
 
@@ -116,4 +116,10 @@
   color: var(--color-text-muted);
   cursor: pointer;
   padding: var(--space-2) var(--space-3);
+}
+
+.rejectButton:focus-visible,
+.cancelButton:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }

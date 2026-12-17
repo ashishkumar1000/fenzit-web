@@ -12,13 +12,24 @@
   color: var(--color-text-muted);
 }
 
-.crumb a {
+.crumbLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
   color: var(--color-text-link);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+  border-radius: var(--radius-xs);
 }
 
-.crumb a:hover {
-  text-decoration: underline;
+.crumbLink:hover {
+  color: var(--color-primary-hover);
+  text-decoration-thickness: 2px;
+}
+
+.crumbLink:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 /* The card's two dead ends (a job that is not there, a failed read): one
@@ -71,6 +82,9 @@
 }
 
 .retry {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
   border: none;
   background: none;
   padding: 0;
@@ -80,6 +94,13 @@
   color: var(--color-text-link);
   cursor: pointer;
   text-decoration: underline;
+  text-underline-offset: var(--space-1);
+  border-radius: var(--radius-xs);
+}
+
+.retry:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 .back {
@@ -87,13 +108,32 @@
   font-size: var(--font-size-sm);
 }
 
-.back a {
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
   color: var(--color-text-link);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+  border-radius: var(--radius-xs);
 }
 
-.back a:hover {
-  text-decoration: underline;
+.backLink:hover {
+  color: var(--color-primary-hover);
+  text-decoration-thickness: 2px;
+}
+
+.backLink:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+@media (any-pointer: coarse) {
+  .crumbLink,
+  .backLink,
+  .retry {
+    min-height: var(--touch-min);
+  }
 }
 
 .urgent {
@@ -247,5 +287,5 @@
 
 .shotMeta {
   color: var(--color-text-muted);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
 }

@@ -1,0 +1,144 @@
+.band {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding-block: var(--space-12);
+  background: var(--color-primary-soft);
+  border-block: 1px solid var(--color-border-primary-soft);
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.inner {
+  position: relative;
+  z-index: 1;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: center;
+  min-width: 0;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  border-bottom: 2px solid var(--color-border-primary-soft);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xs);
+}
+
+.tile {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: var(--touch-min);
+  block-size: var(--touch-min);
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-border-primary-soft);
+  border-radius: var(--radius-md);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-base);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
+  color: var(--color-text-strong);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.notch {
+  display: none;
+  flex-shrink: 0;
+  inline-size: var(--space-8);
+  block-size: var(--space-2);
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-stadium);
+}
+
+.artCard {
+  width: 100%;
+  max-width: 30rem;
+  min-width: 0;
+  margin-inline: auto;
+  padding: var(--space-4);
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xs);
+}
+
+.artFrame {
+  overflow: hidden;
+  min-width: 0;
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-lg);
+}
+
+@media (min-width: 640px) {
+  .notch {
+    display: block;
+  }
+}
+
+@media (min-width: 768px) {
+  .band {
+    padding-block: var(--space-16);
+  }
+}
+
+@media (min-width: 1024px) {
+  .band {
+    padding-block: var(--space-20);
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--space-10);
+  }
+
+  .artCard {
+    max-width: none;
+    margin-inline: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .backdrop {
+    display: none;
+  }
+
+  .tile,
+  .card,
+  .artCard {
+    border-color: CanvasText;
+  }
+}

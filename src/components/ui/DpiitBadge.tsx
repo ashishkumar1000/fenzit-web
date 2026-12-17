@@ -1,7 +1,6 @@
-import { BadgeCheck, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
+import startupIndiaLogo from "../../assets/brand/dpiit-startupindia.png";
 import { DPIIT_RECOGNITION } from "../../config/recognition";
-// TEMPORARY, LOCAL TEST ONLY. See the note where the wordmark is rendered.
-import startupIndiaWordmark from "../../assets/brand/startupindia-wordmark.LOCAL-TEST.png";
 import styles from "./DpiitBadge.module.css";
 
 type DpiitBadgeProps = {
@@ -10,9 +9,9 @@ type DpiitBadgeProps = {
 };
 
 /**
- * The company's DPIIT Startup India recognition, as text. It uses our own icon and our own
- * colours. It does not use the government emblem or the Startup India logo, which need
- * permission to reuse.
+ * The company's DPIIT Startup India recognition, with the official DPIIT Startup India lockup
+ * and the certificate details. Owner decision 2026-12-16: show the Startup India recognition
+ * and its official lockup across the public website.
  */
 export function DpiitBadge({ variant = "chip" }: DpiitBadgeProps) {
   const { certificateNo, year, verifyUrl } = DPIIT_RECOGNITION;
@@ -21,19 +20,14 @@ export function DpiitBadge({ variant = "chip" }: DpiitBadgeProps) {
   if (variant === "card") {
     return (
       <article className={styles.card} aria-labelledby="dpiit-card-title">
-        <span className={styles.seal} aria-hidden="true">
-          <BadgeCheck className={styles.sealIcon} focusable="false" />
-        </span>
+        <img
+          className={styles.cardLogo}
+          src={startupIndiaLogo}
+          width={400}
+          height={151}
+          alt="DPIIT Startup India"
+        />
         <div className={styles.cardBody}>
-          {/* TEMPORARY, LOCAL TEST ONLY: Startup India wordmark. Remove or replace before any
-              commit or deploy. Permission to publish it has not been confirmed in writing. */}
-          <img
-            className={styles.wordmark}
-            src={startupIndiaWordmark}
-            width={120}
-            height={27}
-            alt="Startup India"
-          />
           <p id="dpiit-card-title" className={styles.cardTitle}>
             DPIIT Recognised Startup
           </p>
@@ -56,17 +50,10 @@ export function DpiitBadge({ variant = "chip" }: DpiitBadgeProps) {
 
   const body = (
     <>
-      <BadgeCheck className={styles.icon} aria-hidden="true" focusable="false" />
+      {/* Decorative beside the chip text, which already names the recognition, so the link's
+          accessible name is not duplicated. */}
+      <img className={styles.chipLogo} src={startupIndiaLogo} width={400} height={151} alt="" />
       <span className={styles.text}>
-        {/* TEMPORARY, LOCAL TEST ONLY: same Startup India wordmark as the card. Remove or replace
-            before any commit or deploy. */}
-        <img
-          className={styles.chipWordmark}
-          src={startupIndiaWordmark}
-          width={72}
-          height={16}
-          alt="Startup India"
-        />
         <span className={styles.label}>DPIIT Recognised Startup</span>
         <span className={styles.detail}>{detail}</span>
       </span>

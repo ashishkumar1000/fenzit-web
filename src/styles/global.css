@@ -4,26 +4,6 @@
  * tokens are in tokens.css, generated from the design system in src/theme.
  */
 
-/* Short names the not-found page and the old sample styles still use. They point
- * at the design system. Remove this block once those files use tokens directly. */
-:root {
-  --blue-700: var(--color-primary);
-  --blue-800: var(--color-primary-hover);
-  --blue-900: var(--color-text-link);
-  --blue-soft: var(--palette-blue-200);
-  --navy: var(--color-text-strong);
-  --slate: var(--color-text-body);
-  --subtle: var(--color-text-muted);
-  --border: var(--color-border-subtle);
-  --bg-tint: var(--color-primary-soft);
-  --bg-tint-2: var(--color-primary-soft);
-  --white: var(--color-surface-card);
-  --green: var(--color-success);
-  --amber: var(--color-warning);
-  --red: var(--color-danger);
-  --shadow: var(--shadow-md);
-}
-
 * {
   box-sizing: border-box;
   margin: 0;
@@ -46,6 +26,8 @@ body {
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
+    Roboto,
+    Arial,
     sans-serif;
   color: var(--color-text-strong);
   /* Flat page colour only. The design system bans gradients and decorative loops. */
@@ -53,7 +35,9 @@ body {
   min-height: 100vh;
   /* Mobile browsers change the visible height as their toolbars move. */
   min-height: 100dvh;
-  line-height: 1.55;
+  line-height: var(--leading-relaxed);
+  font-optical-sizing: auto;
+  text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }

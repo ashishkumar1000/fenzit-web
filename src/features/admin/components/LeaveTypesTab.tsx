@@ -72,7 +72,7 @@ export function LeaveTypesTab({ rows }: { rows: LeaveTypeRow[] }) {
 
   if (configurable.length === 0 && remnants.length === 0) {
     return (
-      <SectionCard title="Leave types">
+      <SectionCard title="Leave types" headingLevel={2}>
         <EmptyState
           art="setup"
           headingLevel={3}

@@ -26,7 +26,7 @@ export function GetApp() {
             />
             <div className={styles.actions}>
               <StoreBadge />
-              <LinkButton to="/book-demo" variant="secondary">
+              <LinkButton to="/book-demo" variant="secondary" className={styles.demoCta}>
                 Prefer a walkthrough? Book a demo
               </LinkButton>
             </div>

@@ -20,7 +20,7 @@
   );
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
-  line-height: 1.2;
+  line-height: var(--leading-tight);
   color: var(--color-text-muted);
   white-space: nowrap;
 }
@@ -51,7 +51,7 @@
 
 .count {
   margin: 0;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   text-align: right;
 }

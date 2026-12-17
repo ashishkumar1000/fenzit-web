@@ -1,10 +1,9 @@
-import { useState } from "react";
 import { Link } from "react-router";
 import type { CustomerRow } from "../companyApi";
 import type { CustomersFilters, CustomersSort } from "../adminBrowseLoaders";
 import { customersUrl } from "../customersUrl";
 import { Avatar } from "./Avatar";
-import { fmtPhone } from "../format";
+import { CopyPhoneButton } from "./CopyPhoneButton";
 import styles from "./CustomersTable.module.css";
 
 /** A repeat customer — the design's VIP badge sits beside their name. */
@@ -54,36 +53,6 @@ function sortStateFor(column: "name" | "activity", sort: CustomersSort) {
   return "none" as const;
 }
 
-/** Phone with a one-tap copy: the number is the thing the owner pastes into
- *  a message, so copying it beats selecting text. */
-function CopyPhone({ countryCode, phoneNumber }: { countryCode: string; phoneNumber: string }) {
-  const [copied, setCopied] = useState(false);
-  const full = `${countryCode} ${phoneNumber}`;
-  return (
-    <span className={styles.phoneWrap}>
-      <span className={styles.quiet}>{fmtPhone(countryCode, phoneNumber)}</span>
-      <button
-        type="button"
-        className={styles.copyButton}
-        aria-label={`Copy phone number ${full}`}
-        onClick={() => {
-          // A non-secure origin (LAN testing) exposes no clipboard API — the
-          // click must never throw, so it quietly does nothing there.
-          navigator.clipboard
-            ?.writeText(full)
-            .then(() => {
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1500);
-            })
-            .catch(() => setCopied(false));
-        }}
-      >
-        {copied ? "Copied" : "Copy"}
-      </button>
-    </span>
-  );
-}
-
 /** The last job's stamp in the design's two-line shape: the day, then the
  *  time under it (India time — the console's shared day boundary). */
 const ACTIVITY_DAY = new Intl.DateTimeFormat("en-US", {
@@ -125,7 +94,7 @@ export function CustomersTable({
   filters: CustomersFilters;
 }) {
   return (
-    <table className={styles.table}>
+    <table className={styles.table} aria-label="Customers table">
       <thead>
         <tr>
           <th
@@ -163,7 +132,7 @@ export function CustomersTable({
               </div>
             </td>
             <td>
-              <CopyPhone countryCode={c.countryCode} phoneNumber={c.phoneNumber} />
+              <CopyPhoneButton countryCode={c.countryCode} phoneNumber={c.phoneNumber} />
             </td>
             <td className={styles.quiet}>{c.address ?? "—"}</td>
             <td>

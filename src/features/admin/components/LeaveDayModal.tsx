@@ -269,7 +269,11 @@ export function LeaveDayModal({
             {`${approvedCount} of ${people.length} requests approved.`}
           </span>
         ) : null}
-        <button type="button" className={dialogStyles.saveButton} onClick={close}>
+        <button
+          type="button"
+          className={`${dialogStyles.saveButton} ${styles.doneBtn}`}
+          onClick={close}
+        >
           Done
         </button>
       </footer>

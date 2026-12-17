@@ -133,6 +133,9 @@ describe("states before any file", () => {
 
   it("shows the format's required and optional columns, with address_details named as the sheet names it", () => {
     renderPanel(<BulkImportPanel companyId={COMPANY} countries={COUNTRIES} />);
+    expect(
+      screen.getByRole("table", { name: "Customer import columns table" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("rowheader", { name: "address_details" })).toBeTruthy();
     // name, address and phone are the three required columns.
     expect(screen.getAllByRole("cell", { name: "Yes" })).toHaveLength(3);

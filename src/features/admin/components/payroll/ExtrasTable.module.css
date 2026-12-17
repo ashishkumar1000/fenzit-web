@@ -76,7 +76,7 @@
 .pill {
   border-radius: var(--radius-pill);
   padding: 2px var(--space-3);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }

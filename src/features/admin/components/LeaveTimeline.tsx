@@ -70,7 +70,7 @@ export function LeaveTimeline({ groups, today }: { groups: TimelineGroups; today
           <section key={section.key} className={styles.group} aria-label={section.label}>
             <header className={styles.groupHead}>
               <span className={styles.groupDot} aria-hidden="true" />
-              <h4 className={styles.groupLabel}>{section.label}</h4>
+              <h3 className={styles.groupLabel}>{section.label}</h3>
               <span className={styles.groupCount}>
                 {`${section.rows.length} ${section.rows.length === 1 ? "leave" : "leaves"} scheduled`}
               </span>

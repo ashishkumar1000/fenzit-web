@@ -59,7 +59,7 @@
 .textSmall {
   fill: var(--color-primary);
   font-family: inherit;
-  font-size: 17px;
+  font-size: var(--font-size-base);
   font-weight: var(--font-weight-bold);
   text-anchor: middle;
 }

@@ -27,6 +27,14 @@
   background: var(--color-primary-hover);
 }
 
+.primaryButton:focus-visible,
+.chip:focus-visible,
+.chipActive:focus-visible,
+.jobLink:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
 /* Status filter chips — one status at a time, riding ?status= on the URL. */
 .chips {
   display: flex;
@@ -121,7 +129,7 @@
 
 .search:focus-visible {
   outline: 2px solid var(--color-border-focus);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
 /* ── The console page shell (own header) ────────────────── */
@@ -142,12 +150,27 @@
 }
 
 .crumbRoot {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
   color: var(--color-text-muted);
   text-decoration: none;
 }
 
 .crumbRoot:hover {
   color: var(--color-text-strong);
+}
+
+.crumbRoot:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+@media (any-pointer: coarse) {
+  .crumbRoot {
+    min-height: var(--touch-min);
+  }
 }
 
 .crumbSep {
@@ -177,7 +200,7 @@
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-strong);
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-tight);
 }
 
 .lede {

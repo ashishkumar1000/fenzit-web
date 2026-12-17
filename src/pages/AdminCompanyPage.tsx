@@ -14,7 +14,7 @@ import { SkeletonRow, SkeletonSlot } from "../components/ui/Skeleton";
 import { TrendChart } from "../features/admin/components/TrendChart";
 import { fmtDayMonth, fmtIstDay, istToday } from "../features/admin/format";
 import { PageHeader } from "../features/admin/components/PageHeader";
-import { RolePill } from "../features/admin/components/RolePill";
+import { HeadingWithRole } from "../features/admin/components/HeadingWithRole";
 import { FailedSplit } from "../features/admin/components/FailedSplit";
 import { useIsOwner } from "../features/admin/useIsOwner";
 import styles from "./AdminCompanyPage.module.css";
@@ -109,10 +109,9 @@ export function AdminCompanyPage() {
         <TopBar />
         <header className={styles.pageHead}>
           <div>
-            <h1 className={styles.heading}>
+            <HeadingWithRole headingClassName={styles.heading} isOwner={isOwner}>
               {data.selfName === null ? "Hello" : `Hello, ${data.selfName}`}
-              <RolePill role="company_admin" isOwner={isOwner} size="heading" />
-            </h1>
+            </HeadingWithRole>
             <p className={styles.lede}>
               See today's updates, work reports, and all company lists in one place.
             </p>
@@ -239,7 +238,7 @@ function CardHead({
   return (
     <div className={styles.cardHead}>
       <div>
-        <h3 className={styles.cardTitle}>{title}</h3>
+        <h2 className={styles.cardTitle}>{title}</h2>
       </div>
       <div className={styles.rangeControls}>
         {/* No chevron: the pill is a read-only label — the presets beside

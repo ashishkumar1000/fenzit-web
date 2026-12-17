@@ -34,7 +34,7 @@ export function BookDemoPage() {
     <div className={styles.page}>
       <title>{BOOK_DEMO_PAGE.title}</title>
       <Header />
-      <main className={styles.main}>
+      <main id="main" tabIndex={-1} className={styles.main}>
         <section className={styles.section} aria-labelledby="demo-title">
           <Container>
             <div className={styles.shell}>
@@ -68,7 +68,7 @@ export function BookDemoPage() {
                     <DemoRouteIllustration />
                   </div>
 
-                  <aside className={styles.callPanel} aria-labelledby="demo-call-title">
+                  <div className={styles.callPanel} role="group" aria-labelledby="demo-call-title">
                     <p id="demo-call-title" className={styles.callTitle}>
                       Prefer to talk now?
                     </p>
@@ -79,7 +79,7 @@ export function BookDemoPage() {
                       </LinkButton>
                       <span className={styles.callHours}>Mon to Sat, 10am to 7pm IST</span>
                     </div>
-                  </aside>
+                  </div>
 
                   <p className={styles.recognition}>
                     <span className={styles.recognitionPill}>DPIIT Recognised Startup</span>

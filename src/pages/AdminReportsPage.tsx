@@ -31,7 +31,7 @@ export function AdminReportsPage() {
         subtitle="Review job photos people have reported. Hide a photo or dismiss the report."
         art={<ReportsArt />}
       >
-        <SectionCard title="Photo reports">
+        <SectionCard title="Photo reports" headingLevel={2}>
           <LoadFailed art={<SectionUnavailableArt />}>The report list could not load.</LoadFailed>
         </SectionCard>
       </BlueBanner>
@@ -52,7 +52,7 @@ export function AdminReportsPage() {
       subtitle="Review job photos people have reported. Hide a photo or dismiss the report."
       art={<ReportsArt />}
     >
-      <SectionCard title="Photo reports" meta={String(data.rows.length)}>
+      <SectionCard title="Photo reports" meta={String(data.rows.length)} headingLevel={2}>
         {/* The list never swaps for a skeleton: this page has no address that
           refetches — a hide/dismiss POST revalidates the same address, and
           the contract keeps the rows there (the item's own busy button, then

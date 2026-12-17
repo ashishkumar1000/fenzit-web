@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { revealTab } from "../components/Tabs";
 import { TabMobileGlyph, TabPlayGlyph, TabReviewsGlyph, TabSupportGlyph } from "./configGlyphs";
 import type { ConfigTab } from "./configLoaders";
 import styles from "./ConfigTabs.module.css";
@@ -26,6 +27,8 @@ export function ConfigTabs({ current }: { current: ConfigTab }) {
             to={tab.value === "mobile" ? "?" : `?tab=${tab.value}`}
             className={tab.value === current ? styles.tabActive : styles.tab}
             aria-current={tab.value === current ? "page" : undefined}
+            ref={tab.value === current ? revealTab : undefined}
+            onFocus={(event) => revealTab(event.currentTarget)}
             preventScrollReset
           >
             {tab.glyph}

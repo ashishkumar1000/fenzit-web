@@ -178,7 +178,7 @@ export function MembersTable({
 }) {
   const roles = roleMap(directory);
   return (
-    <table className={styles.table}>
+    <table className={styles.table} aria-label="Employees table">
       <thead>
         <tr>
           <th

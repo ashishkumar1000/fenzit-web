@@ -35,6 +35,9 @@ type TextInputProps = {
   /** Fires when the field is left; used to hold a validation message until
    *  the person has finished typing. */
   onBlur?: () => void;
+  /** Focuses the field when it mounts; used by dialogs whose first field is
+   *  the reason the dialog opened. */
+  autoFocus?: boolean;
 };
 
 /**
@@ -63,6 +66,7 @@ export function TextInput({
   variant = "stacked",
   onKeyDown,
   onBlur,
+  autoFocus = false,
 }: TextInputProps) {
   const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null]
     .filter((part): part is string => part !== null)
@@ -104,6 +108,7 @@ export function TextInput({
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={onKeyDown}
           onBlur={onBlur}
+          autoFocus={autoFocus}
           disabled={disabled}
           maxLength={maxLength}
           aria-invalid={error ? true : undefined}

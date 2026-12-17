@@ -1,55 +1,54 @@
 import { LinkButton } from "../../../components/ui/LinkButton";
-import { CONTACT_EMAIL } from "../../../config/contact";
 import { CheckBadgeIcon } from "../PerkIcons";
-import { PLANS, type PlanTier } from "../pricingContent";
+import { PRICING_CARDS, PRICING_SECTIONS, type PricingCard } from "../pricingCopy";
 import { PricingSectionHead } from "./PricingSectionHead";
 import styles from "./PlanCards.module.css";
 
-// Each plan's button. Starter and Growth lead to a demo, since there is no sign-up page yet.
-// Enterprise goes to the email address the team reads.
-function PlanAction({ plan }: { plan: PlanTier }) {
-  const variant = plan.highlighted ? "primary" : "secondary";
-  if (plan.key === "enterprise") {
+function PlanAction({ card }: { card: PricingCard }) {
+  const variant = card.highlighted ? "primary" : "secondary";
+  if (card.href !== undefined) {
     return (
-      <LinkButton href={`mailto:${CONTACT_EMAIL}`} variant={variant}>
-        {plan.cta}
+      <LinkButton href={card.href} variant={variant} className={styles.actionButton}>
+        {card.cta}
       </LinkButton>
     );
   }
   return (
-    <LinkButton to="/book-demo" variant={variant}>
-      {plan.cta}
+    <LinkButton to={card.to} variant={variant} className={styles.actionButton}>
+      {card.cta}
     </LinkButton>
   );
 }
 
-/** The three plan cards. Every plan starts with the same 180 days free. */
+/** Three cards that explain the free trial, the price promise and keeping your data. */
 export function PlanCards() {
   return (
     <section className={styles.section} aria-labelledby="plans-title">
       <PricingSectionHead
         id="plans-title"
-        title="Plans for every team"
-        lead="Every plan starts with 180 days free. After that, pick the plan that fits your team."
+        title={PRICING_SECTIONS.plans}
+        lead={PRICING_SECTIONS.plansLead}
       />
-      <ul className={styles.grid}>
-        {PLANS.map((plan) => (
+      <ul className={styles.grid} role="list">
+        {PRICING_CARDS.map((card) => (
           <li
-            key={plan.key}
-            className={plan.highlighted ? `${styles.card} ${styles.highlight}` : styles.card}
+            key={card.key}
+            className={card.highlighted ? `${styles.card} ${styles.highlight}` : styles.card}
           >
-            {plan.highlighted ? <span className={styles.popular}>Most popular</span> : null}
+            {card.highlighted && card.badge ? (
+              <span className={styles.badge}>{card.badge}</span>
+            ) : null}
             <div className={styles.head}>
-              <h3 className={styles.name}>{plan.name}</h3>
-              <span className={styles.users}>{plan.users}</span>
+              <h3 className={styles.name}>{card.name}</h3>
+              <span className={styles.users}>{card.tag}</span>
             </div>
-            <p className={styles.summary}>{plan.summary}</p>
+            <p className={styles.summary}>{card.summary}</p>
             <div className={styles.price}>
-              <span className={styles.priceValue}>180 days free</span>
-              <span className={styles.priceNote}>Then a price for your team</span>
+              <span className={styles.priceValue}>{card.priceValue}</span>
+              <span className={styles.priceNote}>{card.priceNote}</span>
             </div>
-            <ul className={styles.features}>
-              {plan.features.map((feature) => (
+            <ul className={styles.features} role="list">
+              {card.features.map((feature) => (
                 <li key={feature} className={styles.feature}>
                   <CheckBadgeIcon className={styles.featureIcon} />
                   <span>{feature}</span>
@@ -57,7 +56,7 @@ export function PlanCards() {
               ))}
             </ul>
             <div className={styles.action}>
-              <PlanAction plan={plan} />
+              <PlanAction card={card} />
             </div>
           </li>
         ))}

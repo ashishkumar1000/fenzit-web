@@ -1,6 +1,5 @@
 import { Audience } from "../features/landing/components/Audience";
 import { CallBack } from "../features/landing/components/CallBack";
-import { Clients } from "../features/landing/components/Clients";
 import { Faq } from "../features/landing/components/Faq";
 import { Features } from "../features/landing/components/Features";
 import { Footer } from "../features/landing/components/Footer";
@@ -15,9 +14,8 @@ export function HomePage() {
   return (
     <div className={styles.page}>
       <Header />
-      <main className={styles.main}>
+      <main id="main" tabIndex={-1} className={styles.main}>
         <Hero />
-        <Clients />
         <Audience />
         <Features />
         <HowItWorks />

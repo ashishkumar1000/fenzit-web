@@ -169,7 +169,7 @@ export function LeaveTypeEditor({ type }: { type: LeaveTypeRow }) {
         </span>
         <div className={styles.headText}>
           <div className={styles.headTitleRow}>
-            <h3 className={styles.title}>{type.name} rules</h3>
+            <h2 className={styles.title}>{type.name} rules</h2>
             <span className={styles.activeChip} data-live={enabled || undefined}>
               {enabled ? "Active Type" : "inactive"}
             </span>

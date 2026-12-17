@@ -26,7 +26,7 @@ export function MemberJobsCards({
   return (
     <>
       {canCreateJobs ? (
-        <SectionCard title="New job">
+        <SectionCard title="New job" headingLevel={2}>
           <p className={styles.newJobLine}>
             {jobApprovalRequired
               ? "Create a job for a customer. Your company owner must approve it before it is assigned."
@@ -41,6 +41,7 @@ export function MemberJobsCards({
       {pending.ok && pending.data.length > 0 ? (
         <SectionCard
           title="Waiting for Approval"
+          headingLevel={2}
           meta={
             pendingMore
               ? `${pending.data.length}+ Jobs Waiting`
@@ -70,7 +71,7 @@ export function MemberJobsCards({
         </SectionCard>
       ) : null}
       {!pending.ok ? (
-        <SectionCard title="Waiting for Approval">
+        <SectionCard title="Waiting for Approval" headingLevel={2}>
           <LoadFailed>We could not load the jobs waiting for approval.</LoadFailed>
         </SectionCard>
       ) : null}

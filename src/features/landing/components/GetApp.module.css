@@ -1,6 +1,6 @@
 .section {
-  padding: var(--space-6) 0;
-  scroll-margin-top: var(--space-16);
+  padding-block: var(--space-12);
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
 }
 
 .panel {
@@ -16,8 +16,10 @@
 
 .body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   align-content: start;
+  min-width: 0;
 }
 
 .actions {
@@ -25,12 +27,27 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
+  min-width: 0;
+}
+
+/* The long secondary label must wrap inside the mobile panel instead of
+ * forcing the panel track wider than the viewport. */
+.actions .demoCta {
+  max-width: 100%;
+  min-width: 0;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  overflow-wrap: anywhere;
+  text-align: center;
+  white-space: normal;
 }
 
 .side {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   align-content: center;
+  min-width: 0;
 }
 
 .perks {
@@ -39,6 +56,8 @@
   margin: 0;
   list-style: none;
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-body);
 }
 
@@ -74,12 +93,17 @@
 .scanNote {
   margin: 0;
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
   color: var(--color-text-muted);
 }
 
 @media (min-width: 768px) {
   .section {
-    padding: var(--space-8) 0;
+    padding-block: var(--space-16);
+  }
+
+  .actions .demoCta {
+    padding-inline: var(--space-5);
   }
 
   .panel {
@@ -92,5 +116,11 @@
     display: flex;
     align-items: center;
     gap: var(--space-4);
+  }
+}
+
+@media (min-width: 1024px) {
+  .section {
+    padding-block: var(--space-20);
   }
 }

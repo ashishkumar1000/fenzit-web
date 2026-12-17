@@ -10,6 +10,7 @@ import {
   setRespond,
   useApiBase,
 } from "../testing/fetchMock";
+import contactStyles from "../features/landing/components/ContactForms.module.css";
 import { routes } from "./router";
 
 // The demo form asks for a name, company, phone and email. It must say at the
@@ -74,8 +75,27 @@ describe("the book-demo page", () => {
     }
 
     // The page's own call option, not the header strip's copy of the number.
-    const call = screen.getByRole("complementary", { name: "Prefer to talk now?" });
+    // It is a non-landmark group inside main, not a nested complementary landmark.
+    const call = screen.getByRole("group", { name: "Prefer to talk now?" });
     expect(within(call).getByRole("link")).toHaveAttribute("href", "tel:+919279230451");
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(document.querySelector("main aside")).toBeNull();
+  });
+
+  it("binds the card form and phone box classes around the contact fields", async () => {
+    const router = createMemoryRouter(routes, { initialEntries: ["/book-demo"] });
+    render(<RouterProvider router={router} />);
+
+    const phone = await screen.findByLabelText("Phone number");
+    const form = phone.closest("form");
+    expect(form).not.toBeNull();
+    expect((form?.className ?? "").split(/\s+/).filter(Boolean)).toContain(contactStyles.cardForm);
+    const box = phone.parentElement;
+    expect(box).not.toBeNull();
+    expect((box?.className ?? "").split(/\s+/).filter(Boolean)).toContain(contactStyles.phoneBox);
+    const dial = document.getElementById("contact-dial");
+    expect(dial).not.toBeNull();
+    expect(box?.contains(dial)).toBe(true);
   });
 
   it("posts a submitted form as a demo request, then thanks the visitor", async () => {

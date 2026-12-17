@@ -23,7 +23,7 @@
   margin: 0;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
@@ -36,7 +36,7 @@
 .title {
   margin: 0;
   font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-extra);
+  font-weight: var(--font-weight-bold);
   color: var(--color-text-strong);
 }
 
@@ -85,5 +85,33 @@
     grid-template-columns: auto auto;
     justify-content: center;
     gap: var(--space-6);
+  }
+}
+
+.card,
+.actions {
+  min-width: 0;
+}
+
+.badge,
+.title,
+.text,
+.footnote,
+.footItem {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.actions .actionButton {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .actions .actionButton {
+    padding-inline: var(--space-3);
   }
 }

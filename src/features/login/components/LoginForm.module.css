@@ -4,13 +4,21 @@
 }
 
 .codeIntro {
+  max-width: 68ch;
   font-size: var(--font-size-base);
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-body);
+  text-wrap: pretty;
 }
 
 .formError {
+  max-width: 68ch;
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-danger);
+  text-wrap: pretty;
 }
 
 .passwordToggle {
@@ -38,9 +46,13 @@
 }
 
 .notReadyReason {
+  max-width: 68ch;
   margin: 0;
   font-size: var(--font-size-sm);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-muted);
+  text-wrap: pretty;
 }
 
 .secondaryActions {

@@ -249,7 +249,14 @@ describe("Employee profile: the tabs fetch only their own section", () => {
     await screen.findByText("Date of Birth");
     expect(document.title).toBe("Asha V · Profile · Fenzit");
     expect(screen.getByRole("heading", { level: 2, name: "Profile" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Skip to content" })).toBeTruthy();
+    const consoleSkipLink = screen.getByRole("link", { name: "Skip to content" });
+    expect(consoleSkipLink.getAttribute("href")).toBe("#console-content");
+    const consoleMain = document.getElementById("console-content");
+    expect(consoleMain?.tagName).toBe("MAIN");
+    expect(consoleMain?.getAttribute("tabindex")).toBe("-1");
+    expect(document.querySelectorAll("#console-content")).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: "Skip to main content" })).toBeNull();
+    expect(document.querySelectorAll('a[href="#main"]')).toHaveLength(0);
     expect(screen.getByText("Pipe Leak Repair")).toBeTruthy();
     expect(
       screen.getByText(

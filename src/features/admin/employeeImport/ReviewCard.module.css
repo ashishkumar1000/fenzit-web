@@ -34,7 +34,7 @@
 
 .rowNo {
   flex: 0 0 auto;
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }

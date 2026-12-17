@@ -31,7 +31,7 @@ describe("Salary history card: first run", () => {
 
   it("shows the table, and no setup block, once a run exists", () => {
     renderRouted(card([runRow({ month: "2026-11" })]));
-    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Payroll runs table" })).toBeInTheDocument();
     expect(screen.queryByText(EMPTY_TITLE)).toBeNull();
     expect(screen.queryByText(EMPTY_GUIDANCE)).toBeNull();
   });

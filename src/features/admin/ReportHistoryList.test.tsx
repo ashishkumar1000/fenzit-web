@@ -30,6 +30,17 @@ function renderList(history: Slice<ReportHistoryRow[]>, onRetryHistory = () => {
   );
 }
 
+describe("ReportHistoryList: history heading", () => {
+  it("renders the history title as an h3 beneath the card's h2", () => {
+    renderList({ ok: true, data: rows() });
+    const heading = screen.getByRole("heading", {
+      level: 3,
+      name: "Previous Attendance Reports",
+    });
+    expect(heading).toBeInTheDocument();
+  });
+});
+
 describe("ReportHistoryList: a failed read", () => {
   it("keeps the sentence and an enabled retry", () => {
     let retried = 0;

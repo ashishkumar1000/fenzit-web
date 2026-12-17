@@ -96,7 +96,7 @@
   max-height: 232px;
   overflow-y: auto;
   /* A focused chip draws a 2px ring 2px out: pad by 4px so it is not clipped. */
-  padding: 4px;
+  padding: var(--space-1);
   overscroll-behavior: contain;
 }
 

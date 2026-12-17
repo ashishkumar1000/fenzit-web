@@ -33,7 +33,7 @@ export function NoCardIcon({ className }: PerkIconProps) {
   );
 }
 
-/** A shield with a tick: full access for the whole trial. */
+/** A shield with a tick: every feature is included in the trial. */
 export function ShieldIcon({ className }: PerkIconProps) {
   return (
     <svg className={iconClass(className)} {...SVG_PROPS}>
@@ -43,8 +43,8 @@ export function ShieldIcon({ className }: PerkIconProps) {
   );
 }
 
-/** Two arrows pointing opposite ways: leave at any time. */
-export function CancelIcon({ className }: PerkIconProps) {
+/** Two arrows pointing opposite ways: records can move in and out. */
+export function ExchangeIcon({ className }: PerkIconProps) {
   return (
     <svg className={iconClass(className)} {...SVG_PROPS}>
       <path d="M10 12H4" />

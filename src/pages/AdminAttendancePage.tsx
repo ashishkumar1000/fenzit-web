@@ -28,8 +28,9 @@ import {
 } from "../features/admin/components/AttendanceFilterBar";
 import { Pager, RowsPerPage } from "../features/admin/components/AttendancePager";
 import { Avatar } from "../features/admin/components/Avatar";
+import { TableScroll } from "../features/admin/components/Table";
 import { ApprovalTagIcon, BellIcon, UserCheckIcon, UsersIcon } from "../components/ui/consoleIcons";
-import { RolePill } from "../features/admin/components/RolePill";
+import { HeadingWithRole } from "../features/admin/components/HeadingWithRole";
 import { useIsOwner } from "../features/admin/useIsOwner";
 import { EmptyState } from "../features/admin/components/EmptyState";
 import { LoadFailed } from "../features/admin/components/LoadFailed";
@@ -78,7 +79,7 @@ export function AdminAttendancePage() {
         <TopBar />
         <div className={styles.stack}>
           <Tabs basePath={ATTENDANCE_PATH} tabs={ATTENDANCE_TABS} current={data.tab} />
-          <SectionCard title="Attendance">
+          <SectionCard title="Attendance" headingLevel={2}>
             <LoadFailed art={<SectionUnavailableArt />} retryLabel="Try again">
               This page could not load.
             </LoadFailed>
@@ -94,10 +95,9 @@ export function AdminAttendancePage() {
         <TopBar />
         <header className={styles.pageHead}>
           <div>
-            <h1 className={styles.heading}>
+            <HeadingWithRole headingClassName={styles.heading} isOwner={isOwner}>
               {data.selfName === null ? "Hello" : `Hello, ${data.selfName}`}
-              <RolePill role="company_admin" isOwner={isOwner} size="heading" />
-            </h1>
+            </HeadingWithRole>
             <p className={styles.lede}>
               See who worked, who came late and who was absent at each office, along with monthly
               reports.
@@ -139,7 +139,7 @@ export function AdminAttendancePage() {
           <MonthPanel data={data} filters={filters} />
         ) : null}
         {data.state === "ok" && data.tab === "report" ? (
-          <SectionCard title="Attendance report">
+          <SectionCard title="Attendance report" headingLevel={2}>
             <ReportExportCard
               reportType="attendance_report"
               history={data.history}
@@ -258,7 +258,11 @@ function MonthPanel({
   return (
     <>
       <ConsoleTiles tiles={tiles} />
-      <SectionCard title="Attendance this month" meta={`${fmtDay(data.from)} – ${fmtDay(data.to)}`}>
+      <SectionCard
+        title="Attendance this month"
+        meta={`${fmtDay(data.from)} – ${fmtDay(data.to)}`}
+        headingLevel={2}
+      >
         <div className={styles.filterBar}>
           <AttendanceChips filters={filters} counts={counts} />
           <div className={styles.filterControls}>
@@ -289,8 +293,8 @@ function MonthPanel({
             }
           />
         ) : (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
+          <TableScroll label="Attendance table" className={styles.tableWrap}>
+            <table className={styles.table} aria-label="Attendance table">
               <thead>
                 <tr>
                   <th scope="col">Employee</th>
@@ -334,7 +338,7 @@ function MonthPanel({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         {sorted.length > 0 ? (
           <footer className={styles.tableFooter}>

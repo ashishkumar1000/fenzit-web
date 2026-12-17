@@ -65,6 +65,7 @@ export function DeductionsPanel({ heads }: { heads: HeadsSlice }) {
         <EmptyState art="setup" title={HEADS_EMPTY_TITLE} description={HEADS_EMPTY_GUIDANCE} />
       ) : (
         <DataTable
+          label="Deduction heads table"
           columns={[
             "Deduction name",
             "Deduction type",

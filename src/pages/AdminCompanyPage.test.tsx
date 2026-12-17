@@ -269,8 +269,13 @@ describe("AdminCompanyPage: the exec dashboard's shell", () => {
     renderConsole();
     await screen.findByText(/Valid until/);
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Hello, Ravi Kumar");
-    expect(screen.getByText("Owner")).toBeInTheDocument();
+    // The role pill is a sibling of the h1, never part of its accessible name.
+    const heading = screen.getByRole("heading", { level: 1, name: "Hello, Ravi Kumar" });
+    expect(heading.textContent).toBe("Hello, Ravi Kumar");
+    const pill = screen.getByText("Owner");
+    expect(pill).toBeInTheDocument();
+    expect(heading.contains(pill)).toBe(false);
+    expect(heading.parentElement?.contains(pill)).toBe(true);
     expect(screen.getByLabelText("Breadcrumb").textContent).toBe("Console›Overview");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
@@ -298,9 +303,12 @@ describe("AdminCompanyPage: the exec dashboard's shell", () => {
     renderConsole();
     await screen.findByText(/Valid until/);
 
-    const heading = screen.getByRole("heading", { level: 1 });
-    expect(within(heading).getByText("Admin")).toBeInTheDocument();
+    const heading = screen.getByRole("heading", { level: 1, name: "Hello, Priya Nair" });
+    expect(heading.textContent).toBe("Hello, Priya Nair");
     // Story 28-5 D10: the shell's flag decides, not the console role value.
+    // The pill sits beside the heading, outside its accessible name.
+    expect(screen.getByText("Admin")).toBeInTheDocument();
+    expect(within(heading).queryByText("Admin")).toBeNull();
     expect(screen.queryByText("Owner")).toBeNull();
   });
 
@@ -354,11 +362,15 @@ describe("AdminCompanyPage: the three chart cards", () => {
     renderConsole();
     await screen.findByText(/Valid until/);
 
-    const titles = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    const titles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(titles).toEqual([
       "Employee Overview & Analytics",
       "Attendance Trend",
       "Jobs & Approvals",
+    ]);
+    // The dashboard outline descends h1 (greeting) -> h2 (the three cards).
+    expect(screen.getAllByRole("heading").map((h) => Number(h.tagName.slice(1)))).toEqual([
+      1, 2, 2, 2,
     ]);
     // The trim's promise: the old tiles, tables and link cards are gone.
     expect(screen.queryByRole("heading", { name: "Per employee" })).toBeNull();

@@ -92,7 +92,7 @@
 .block[data-art="setup"] .title {
   max-width: 46ch;
   font-size: var(--font-size-base);
-  letter-spacing: normal;
+  letter-spacing: var(--tracking-normal);
   text-wrap: balance;
 }
 
@@ -124,7 +124,7 @@
 .block[data-art="extras"] .title {
   max-width: 34ch;
   font-size: var(--font-size-lg);
-  letter-spacing: normal;
+  letter-spacing: var(--tracking-normal);
   text-wrap: balance;
 }
 

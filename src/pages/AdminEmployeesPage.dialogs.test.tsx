@@ -27,6 +27,9 @@ describe("Employees: the job settings dialog", () => {
       'dialog[open] input[name="canCreateJobs"]',
     ) as HTMLInputElement;
     const dialog = create.closest("dialog") as HTMLDialogElement;
+    const title = within(dialog).getByRole("heading", { level: 2, name: "Job settings" });
+    expect(dialog.getAttribute("aria-labelledby")).toBe(title.id);
+    expect(document.querySelectorAll(`#${title.id}`)).toHaveLength(1);
     const approval = dialog.querySelector('input[name="jobApprovalRequired"]') as HTMLInputElement;
     expect(create.checked).toBe(false);
     expect(approval.disabled).toBe(true);
@@ -178,6 +181,24 @@ describe("Employees: the page heading", () => {
     renderAt("/admin/company/employees");
     await screen.findByText("Asha V");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("keeps the closed job settings dialog title at h2 with no heading skip", async () => {
+    renderAt("/admin/company/employees");
+    await screen.findByText("Asha V");
+    const closedTitles = [...document.querySelectorAll("dialog h2")].filter(
+      (heading) => heading.textContent?.trim() === "Job settings",
+    );
+    expect(closedTitles.length).toBeGreaterThan(0);
+    // The native dialog stays in the DOM while closed; its title must still
+    // follow the page's h1 directly rather than jump to h3.
+    const levels = [...document.querySelectorAll("h1,h2,h3,h4,h5,h6")].map((heading) =>
+      Number(heading.tagName.slice(1)),
+    );
+    expect(levels[0]).toBe(1);
+    for (let i = 1; i < levels.length; i++) {
+      expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
+    }
   });
 });
 

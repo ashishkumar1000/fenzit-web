@@ -92,7 +92,7 @@ export function BulkImportPanel({ companyId, countries }: BulkImportPanelProps) 
   const blocker = useBlocker(unsaved);
   if (companyId === null) {
     return (
-      <SectionCard title="Import customers">
+      <SectionCard title="Import customers" headingLevel={2}>
         <p className={styles.note}>Select a company before importing its customers.</p>
       </SectionCard>
     );
@@ -119,7 +119,11 @@ export function BulkImportPanel({ companyId, countries }: BulkImportPanelProps) 
   }
 
   return (
-    <SectionCard title="Import customers from a sheet" meta={sheet?.fileName ?? null}>
+    <SectionCard
+      title="Import customers from a sheet"
+      meta={sheet?.fileName ?? null}
+      headingLevel={2}
+    >
       <div className={styles.stack}>
         <ImportFormatPanel
           countries={countries}

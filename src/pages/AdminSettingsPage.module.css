@@ -25,12 +25,20 @@
 }
 
 .crumbRoot {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
   color: var(--color-text-muted);
   text-decoration: none;
 }
 
 .crumbRoot:hover {
   color: var(--color-text-strong);
+}
+
+.crumbRoot:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 .crumbSep {

@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { routes } from "../app/routes";
 import { writeSession } from "../services/session";
+import { resetToastsForTests } from "../components/ui/toastStore";
 import {
   clearApiBase,
   installFetchMock,
@@ -30,9 +31,18 @@ afterAll(() => {
 let detailStatus = 200;
 let detailBody: Record<string, unknown> = {};
 
+// The console access check and the job loader both answer before the page
+// paints; under a loaded host the 1s Testing Library default is too tight.
+const ASYNC_WAIT = { timeout: 5000 } as const;
+
 beforeEach(() => {
+  meRole = "owner";
   detailStatus = 200;
   detailBody = detailFixture();
+  // Toast state is module-level and shared across files in one Bun test
+  // process; an error toast left by an earlier file would mount beside the
+  // page's own alert and make every alert query ambiguous.
+  resetToastsForTests();
   installFetchMock();
   setRespond(respondDefault);
 });
@@ -40,7 +50,9 @@ beforeEach(() => {
 afterEach(() => {
   restoreFetchMock();
   window.localStorage.clear();
+  window.sessionStorage.clear();
   cleanup();
+  resetToastsForTests();
 });
 
 function respondDefault(url: string): Response {
@@ -129,7 +141,7 @@ function renderDetail(entry = "/admin/company/jobs/j1"): void {
 
 describe("AdminJobDetailPage: the facts and the workflow", () => {
   async function factsSection(): Promise<HTMLElement> {
-    const heading = await screen.findByRole("heading", { name: "JB-2026-0001" });
+    const heading = await screen.findByRole("heading", { name: "JB-2026-0001" }, ASYNC_WAIT);
     return heading.closest("section") as HTMLElement;
   }
 
@@ -144,9 +156,28 @@ describe("AdminJobDetailPage: the facts and the workflow", () => {
     );
   });
 
+  it("keeps the job's cards at h2 under the shell's h1 with no skipped level", async () => {
+    renderDetail();
+    await factsSection();
+    expect(screen.getByRole("heading", { level: 2, name: "JB-2026-0001" })).toBeInTheDocument();
+    const levels = screen.getAllByRole("heading").map((h) => Number(h.tagName.slice(1)));
+    expect(levels[0]).toBe(1);
+    for (let i = 1; i < levels.length; i++) {
+      expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
+    }
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "JB-2026-0001",
+      "Work Steps",
+      "Job Updates",
+      "Job Photos and Signatures",
+    ]);
+  });
+
   it("reads a finished job's every step as done, not as upcoming work", async () => {
     renderDetail();
-    const workflow = (await screen.findByText("Work done")).closest("section") as HTMLElement;
+    const workflow = (await screen.findByText("Work done", undefined, ASYNC_WAIT)).closest(
+      "section",
+    ) as HTMLElement;
     const steps = within(workflow).getAllByRole("listitem");
     for (const step of steps) expect(step.getAttribute("data-state")).toBe("done");
     expect(within(workflow).getAllByText(/· Completed/).length).toBe(2);
@@ -160,7 +191,9 @@ describe("AdminJobDetailPage: the facts and the workflow", () => {
       completedAt: null,
     };
     renderDetail();
-    const workflow = (await screen.findByText("Arrived")).closest("section") as HTMLElement;
+    const workflow = (await screen.findByText("Arrived", undefined, ASYNC_WAIT)).closest(
+      "section",
+    ) as HTMLElement;
     const steps = within(workflow).getAllByRole("listitem");
     expect(steps[0]?.getAttribute("data-state")).toBe("current");
     expect(steps[1]?.getAttribute("data-state")).toBe("upcoming");
@@ -175,7 +208,7 @@ describe("AdminJobDetailPage: the facts and the workflow", () => {
       completedAt: null,
     };
     renderDetail();
-    expect(await screen.findByText("Wrong address")).toBeInTheDocument();
+    expect(await screen.findByText("Wrong address", undefined, ASYNC_WAIT)).toBeInTheDocument();
     // No decision instant yet — the row must not imply one.
     expect(screen.queryByText(/decided /)).toBeNull();
   });
@@ -187,7 +220,11 @@ describe("AdminJobDetailPage: what the reader may see", () => {
     detailStatus = 404;
     renderDetail();
     expect(
-      await screen.findByText("You cannot view this job because it is not assigned to you."),
+      await screen.findByText(
+        "You cannot view this job because it is not assigned to you.",
+        undefined,
+        ASYNC_WAIT,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -198,6 +235,8 @@ describe("AdminJobDetailPage: what the reader may see", () => {
     expect(
       await screen.findByText(
         "We could not find this job. Please check the job number or make sure it belongs to your company.",
+        undefined,
+        ASYNC_WAIT,
       ),
     ).toBeInTheDocument();
   });
@@ -205,7 +244,9 @@ describe("AdminJobDetailPage: what the reader may see", () => {
   it("offers a retry, not a blank screen, when the job cannot load", async () => {
     detailStatus = 500;
     renderDetail();
-    expect(await screen.findByText("We could not load the job details.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("We could not load the job details.", undefined, ASYNC_WAIT),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try Again" })).toBeInTheDocument();
   });
 
@@ -222,7 +263,7 @@ describe("AdminJobDetailPage: what the reader may see", () => {
   it("draws a job that is not there as decoration, after the sentence", async () => {
     detailStatus = 404;
     renderDetail();
-    const message = await screen.findByRole("alert");
+    const message = await screen.findByRole("alert", undefined, ASYNC_WAIT);
 
     const drawing = deadEndDrawing();
     expect(drawing.getAttribute("aria-hidden")).toBe("true");
@@ -237,7 +278,7 @@ describe("AdminJobDetailPage: what the reader may see", () => {
   it("draws the same scene for a failed read, beside the in-place retry", async () => {
     detailStatus = 500;
     renderDetail();
-    await screen.findByText("We could not load the job details.");
+    await screen.findByText("We could not load the job details.", undefined, ASYNC_WAIT);
 
     expect(deadEndDrawing().getAttribute("aria-hidden")).toBe("true");
     expect(screen.getByRole("button", { name: "Try Again" })).toBeEnabled();
@@ -252,7 +293,9 @@ describe("AdminJobDetailPage: the attachments", () => {
       attachments: [{ id: "a1", type: "signature", url: null, createdAt: "2026-11-12T08:00:00Z" }],
     };
     renderDetail();
-    const shot = (await screen.findByText("Image Not Available.")).closest("li") as HTMLElement;
+    const shot = (await screen.findByText("Image Not Available.", undefined, ASYNC_WAIT)).closest(
+      "li",
+    ) as HTMLElement;
     // The tile still says what the attachment was and when it landed.
     expect(shot.textContent).toContain("Signature");
     expect(shot.textContent).toContain("12 Nov");
@@ -260,7 +303,7 @@ describe("AdminJobDetailPage: the attachments", () => {
 
   it("keeps a photo's own words as its description for the reader", async () => {
     renderDetail();
-    const shot = await screen.findByAltText(/JB-2026-0001 photo from/);
+    const shot = await screen.findByAltText(/JB-2026-0001 photo from/, undefined, ASYNC_WAIT);
     expect(shot.getAttribute("src")).toBe("https://files.test/p1");
   });
 });

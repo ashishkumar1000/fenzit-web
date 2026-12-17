@@ -40,9 +40,9 @@ export function PlayCard({
       <header className={styles.head}>
         <span className={styles.tile}>{glyph}</span>
         <div className={styles.headText}>
-          <h3 id={headingId} className={styles.title}>
+          <h2 id={headingId} className={styles.title}>
             {title}
-          </h3>
+          </h2>
           {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
         </div>
         {envelope !== null && envelope.error !== "not_configured" ? (

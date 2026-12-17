@@ -36,6 +36,11 @@ function row(overrides: Partial<JobRow> = {}): JobRow {
 }
 
 describe("JobsTable: the cells", () => {
+  it("names the table for screen readers", () => {
+    renderTable(<JobsTable rows={[row()]} />);
+    expect(screen.getByRole("table", { name: "Jobs table" })).toBeInTheDocument();
+  });
+
   it("renders the seven trimmed columns — no Current Step (the detail page holds it)", () => {
     renderTable(<JobsTable rows={[row()]} />);
     const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);

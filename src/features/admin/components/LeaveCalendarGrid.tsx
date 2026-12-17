@@ -78,68 +78,78 @@ export function LeaveCalendarGrid({
               <span className={styles.dayNumber} data-today={isToday || undefined}>
                 {cell.day}
               </span>
+              <span className={styles.dayWeekday} aria-hidden="true">
+                {WEEKDAYS[weekdayOf(cell.date)]}
+              </span>
               {isToday ? <span className={styles.todayChip}>Today</span> : null}
               {holiday ? (
                 <PartyPopper size={12} className={styles.holidayGlyph} aria-hidden="true" />
               ) : null}
             </span>
-            {holidayShared ? (
-              <span className={styles.officeChip}>Office Closed</span>
-            ) : holiday ? (
-              <span className={styles.holidayChip}>{holiday}</span>
-            ) : people.length > 0 ? (
-              <span className={styles.chip} data-code={tone} data-today={isToday || undefined}>
-                {people.length} on leave
-                {isToday ? (
-                  <Eye size={10} aria-hidden="true" />
-                ) : (
-                  <ChevronRight size={10} aria-hidden="true" />
-                )}
-              </span>
-            ) : null}
-            {holiday ? (
-              <span className={styles.holidayLine}>
-                {holidayShared
-                  ? `${holiday} • ${people.length} ${people.length === 1 ? "Leave" : "Leaves"}`
-                  : "Office Closed"}
-              </span>
-            ) : null}
-            {dayProgress > 0 ? (
-              <span className={styles.dayProgress}>
-                {`Day ${dayProgress} of ${people[0].workingDays}`}
-              </span>
-            ) : people.length > 0 ? (
-              shown.map((person) => {
-                if (lastDay) {
+            <span className={styles.dayBody}>
+              {holidayShared ? (
+                <span className={styles.officeChip}>Office Closed</span>
+              ) : holiday ? (
+                <span className={styles.holidayChip} title={holiday}>
+                  {holiday}
+                </span>
+              ) : people.length > 0 ? (
+                <span className={styles.chip} data-code={tone} data-today={isToday || undefined}>
+                  {people.length} on leave
+                  {isToday ? (
+                    <Eye size={10} aria-hidden="true" />
+                  ) : (
+                    <ChevronRight size={10} aria-hidden="true" />
+                  )}
+                </span>
+              ) : null}
+              {holiday ? (
+                <span className={styles.holidayLine}>
+                  {holidayShared
+                    ? `${holiday} • ${people.length} ${people.length === 1 ? "Leave" : "Leaves"}`
+                    : "Office Closed"}
+                </span>
+              ) : null}
+              {dayProgress > 0 ? (
+                <span className={styles.dayProgress}>
+                  {`Day ${dayProgress} of ${people[0].workingDays}`}
+                </span>
+              ) : people.length > 0 ? (
+                shown.map((person) => {
+                  if (lastDay) {
+                    return (
+                      <span key={person.id} className={styles.lastDay} data-code={tone}>
+                        Last day
+                      </span>
+                    );
+                  }
+                  // The "(Day N)" note only when one person is out — with a
+                  // crowd the line stays name • tag, never a number pile.
+                  const note =
+                    single && !isToday && person.startDate !== person.endDate
+                      ? ` (Day ${dayNumberOf(person, cell.date)})`
+                      : "";
+                  const tag =
+                    person.leaveTypeName !== undefined
+                      ? ` • ${typeTag(person.leaveTypeName)}${note}`
+                      : note;
                   return (
-                    <span key={person.id} className={styles.lastDay} data-code={tone}>
-                      Last day
+                    <span
+                      key={person.id}
+                      className={styles.person}
+                      data-code={tone}
+                      title={`${nameOf(person)}${tag}`}
+                    >
+                      <span className={styles.personName}>{nameOf(person)}</span>
+                      {tag !== "" ? <span className={styles.personTag}>{tag}</span> : null}
                     </span>
                   );
-                }
-                // The "(Day N)" note only when one person is out — with a
-                // crowd the line stays name • tag, never a number pile.
-                const note =
-                  single && !isToday && person.startDate !== person.endDate
-                    ? ` (Day ${dayNumberOf(person, cell.date)})`
-                    : "";
-                return (
-                  <span key={person.id} className={styles.person} data-code={tone}>
-                    <span>{nameOf(person)}</span>
-                    {person.leaveTypeName !== undefined ? (
-                      <span
-                        className={styles.personTag}
-                      >{` • ${typeTag(person.leaveTypeName)}${note}`}</span>
-                    ) : note !== "" ? (
-                      <span className={styles.personTag}>{note}</span>
-                    ) : null}
-                  </span>
-                );
-              })
-            ) : null}
-            {people.length - shown.length > 0 ? (
-              <span className={styles.more}>{`+${people.length - shown.length} more`}</span>
-            ) : null}
+                })
+              ) : null}
+              {people.length - shown.length > 0 ? (
+                <span className={styles.more}>{`+${people.length - shown.length} more`}</span>
+              ) : null}
+            </span>
           </>
         );
         return people.length > 0 ? (

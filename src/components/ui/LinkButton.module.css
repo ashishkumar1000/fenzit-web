@@ -9,7 +9,7 @@
   font-family: inherit;
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
-  line-height: 1;
+  line-height: var(--leading-tight);
   white-space: nowrap;
   text-decoration: none;
   transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);

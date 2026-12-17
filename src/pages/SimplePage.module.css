@@ -4,29 +4,47 @@
 
 .main {
   display: block;
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-10));
+}
+
+/* Skip-link target, not a control: the link paints the focus ring, so main
+   draws none when it receives programmatic focus. */
+.main:focus {
+  outline: none;
 }
 
 .section {
-  padding: var(--space-8) 0;
+  padding-block: var(--space-12);
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
 }
 
 /* The reading column: centred in the container, so text does not hug the left edge. */
 .column {
-  max-width: 640px;
+  max-width: 45rem;
   margin: 0 auto;
 }
 
 .title {
+  max-width: 40rem;
+  scroll-margin-top: calc(var(--header-h, var(--layout-app-bar-h)) + var(--space-6));
   font-size: var(--font-size-3xl);
-  font-weight: var(--font-weight-extra);
-  line-height: var(--leading-tight);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-tight);
   color: var(--color-text-strong);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .lead {
+  max-width: 60ch;
   margin: var(--space-4) 0 0;
   font-size: var(--font-size-lg);
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-body);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .block {
@@ -36,16 +54,28 @@
 }
 
 .text {
+  max-width: 68ch;
   margin: 0;
+  font-size: var(--font-size-base);
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-normal);
   color: var(--color-text-body);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 768px) {
   .section {
-    padding: var(--space-10) 0;
+    padding-block: var(--space-16);
   }
 
   .title {
     font-size: var(--font-size-4xl);
+  }
+}
+
+@media (min-width: 1024px) {
+  .section {
+    padding-block: var(--space-20);
   }
 }

@@ -50,6 +50,11 @@
   color: var(--color-primary);
 }
 
+.addButton:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
 /* Row actions: icon-only, so each button's accessible name says what it
    does and the tooltip repeats it for a pointer. */
 .actions {
@@ -84,7 +89,7 @@
 }
 
 .iconButton:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
 }
 

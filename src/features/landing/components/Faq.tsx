@@ -41,12 +41,24 @@ const ITEMS: FaqItem[] = [
     answer: (
       <>
         Download Fenzit from{" "}
-        <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">
+        <a
+          className={styles.answerLink}
+          href={PLAY_STORE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           Google Play
+          <span className={styles.srOnly}> (opens in a new tab)</span>
         </a>{" "}
         (Android) or{" "}
-        <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer">
+        <a
+          className={styles.answerLink}
+          href={APP_STORE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           the App Store
+          <span className={styles.srOnly}> (opens in a new tab)</span>
         </a>{" "}
         (iPhone), add your team, and every team gets 180 days free.
       </>

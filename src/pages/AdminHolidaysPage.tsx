@@ -48,6 +48,26 @@ import { CalendarDays, Clock, Zap } from "lucide-react";
 
 const MONTH_GRID_WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
+/** Brings a focused day's full ring (2px outline + 2px offset) inside the
+ *  calendar scrollport on narrow screens, where the 7 columns scroll. */
+function revealCalendarCell(cell: HTMLElement): void {
+  const grid = cell.parentElement;
+  if (grid === null) return;
+  const view = grid.getBoundingClientRect();
+  const box = cell.getBoundingClientRect();
+  const ring = 4;
+  if (box.left - ring < view.left) {
+    grid.scrollLeft -= Math.ceil(view.left - (box.left - ring));
+  } else if (box.right + ring > view.right) {
+    grid.scrollLeft += Math.ceil(box.right + ring - view.right);
+  }
+  if (box.top - ring < 0) {
+    window.scrollBy({ top: box.top - ring, left: 0, behavior: "instant" });
+  } else if (box.bottom + ring > window.innerHeight) {
+    window.scrollBy({ top: box.bottom + ring - window.innerHeight, left: 0, behavior: "instant" });
+  }
+}
+
 export function AdminHolidaysPage() {
   const data = useLoaderData<typeof adminHolidaysLoader>();
   const [searchParams] = useSearchParams();
@@ -218,6 +238,7 @@ export function AdminHolidaysPage() {
                       data-today={cell.date === today}
                       data-off={isWeeklyOffDate(data.overview.weeklyOffDefaults, cell.date)}
                       data-holiday={holidayByDate.has(cell.date)}
+                      onFocus={(event) => revealCalendarCell(event.currentTarget)}
                       onClick={() => openDate(cell.date)}
                     >
                       <span className={styles.cellDay}>{cell.day}</span>

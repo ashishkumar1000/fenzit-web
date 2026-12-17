@@ -5,31 +5,27 @@
   text-align: center;
   margin: 0 auto;
   max-width: 640px;
-}
-
-.eyebrow {
-  margin: 0;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--color-primary);
+  min-width: 0;
 }
 
 .title {
+  max-width: 100%;
   margin: 0;
   font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-extra);
+  font-weight: var(--font-weight-bold);
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);
   color: var(--color-text-strong);
+  overflow-wrap: anywhere;
 }
 
 .lead {
+  max-width: 100%;
   margin: 0;
   font-size: var(--font-size-base);
   line-height: var(--leading-normal);
   color: var(--color-text-muted);
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 768px) {

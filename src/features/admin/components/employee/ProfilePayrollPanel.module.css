@@ -14,7 +14,7 @@
   border-radius: var(--radius-sm);
   background: var(--color-surface-page);
   color: var(--color-text-muted);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   white-space: nowrap;
 }
 
@@ -100,7 +100,7 @@
 
 .perMonth {
   color: var(--color-text-muted);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
 }
 
 .totalRow {
@@ -126,7 +126,7 @@
   margin: var(--space-1) 0 0;
   max-width: 48ch;
   color: var(--color-text-muted);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
 }
 
 .totalAmountBlock {
@@ -146,7 +146,7 @@
 
 .totalAnnual {
   color: var(--color-text-muted);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -250,7 +250,7 @@
   border-radius: var(--radius-pill);
   background: var(--color-primary-soft);
   color: var(--color-primary);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
 }
@@ -283,7 +283,7 @@
 
 .historyDelta {
   color: var(--color-text-muted);
-  font-size: var(--font-size-2xs);
+  font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
 }
 

@@ -559,6 +559,7 @@ export function AdminLayout() {
       <aside
         id="console-sidebar"
         className={styles.sidebar}
+        aria-label="Console sidebar"
         data-collapsed={railCollapsed ? "true" : "false"}
         data-menu={menuOpen ? "open" : "closed"}
       >
@@ -621,7 +622,9 @@ export function AdminLayout() {
               {deniedIsMember
                 ? "That page is for employees. "
                 : "That page is for Fenzit staff only. "}
-              <Link to="/admin">Dismiss</Link>
+              <Link to="/admin" className={styles.deniedLink}>
+                Dismiss
+              </Link>
             </p>
           ) : null}
           {ownHeader ? null : (

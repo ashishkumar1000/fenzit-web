@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Check, ChevronDown, Copy, Mail, Phone } from "lucide-react";
 import { LinkButton } from "../components/ui/LinkButton";
 import { SectionCard } from "../features/admin/components/SectionCard";
-import { pushToast } from "../components/ui/toastStore";
+import { COPY_FEEDBACK_MS } from "../features/admin/components/CopyPhoneButton";
 import { CONTACT_EMAIL, SALES_PHONE_DISPLAY, SALES_PHONE_HREF } from "../config/contact";
 import { BlueBanner } from "../features/admin/components/BlueBanner";
 import { HelpCardArt } from "../features/admin/components/CardArt";
@@ -12,8 +12,8 @@ import styles from "./AdminHelpPage.module.css";
 /**
  * The console's Help & Support page (design 2026-11-27): the two ways to
  * reach the Fenzit team, the questions support answers most, and one last
- * way out. Every question describes a screen that exists today — Settings is
- * named as not shipped, matching its disabled sidebar row.
+ * way out. Every question describes a screen that exists today, including
+ * the live Settings page.
  */
 
 const FAQS: Array<{ question: string; answer: string }> = [
@@ -40,7 +40,7 @@ const FAQS: Array<{ question: string; answer: string }> = [
   {
     question: "Can I change company settings?",
     answer:
-      "Settings is not available yet. Write to us and we will help with changes until it ships.",
+      "Open Settings. Under Profile, you can change your own details, and an owner can change the company logo and company details such as name, address, UPI ID and GSTIN. Owners can also choose what employees can use in the Fenzit app. If you need a change you cannot make there, write to us and we will help.",
   },
   {
     question: "Where can I see payslips?",
@@ -48,49 +48,78 @@ const FAQS: Array<{ question: string; answer: string }> = [
   },
 ];
 
+type CopyStatus = "idle" | "copied" | "error";
+
 /** The contact card's copy control — a sibling of the mailto/tel link (never
  *  nested inside it: a click must copy, not navigate). The icon swaps to a
- *  check and the console's toast store announces the copy. */
+ *  check while a polite live region announces the outcome; a refused or
+ *  unavailable clipboard leaves the value in a visible manual-copy message.
+ *  The accessible name stays stable so the control never loses its purpose. */
 function CopyContactButton({
   value,
   label,
-  toast,
+  copiedMessage,
 }: {
   value: string;
   label: string;
-  toast: string;
+  copiedMessage: string;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<CopyStatus>("idle");
   // A second click inside the reset window must not inherit the first
   // click's timer — the "Copied" state would flip off while it is still
   // fresh (BMAD review 2026-11-28).
   const timerRef = useRef<number | undefined>(undefined);
+  const showStatus = (next: CopyStatus) => {
+    if (timerRef.current !== undefined) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = undefined;
+    }
+    setStatus(next);
+    if (next === "copied") {
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = undefined;
+        setStatus("idle");
+      }, COPY_FEEDBACK_MS);
+    }
+  };
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      pushToast(toast, "success");
-      window.clearTimeout(timerRef.current);
-      timerRef.current = window.setTimeout(() => setCopied(false), 1500);
+      const clipboard = navigator.clipboard;
+      if (!clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await clipboard.writeText(value);
+      showStatus("copied");
     } catch {
-      // Clipboard unavailable (permissions, older browser) — the value stays
-      // selectable, so a failed copy is a no-op, never an error surface.
+      showStatus("error");
     }
   };
   return (
-    <button
-      type="button"
-      className={copied ? styles.copyButtonCopied : styles.copyButton}
-      onClick={copy}
-      aria-label={copied ? "Copied" : label}
-      title={copied ? "Copied" : label}
-    >
-      {copied ? (
-        <Check size={15} strokeWidth={2} aria-hidden="true" />
-      ) : (
-        <Copy size={15} strokeWidth={1.75} aria-hidden="true" />
-      )}
-    </button>
+    <>
+      <button
+        type="button"
+        className={styles.copyButton}
+        data-status={status}
+        onClick={() => void copy()}
+        aria-label={label}
+        title={label}
+      >
+        {status === "copied" ? (
+          <Check size={15} strokeWidth={2} aria-hidden="true" />
+        ) : (
+          <Copy size={15} strokeWidth={1.75} aria-hidden="true" />
+        )}
+      </button>
+      <span
+        className={status === "error" ? styles.copyError : styles.srOnly}
+        role="status"
+        aria-live="polite"
+      >
+        {status === "copied"
+          ? copiedMessage
+          : status === "error"
+            ? `Could not copy — copy it manually: ${value}`
+            : ""}
+      </span>
+    </>
   );
 }
 
@@ -121,8 +150,8 @@ export function AdminHelpPage() {
             </a>
             <CopyContactButton
               value={CONTACT_EMAIL}
-              label="Copy email address"
-              toast="Email address copied to clipboard"
+              label={`Copy email address ${CONTACT_EMAIL}`}
+              copiedMessage="Email address copied"
             />
           </div>
           <div className={styles.contact}>
@@ -138,8 +167,8 @@ export function AdminHelpPage() {
             </a>
             <CopyContactButton
               value={SALES_PHONE_DISPLAY}
-              label="Copy phone number"
-              toast="Phone number copied to clipboard"
+              label={`Copy phone number ${SALES_PHONE_DISPLAY}`}
+              copiedMessage="Phone number copied"
             />
           </div>
         </div>

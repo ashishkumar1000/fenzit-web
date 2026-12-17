@@ -47,6 +47,7 @@ export function LeaveBreakdownCard({ month, rows }: { month: string; rows: Leave
   return (
     <SectionCard
       title="Leave Breakdown"
+      headingLevel={2}
       meta={`${month} • ${members.size} ${members.size === 1 ? "member" : "members"}, ${totalDays} ${totalDays === 1 ? "day" : "days"}`}
     >
       {totalDays === 0 ? (

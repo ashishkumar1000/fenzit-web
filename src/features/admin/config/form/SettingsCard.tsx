@@ -26,9 +26,9 @@ export function SettingsCard({
       <header className={styles.head}>
         <span className={styles.tile}>{glyph}</span>
         <div className={styles.headText}>
-          <h3 id={id} className={styles.title}>
+          <h2 id={id} className={styles.title}>
             {title}
-          </h3>
+          </h2>
           <p className={styles.subtitle}>{subtitle}</p>
         </div>
         {aside ? <div className={styles.aside}>{aside}</div> : null}
