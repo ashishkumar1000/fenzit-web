@@ -1,7 +1,8 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
 import { cleanup, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { renderPage } from "../entry-server";
+import { invalidateIdentityCache } from "../features/admin/identityCache";
 import { writeSession } from "../services/session";
 import { ruleDeclarations } from "../testing/cssRules";
 import { hasRawColour, readCssModule } from "../testing/cssSource";
@@ -60,6 +61,10 @@ beforeAll(() => {
 
 afterAll(() => {
   globalThis.fetch = originalFetch;
+});
+
+beforeEach(() => {
+  invalidateIdentityCache();
 });
 
 afterEach(() => {
