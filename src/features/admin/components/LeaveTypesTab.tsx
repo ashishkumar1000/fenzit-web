@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { ComponentType } from "react";
 import {
   AlarmClockCheck,
@@ -68,7 +68,17 @@ export function LeaveTypesTab({ rows }: { rows: LeaveTypeRow[] }) {
   const configurable = byRank.filter((entry) => entry.row.configurable);
   const remnants = byRank.filter((entry) => !entry.row.configurable);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [dirtyIds, setDirtyIds] = useState<ReadonlySet<string>>(() => new Set());
   const selected = configurable.find((entry) => entry.row.id === selectedId) ?? configurable[0];
+  const markDirty = useCallback((id: string, dirty: boolean) => {
+    setDirtyIds((previous) => {
+      if (previous.has(id) === dirty) return previous;
+      const next = new Set(previous);
+      if (dirty) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
 
   if (configurable.length === 0 && remnants.length === 0) {
     return (
@@ -88,6 +98,7 @@ export function LeaveTypesTab({ rows }: { rows: LeaveTypeRow[] }) {
       <div className={styles.cardRow}>
         {configurable.map(({ row }) => {
           const active = row === selected?.row;
+          const dirty = dirtyIds.has(row.id);
           const Glyph = CODE_GLYPH[row.code ?? ""] ?? Umbrella;
           return (
             <button
@@ -101,13 +112,23 @@ export function LeaveTypesTab({ rows }: { rows: LeaveTypeRow[] }) {
                 <span className={active ? styles.glyphActive : styles.glyph} aria-hidden="true">
                   <Glyph size={16} />
                 </span>
-                <span className={active ? styles.badgeEditing : styles.badgeEdit}>
-                  {active ? (
+                <span
+                  className={
+                    dirty ? styles.badgeUnsaved : active ? styles.badgeEditing : styles.badgeEdit
+                  }
+                >
+                  {active && !dirty ? (
                     <CircleDot size={11} aria-hidden="true" />
                   ) : (
                     <Circle size={11} aria-hidden="true" />
                   )}
-                  {active ? "Editing Now" : "Click to Edit"}
+                  {dirty
+                    ? active
+                      ? "Editing · Unsaved"
+                      : "Click to Edit · Unsaved"
+                    : active
+                      ? "Editing Now"
+                      : "Click to Edit"}
                 </span>
               </span>
               <span className={styles.cardName}>{row.name}</span>
@@ -152,7 +173,7 @@ export function LeaveTypesTab({ rows }: { rows: LeaveTypeRow[] }) {
         <div className={styles.editors}>
           {configurable.map(({ row }) => (
             <div key={row.id} hidden={row !== selected.row}>
-              <LeaveTypeEditor type={row} />
+              <LeaveTypeEditor type={row} onDirtyChange={(dirty) => markDirty(row.id, dirty)} />
             </div>
           ))}
         </div>

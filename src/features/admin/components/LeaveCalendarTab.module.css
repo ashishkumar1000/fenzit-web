@@ -320,8 +320,7 @@
   top: var(--space-5);
 }
 
-/* Monthly Pulse: the two stat tiles, then the availability meter with its
-   honest rule line. */
+/* Monthly Pulse: the two factual tiles and the whole-month note. */
 .pulseTiles {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -349,35 +348,10 @@
   color: var(--color-text-muted);
 }
 
-.meter {
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-page);
-  overflow: hidden;
-  margin-top: var(--space-3);
-}
-
-.meterFill {
-  height: 100%;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  transition: width 200ms ease;
-}
-
-.meterLine {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-2);
-  flex-wrap: wrap;
+.railNote {
   margin: var(--space-2) 0 0;
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
-}
-
-.meterPct {
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-strong);
 }
 
 /* Upcoming Holidays: stacked date tiles, then the name over its

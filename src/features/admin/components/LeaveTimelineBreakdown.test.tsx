@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import type { ReactElement } from "react";
-import type { HolidayRow, LeaveRow, LeaveSummary, Page } from "../companyApi";
+import type { HolidayRow, LeaveRow, Page } from "../companyApi";
 import { LeaveCalendarTab } from "./LeaveCalendarTab";
 import { LeaveTimeline, groupUpcoming } from "./LeaveTimeline";
 import { LeaveBreakdownCard } from "./LeaveBreakdownCard";
@@ -91,11 +91,52 @@ describe("LeaveTimeline and LeaveBreakdownCard: buckets and untyped math", () =>
     rerender(<LeaveBreakdownCard month="2026-11" rows={[typed, untyped]} />);
     expect(screen.getByText("50% typed")).toBeTruthy();
   });
+
+  it("weights half-days, excludes off/revoked dates, and labels the month", () => {
+    const half = row({
+      id: "r-half",
+      startDate: "2026-11-17",
+      endDate: "2026-11-17",
+      part: "first_half",
+      workingDays: 1,
+      totalDays: 1,
+      leaveTypeId: "t-earned",
+      leaveTypeCode: "earned",
+      leaveTypeName: "Earned Leave",
+      dates: [{ date: "2026-11-17", state: "approved" }],
+    });
+    const partial = row({
+      id: "r-partial",
+      startDate: "2026-11-20",
+      endDate: "2026-11-23",
+      workingDays: 1,
+      totalDays: 4,
+      leaveTypeId: "t-earned",
+      leaveTypeCode: "earned",
+      leaveTypeName: "Earned Leave",
+      dates: [
+        { date: "2026-11-20", state: "approved" },
+        { date: "2026-11-21", state: "revoked" },
+        { date: "2026-11-22", state: "approved" },
+        { date: "2026-11-23", state: "approved" },
+      ],
+    });
+    render(
+      <LeaveBreakdownCard
+        month="2026-11"
+        rows={[half, partial]}
+        weeklyOffDefaults={[{ valid: "[2026-01-01,)", days: [1, 7] }]}
+      />,
+    );
+    expect(screen.getByText("November 2026 • 2 members, 1.5 days")).toBeTruthy();
+    expect(screen.getByText("Distribution across 1.5 days")).toBeTruthy();
+    expect(screen.getByText("2 people • 1.5 days")).toBeTruthy();
+    expect(screen.getByText("1.5d")).toBeTruthy();
+  });
 });
 
 describe("LeaveCalendarTab: empty upcoming window and holiday rail", () => {
   const emptyPage: Page<LeaveRow> = { data: [], nextCursor: null, hasMore: false };
-  const summary: LeaveSummary = { activeEmployees: 4 };
 
   it("says when the upcoming window is empty and when no holidays are ahead", () => {
     renderRoute(
@@ -105,7 +146,6 @@ describe("LeaveCalendarTab: empty upcoming window and holiday rail", () => {
         upcoming={[]}
         upcomingHasMore={false}
         holidays={[] as HolidayRow[]}
-        summary={summary}
       />,
     );
 
@@ -114,7 +154,7 @@ describe("LeaveCalendarTab: empty upcoming window and holiday rail", () => {
     expect(screen.getByText("Nothing scheduled in the upcoming window.")).toBeTruthy();
   });
 
-  it("shows the unavailable team-size line and the upcoming truncation note", async () => {
+  it("renders the factual pulse tiles with no availability meter and the truncation note", () => {
     renderRoute(
       <LeaveCalendarTab
         month="2026-11"
@@ -122,10 +162,12 @@ describe("LeaveCalendarTab: empty upcoming window and holiday rail", () => {
         upcoming={[]}
         upcomingHasMore
         holidays={[] as HolidayRow[]}
-        summary={null}
       />,
     );
-    await waitFor(() => expect(screen.getByText(/team size is unavailable/)).toBeTruthy());
+    expect(screen.getByText("Team on leave")).toBeTruthy();
+    expect(screen.getByText("Total days out")).toBeTruthy();
+    expect(screen.queryByText(/% Available/)).toBeNull();
+    expect(screen.queryByText(/working days free/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Timeline" }));
     expect(
       screen.getByText(

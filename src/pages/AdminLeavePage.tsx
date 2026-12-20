@@ -114,7 +114,7 @@ export function AdminLeavePage() {
             upcoming={data.upcoming}
             upcomingHasMore={data.upcomingHasMore}
             holidays={data.holidays}
-            summary={data.summary}
+            weeklyOffDefaults={data.weeklyOffDefaults}
           />
         ) : null}
         {data.tab === "requests" ? (

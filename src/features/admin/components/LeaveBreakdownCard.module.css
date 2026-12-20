@@ -8,6 +8,12 @@
   font-size: var(--font-size-sm);
 }
 
+.truncated {
+  margin: 0 0 var(--space-2);
+  color: var(--color-status-cancelled-fg);
+  font-size: var(--font-size-xs);
+}
+
 .bar {
   display: flex;
   height: 10px;

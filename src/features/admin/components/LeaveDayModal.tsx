@@ -9,9 +9,18 @@ import {
   X,
 } from "lucide-react";
 import type { LeaveRow } from "../companyApi";
+import type { WeeklyOffDefault } from "../holidaysMath";
 import { buildTypeGroups, typeShort, typeTag } from "../leaveTypeUi";
 import { Avatar } from "./Avatar";
-import { dayNumberOf, monthDay, nextWorkingDay, shiftDay, shortRange } from "../leaveDateMath";
+import {
+  approvedWorkingDates,
+  dayNumberOf,
+  leaveReturnDate,
+  monthDay,
+  shiftDay,
+  shortRange,
+  type OffDayHoliday,
+} from "../leaveDateMath";
 import { fmtDayLong, fmtDayWithWeekday } from "../format";
 import dialogStyles from "./JobSettingsDialog.module.css";
 import styles from "./LeaveDayModal.module.css";
@@ -27,23 +36,35 @@ function PersonCard({
   person,
   today,
   viewDate,
+  weeklyOffDefaults,
+  holidays,
 }: {
   person: LeaveRow;
   today: string;
   viewDate: string;
+  weeklyOffDefaults: WeeklyOffDefault[] | null;
+  holidays: ReadonlyArray<OffDayHoliday>;
 }) {
   const name = person.employeeName ?? person.employeeCode ?? "Unknown";
-  const dayNumber = dayNumberOf(person, viewDate);
+  const dayNumber = dayNumberOf(person, viewDate, weeklyOffDefaults, holidays);
+  const approvedCount = approvedWorkingDates(person, weeklyOffDefaults, holidays).length;
   const spoken = viewDate === today;
   const single = person.startDate === person.endDate;
   const dayLine = single
     ? spoken
-      ? "Single Day Leave (Today only)"
-      : "Single Day Leave"
+      ? "Single day leave (Today only)"
+      : "Single day leave"
     : dayNumber > 0
-      ? `Day ${dayNumber} of ${person.workingDays}${spoken ? " (Active Today)" : ""}`
+      ? `Day ${dayNumber} of ${approvedCount}${spoken ? " (Active Today)" : ""}`
       : null;
   const statusChip = person.status.charAt(0).toUpperCase() + person.status.slice(1);
+  const partLabel =
+    person.part === "first_half"
+      ? " · First half"
+      : person.part === "second_half"
+        ? " · Second half"
+        : "";
+  const returnDate = leaveReturnDate(person, weeklyOffDefaults, holidays);
   return (
     <li className={styles.personCard}>
       <div className={styles.cardHead}>
@@ -67,13 +88,15 @@ function PersonCard({
         ) : null}
       </div>
       <div className={styles.duration}>
-        <span className={styles.durationLabel}>Duration &amp; Timeline</span>
+        <span className={styles.durationLabel}>Duration &amp; timeline</span>
         <div className={styles.durationRow}>
           <span className={styles.durationRange}>
-            {`${shortRange(person.startDate, person.endDate)} (${person.totalDays} ${person.totalDays === 1 ? "day" : "days"})`}
+            {`${shortRange(person.startDate, person.endDate)} (${person.totalDays} ${person.totalDays === 1 ? "day" : "days"}${partLabel})`}
           </span>
           <span className={styles.returnChip}>
-            Return Date: {fmtDayWithWeekday(nextWorkingDay(person.endDate))}
+            {returnDate === null
+              ? "Return date unavailable"
+              : `Return date: ${fmtDayWithWeekday(returnDate)}`}
           </span>
         </div>
         {dayLine === null ? null : (
@@ -104,13 +127,24 @@ export function LeaveDayModal({
   byDate,
   today,
   close,
+  weeklyOffDefaults = null,
+  holidays = [],
+  titleId: titleIdProp,
+  descriptionId: descriptionIdProp,
 }: {
   date: string;
   byDate: Map<string, LeaveRow[]>;
   today: string;
   close: () => void;
+  weeklyOffDefaults?: WeeklyOffDefault[] | null;
+  holidays?: ReadonlyArray<OffDayHoliday>;
+  titleId?: string;
+  descriptionId?: string;
 }) {
-  const titleId = useId();
+  const fallbackTitleId = useId();
+  const titleId = titleIdProp ?? fallbackTitleId;
+  const fallbackDescriptionId = useId();
+  const descriptionId = descriptionIdProp ?? fallbackDescriptionId;
   const [viewDate, setViewDate] = useState(date);
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string | null>(null);
@@ -139,9 +173,26 @@ export function LeaveDayModal({
   };
 
   const filteredAway = needle !== "" || typeFilter !== null;
+  const liveText =
+    people.length === 0
+      ? `Leaves on ${fmtDayLong(viewDate)} — no one away`
+      : filteredAway
+        ? `Leaves on ${fmtDayLong(viewDate)} — ${matches.length} of ${people.length} shown`
+        : `Leaves on ${fmtDayLong(viewDate)} — ${people.length} ${
+            people.length === 1 ? "team member" : "team members"
+          } away`;
 
   return (
     <div className={styles.frame}>
+      <p
+        id={descriptionId}
+        className={styles.srOnly}
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {liveText}
+      </p>
       <header className={styles.head}>
         <span className={styles.headGlyph} aria-hidden="true">
           <CalendarDays size={20} />
@@ -257,7 +308,14 @@ export function LeaveDayModal({
       ) : (
         <ul className={styles.people}>
           {matches.map((person) => (
-            <PersonCard key={person.id} person={person} today={today} viewDate={viewDate} />
+            <PersonCard
+              key={person.id}
+              person={person}
+              today={today}
+              viewDate={viewDate}
+              weeklyOffDefaults={weeklyOffDefaults}
+              holidays={holidays}
+            />
           ))}
         </ul>
       )}

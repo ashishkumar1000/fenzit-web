@@ -15,6 +15,7 @@ declare module "bun:test" {
     toBeVisible(): void;
     toHaveAttribute(name: string, value?: unknown): void;
     toHaveAccessibleName(name?: string | RegExp): void;
+    toHaveAccessibleDescription(description?: string | RegExp): void;
     toHaveTextContent(text: string | RegExp, options?: { normalizeWhitespace: boolean }): void;
     toHaveValue(value: string | number | string[]): void;
   }

@@ -17,8 +17,11 @@ import {
   type LeaveTypeRow,
 } from "./leaveApi";
 import type { HolidayRow, LeaveRow, LeaveStatusCounts, LeaveSummary, Page } from "./companyApi";
-import { fetchHolidays } from "./companyApi";
+import { fetchHolidayOverview, fetchHolidays } from "./companyApi";
+import { ApiError } from "../../services/api";
+import type { WeeklyOffDefault } from "./holidaysMath";
 import { isMonth, localIsoToday, monthBounds } from "./leaveDateMath";
+import { leaveCalendarUrl, leaveRequestsUrl } from "./leaveUrl";
 import { invalidateLeaveSummaryCache, readLeaveSummaryCached } from "./leaveSummaryCache";
 
 /**
@@ -75,9 +78,9 @@ export type LeaveData =
       upcomingHasMore: boolean;
       /** The tenant's holidays — the grid's tints and the holidays rail. */
       holidays: HolidayRow[];
-      /** The team-size fact the pulse card's availability meter divides by —
-       *  null when the summary read failed (the meter hides, the tab stays). */
-      summary: LeaveSummary | null;
+      /** Tenant weekly-off rules for the month/upcoming window; null when the
+       *  overview read degraded (the calendar falls back to Sat/Sun). */
+      weeklyOffDefaults: WeeklyOffDefault[] | null;
       selfName: string | null;
     }
   | LeaveFail;
@@ -185,14 +188,11 @@ async function resolveSelection(
   return { request, balances, coverage };
 }
 
-/** The summary read is degrade-able — the pills' counts and the pulse's
- *  capacity fact, nothing else. It rides the module's shared cache: the
- *  layout's badge read and this one are the same GET, not two. A non-auth
- *  failure (the route not deployed yet, a 500) costs the numbers only; the
- *  list, grid and rail cards stay. An auth failure still propagates to the
- *  loader's login redirect. An abort shows up only in the catch — the
- *  shared fetch carries no signal — and rethrows there so the router drops
- *  the result it would have dropped anyway. */
+/** The summary read is degrade-able — the requests tab's pill counts only.
+ *  It rides the module's shared cache: the layout's badge read and this one
+ *  are the same GET, not two. A non-auth failure costs the numbers only; the
+ *  list stays. Auth failures propagate to the login redirect; an abort is
+ *  rethrown so the router drops the result it would have dropped anyway. */
 async function readSummaryOrNull(token: string, signal: AbortSignal): Promise<LeaveSummary | null> {
   try {
     return await readLeaveSummaryCached(token);
@@ -203,18 +203,72 @@ async function readSummaryOrNull(token: string, signal: AbortSignal): Promise<Le
   }
 }
 
+/** Tenant weekly-off rules for the calendar math. The overview endpoint is
+ *  year-windowed; merge/dedupe the years the month + upcoming window touch.
+ *  Years settle independently: one failed year keeps the rules read from
+ *  the others; null only when no year could be read (Sat/Sun fallback).
+ *  Auth failures and an aborted navigation still propagate. */
+async function readWeeklyOffDefaultsOrNull(
+  token: string,
+  years: readonly string[],
+  signal: AbortSignal,
+): Promise<WeeklyOffDefault[] | null> {
+  const settled = await Promise.allSettled(
+    [...new Set(years)].map((year) => fetchHolidayOverview(token, year, signal)),
+  );
+  const byValid = new Map<string, WeeklyOffDefault>();
+  let readAny = false;
+  for (const result of settled) {
+    if (result.status === "rejected") {
+      if (isAuthError(result.reason) || signal.aborted) throw result.reason;
+      continue;
+    }
+    readAny = true;
+    for (const row of result.value.weeklyOffDefaults) byValid.set(row.valid, row);
+  }
+  if (!readAny) return null;
+  return [...byValid.values()].sort((a, b) => a.valid.localeCompare(b.valid));
+}
+
+/** An invalid/foreign cursor is a 400 from the backend; canonicalise the
+ *  address by dropping the opaque cursor instead of leaving a dead tab. */
+async function readRequestsPageOrRedirect(
+  token: string,
+  query: Parameters<typeof fetchLeavePage>[1],
+  filters: LeaveFilters,
+  signal: AbortSignal,
+): Promise<Page<LeaveRow>> {
+  try {
+    return await fetchLeavePage(token, query, signal);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 400 && filters.cursor !== "") {
+      throw redirect(leaveRequestsUrl(filters, { cursor: "" }));
+    }
+    throw error;
+  }
+}
+
 export async function adminLeaveLoader({ request }: LoaderFunctionArgs): Promise<LeaveData> {
   const url = new URL(request.url);
   const rawTab = url.searchParams.get("tab");
   const tab: LeaveTab = rawTab === "calendar" || rawTab === "types" ? rawTab : "requests";
   try {
     const { token, me } = await requireConsoleRole(request, ["owner"]);
+    // Canonicalise only explicit invalid/default-valued params; a bare path
+    // and already-valid addresses stay untouched.
+    if (rawTab !== null && rawTab !== "requests" && rawTab !== "calendar" && rawTab !== "types") {
+      throw redirect(leaveRequestsUrl(readLeaveFilters(url.searchParams), {}));
+    }
     if (tab === "calendar") {
-      const rawMonth = url.searchParams.get("month") ?? "";
-      const month = isMonth(rawMonth) ? rawMonth : localIsoToday().slice(0, 7);
+      const rawMonth = url.searchParams.get("month");
+      if (rawMonth !== null && !isMonth(rawMonth)) {
+        throw redirect(leaveCalendarUrl(""));
+      }
+      const month = isMonth(rawMonth ?? "") ? (rawMonth as string) : localIsoToday().slice(0, 7);
       const today = localIsoToday();
       const window = monthBounds(month);
-      const [page, upcomingPage, holidays, summary] = await Promise.all([
+      const upcomingEnd = isoPlusDays(today, UPCOMING_WINDOW_DAYS);
+      const [page, upcomingPage, holidays, weeklyOffDefaults] = await Promise.all([
         fetchLeavePage(
           token,
           { status: "approved", from: window.from, to: window.to, limit: LEAVE_CALENDAR_LIMIT },
@@ -225,13 +279,17 @@ export async function adminLeaveLoader({ request }: LoaderFunctionArgs): Promise
           {
             status: "approved",
             from: today,
-            to: isoPlusDays(today, UPCOMING_WINDOW_DAYS),
+            to: upcomingEnd,
             limit: LEAVE_CALENDAR_LIMIT,
           },
           request.signal,
         ),
         fetchHolidays(token, request.signal),
-        readSummaryOrNull(token, request.signal),
+        readWeeklyOffDefaultsOrNull(
+          token,
+          [month.slice(0, 4), today.slice(0, 4), upcomingEnd.slice(0, 4)],
+          request.signal,
+        ),
       ]);
       return {
         state: "ok",
@@ -241,15 +299,29 @@ export async function adminLeaveLoader({ request }: LoaderFunctionArgs): Promise
         upcoming: upcomingPage.data,
         upcomingHasMore: upcomingPage.hasMore,
         holidays,
-        summary,
+        weeklyOffDefaults,
         selfName: me.name,
       };
     }
     if (tab === "requests") {
       const filters = readLeaveFilters(url.searchParams);
+      const rawStatus = url.searchParams.get("status");
+      const rawMonth = url.searchParams.get("month");
+      const rawQ = url.searchParams.get("q");
+      const rawCursor = url.searchParams.get("cursor");
+      const rawSelected = url.searchParams.get("selected");
+      const hasNonCanonicalParam =
+        (rawStatus !== null && (rawStatus === "all" || rawStatus !== filters.status)) ||
+        (rawMonth !== null && (rawMonth === "" || rawMonth !== filters.month)) ||
+        (rawQ !== null && (rawQ === "" || rawQ !== filters.q)) ||
+        (rawCursor !== null && (rawCursor === "" || rawCursor !== filters.cursor)) ||
+        (rawSelected !== null && (rawSelected === "" || rawSelected !== filters.selected));
+      if (hasNonCanonicalParam) {
+        throw redirect(leaveRequestsUrl(filters, {}));
+      }
       const window = filters.month === "" ? null : monthBounds(filters.month);
       const [page, summary] = await Promise.all([
-        fetchLeavePage(
+        readRequestsPageOrRedirect(
           token,
           {
             limit: LEAVE_PAGE_SIZE,
@@ -258,18 +330,19 @@ export async function adminLeaveLoader({ request }: LoaderFunctionArgs): Promise
             ...(filters.q !== "" ? { q: filters.q } : {}),
             ...(filters.cursor !== "" ? { cursor: filters.cursor } : {}),
           },
+          filters,
           request.signal,
         ),
         readSummaryOrNull(token, request.signal),
       ]);
+      if (filters.selected !== "" && !page.data.some((row) => row.id === filters.selected)) {
+        throw redirect(leaveRequestsUrl(filters, { selected: "" }));
+      }
       // The details card is always present (the design shows one selected
-      // request beside the list): with no `selected=` in the address the
-      // first row is picked. A selected id that is no longer on the page —
-      // decided elsewhere, another filter — falls back to the first row too,
-      // so the card never goes blank.
-      const selected = page.data.some((row) => row.id === filters.selected)
-        ? filters.selected
-        : (page.data[0]?.id ?? "");
+      // request beside the list): a valid `selected=` picks that row; with no
+      // `selected=` (or after the stale-selected redirect above) the first
+      // row is picked.
+      const selected = filters.selected !== "" ? filters.selected : (page.data[0]?.id ?? "");
       const selection = await resolveSelection(token, selected, page, request.signal);
       return {
         state: "ok",
@@ -308,8 +381,8 @@ export async function adminLeaveLoader({ request }: LoaderFunctionArgs): Promise
 export type LeaveActionKind = "save-type" | "approve" | "reject" | "revoke";
 
 export type LeaveActionResult =
-  | { kind: LeaveActionKind; state: "done" }
-  | { kind: LeaveActionKind; state: "error"; message: string };
+  | { kind: LeaveActionKind; state: "done"; requestId?: string }
+  | { kind: LeaveActionKind; state: "error"; message: string; requestId?: string };
 
 function stringField(form: FormData, name: string): string {
   const value = form.get(name);
@@ -336,6 +409,7 @@ export async function adminLeaveAction({
   // Parsed after the auth check; `intent` is hoisted so the catch below can
   // still name the kind when the body itself fails to parse.
   let intent: FormDataEntryValue | null = null;
+  let requestId = "";
   try {
     const { token } = await requireConsoleRole(request, ["owner"]);
     const form = await request.formData();
@@ -383,6 +457,7 @@ export async function adminLeaveAction({
     }
 
     const id = stringField(form, "id");
+    requestId = id;
     if ((intent === "approve" || intent === "reject" || intent === "revoke") && id !== "") {
       // Every decision moves requests between statuses — the shared summary
       // cache must not serve its pre-decision counts to the revalidation.
@@ -393,13 +468,13 @@ export async function adminLeaveAction({
         const note = stringField(form, "reason").slice(0, 500);
         await approveLeave(token, id, note, request.signal);
         dropCounts();
-        return { kind: "approve", state: "done" };
+        return { kind: "approve", state: "done", requestId: id };
       }
       if (intent === "reject") {
         const reason = stringField(form, "reason").slice(0, 500);
         await rejectLeave(token, id, reason, request.signal);
         dropCounts();
-        return { kind: "reject", state: "done" };
+        return { kind: "reject", state: "done", requestId: id };
       }
       const reason = stringField(form, "reason").slice(0, 500);
       if (reason === "") {
@@ -407,11 +482,12 @@ export async function adminLeaveAction({
           kind: "revoke",
           state: "error",
           message: "Give a reason — the employee sees why their approved leave was revoked.",
+          requestId: id,
         };
       }
       await revokeLeave(token, id, reason, request.signal);
       dropCounts();
-      return { kind: "revoke", state: "done" };
+      return { kind: "revoke", state: "done", requestId: id };
     }
 
     return { kind: "save-type", state: "error", message: SAVE_ERROR };
@@ -435,6 +511,8 @@ export async function adminLeaveAction({
           : intent === "reject"
             ? "reject"
             : "revoke";
-    return { kind, state: "error", message };
+    return requestId === ""
+      ? { kind, state: "error", message }
+      : { kind, state: "error", message, requestId };
   }
 }

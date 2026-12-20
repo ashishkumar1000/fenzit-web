@@ -1,5 +1,6 @@
 import type { LeaveRow } from "../companyApi";
-import { daysInMonth } from "../leaveDateMath";
+import type { WeeklyOffDefault } from "../holidaysMath";
+import { approvedLeaveDaysInMonth, monthLabel } from "../leaveDateMath";
 import { typeRank, typeTag } from "../leaveTypeUi";
 import { SectionCard } from "./SectionCard";
 import styles from "./LeaveBreakdownCard.module.css";
@@ -19,12 +20,24 @@ interface TypeSlice {
  *  typed catalog. The segmented bar carries each type's share of the TYPED
  *  days; the caption accounts honestly for untyped (legacy) leave too —
  *  "100% Accounted" only when every day carries a type. */
-export function LeaveBreakdownCard({ month, rows }: { month: string; rows: LeaveRow[] }) {
+export function LeaveBreakdownCard({
+  month,
+  rows,
+  weeklyOffDefaults = null,
+  holidays = [],
+  truncated = false,
+}: {
+  month: string;
+  rows: LeaveRow[];
+  weeklyOffDefaults?: WeeklyOffDefault[] | null;
+  holidays?: ReadonlyArray<{ date: string; scope?: string | null }>;
+  truncated?: boolean;
+}) {
   const slices = new Map<string, TypeSlice>();
   let totalDays = 0;
   const members = new Set<string>();
   for (const row of rows) {
-    const days = daysInMonth(row.startDate, row.endDate, month);
+    const days = approvedLeaveDaysInMonth(row, month, weeklyOffDefaults, holidays);
     if (days === 0) continue;
     totalDays += days;
     members.add(row.employeeId);
@@ -48,8 +61,13 @@ export function LeaveBreakdownCard({ month, rows }: { month: string; rows: Leave
     <SectionCard
       title="Leave Breakdown"
       headingLevel={2}
-      meta={`${month} • ${members.size} ${members.size === 1 ? "member" : "members"}, ${totalDays} ${totalDays === 1 ? "day" : "days"}`}
+      meta={`${monthLabel(month)} • ${members.size} ${members.size === 1 ? "member" : "members"}, ${totalDays} ${totalDays === 1 ? "day" : "days"}`}
     >
+      {truncated ? (
+        <p className={styles.truncated} role="status">
+          Partial — first 50 approvals only; use Requests for the full month.
+        </p>
+      ) : null}
       {totalDays === 0 ? (
         <p className={styles.empty}>No leave overlaps this month.</p>
       ) : ordered.length === 0 ? (

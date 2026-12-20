@@ -234,6 +234,15 @@ function respondDefault(url: string): Response {
       { id: "h-2", date: "2026-11-10", name: "Diwali (past)" },
     ]);
   }
+  if (pathname.endsWith("/attendance/holidays/overview")) {
+    return jsonResponse({
+      year: "2026",
+      holidays: [],
+      offices: [],
+      unassignedCount: 0,
+      weeklyOffDefaults: [{ valid: "[2026-01-01,)", days: [1, 7] }],
+    });
+  }
   if (/\/approve$|\/reject$|\/revoke$/.test(pathname)) {
     return jsonResponse(leaveRow({ id: "r-1", employeeId: "u-emp-1", status: "approved" }));
   }
@@ -601,10 +610,9 @@ describe("AdminLeavePage: the requests tab", () => {
       within(card).getByText("Casual Leave days allowance — 1 day remaining"),
     ).toBeInTheDocument();
     expect(within(card).getByText("-2 credited · 4 accrued")).toBeInTheDocument();
-    // The gross-zero off row collapses — chip and its used days still speak
-    // on the same quiet line, so the name matches within the fuller text.
+    // The off row's committed days still speak on the quiet line.
     expect(within(card).getByText(/No balance recorded for Off Day\./)).toBeInTheDocument();
-    expect(within(card).getByText(/1\.5 days used this year\./)).toBeInTheDocument();
+    expect(within(card).getByText(/1\.5 days committed this year\./)).toBeInTheDocument();
     // One chip per off row: sick and offday.
     expect(within(card).getAllByText("Turned Off")).toHaveLength(2);
   });
@@ -684,10 +692,12 @@ describe("AdminLeavePage: the requests tab", () => {
     expect(screen.getByText("Newest first")).toBeInTheDocument();
   });
 
-  it("approve posts the typed note; decline posts the reason", async () => {
+  it("approve posts the typed decision note; decline posts the employee-visible reason", async () => {
     renderLeave("/admin/company/leave?tab=requests&selected=r-1");
     await screen.findByRole("complementary", { name: "Request details" });
-    fireEvent.change(screen.getByLabelText(/Approval note/), {
+    const note = screen.getByRole("textbox", { name: "Decision note (optional)" });
+    expect(note).toHaveAccessibleDescription("The employee sees this note with your decision.");
+    fireEvent.change(note, {
       target: { value: "Covered by Priya" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Approve Request" }));
@@ -696,7 +706,7 @@ describe("AdminLeavePage: the requests tab", () => {
       expect(post).toBeDefined();
       expect(post?.body).toEqual({ note: "Covered by Priya" });
     });
-    fireEvent.change(screen.getByLabelText(/Approval note/), {
+    fireEvent.change(screen.getByRole("textbox", { name: "Decision note (optional)" }), {
       target: { value: "Team is short that week" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Decline Request" }));
@@ -1000,8 +1010,9 @@ describe("AdminLeavePage: the calendar tab", () => {
       sentRequests().some((r) => r.url.includes("status=approved") && r.url.includes("from=")),
     ).toBe(true);
     expect(sentRequests().some((r) => r.url.endsWith("/attendance/holidays"))).toBe(true);
-    // The rail's pulse needs the team size — the summary read rides along.
-    expect(sentRequests().some((r) => r.url.endsWith("/attendance/leave/summary"))).toBe(true);
+    // The calendar reads the tenant's weekly-off defaults through the
+    // holidays overview for the month/upcoming years.
+    expect(sentRequests().some((r) => r.url.includes("/attendance/holidays/overview"))).toBe(true);
   });
 
   it("renders who is out and the day modal names them", async () => {
@@ -1011,13 +1022,17 @@ describe("AdminLeavePage: the calendar tab", () => {
     // not just how many.
     const cell = await screen.findByRole("button", { name: "2026-11-17: Asha V away" });
     fireEvent.click(cell);
-    const dialog = await screen.findByRole("dialog", { name: "Who is away this day" });
+    const dialog = await screen.findByRole("dialog", { name: /^Leaves on Tuesday, 17 Nov 2026/ });
     expect(
-      within(dialog).getByText(icuLoose("Leaves on Tuesday, 17 Nov 2026")),
+      within(dialog).getByRole("heading", {
+        level: 3,
+        name: icuLoose("Leaves on Tuesday, 17 Nov 2026"),
+      }),
     ).toBeInTheDocument();
     expect(within(dialog).getByText(/Asha V/)).toBeInTheDocument();
     expect(within(dialog).getByText("17–20 Nov (4 days)")).toBeInTheDocument();
-    expect(within(dialog).getByText(icuLoose("Return Date: Mon, 23 Nov 2026"))).toBeInTheDocument();
+    // Tenant weekly-offs are Mon+Sun, so Saturday 21 Nov is a working day.
+    expect(within(dialog).getByText(icuLoose("Return date: Sat, 21 Nov 2026"))).toBeInTheDocument();
     expect(within(dialog).getByText("Day 1 of 4")).toBeInTheDocument();
     expect(within(dialog).getByText(/Family function/)).toBeInTheDocument();
     expect(within(dialog).getByText("Earned Leave (EL)")).toBeInTheDocument();
@@ -1031,10 +1046,13 @@ describe("AdminLeavePage: the calendar tab", () => {
   it("the modal steps to the next day — Bunty's single sick day, the type chips, the filters, the footer", async () => {
     renderLeave("/admin/company/leave?tab=calendar&month=2026-11");
     fireEvent.click(await screen.findByRole("button", { name: "2026-11-17: Asha V away" }));
-    const dialog = await screen.findByRole("dialog", { name: "Who is away this day" });
+    const dialog = await screen.findByRole("dialog", { name: /^Leaves on / });
     fireEvent.click(within(dialog).getByRole("button", { name: "Next day" }));
     expect(
-      within(dialog).getByText(icuLoose("Leaves on Wednesday, 18 Nov 2026")),
+      within(dialog).getByRole("heading", {
+        level: 3,
+        name: icuLoose("Leaves on Wednesday, 18 Nov 2026"),
+      }),
     ).toBeInTheDocument();
     // The out-strip counts both, per type, and the filter pills follow —
     // the viewed day is stepped off today, so the label is "Out", not
@@ -1046,7 +1064,7 @@ describe("AdminLeavePage: the calendar tab", () => {
     expect(within(dialog).getByRole("button", { name: "Sick (1)" })).toBeInTheDocument();
     // Asha is mid-span on the 18th; Bunty's day is its own single-day leave.
     expect(within(dialog).getByText("Day 2 of 4")).toBeInTheDocument();
-    expect(within(dialog).getByText("Single Day Leave")).toBeInTheDocument();
+    expect(within(dialog).getByText("Single day leave")).toBeInTheDocument();
     expect(within(dialog).getByText("Sick Leave (SL)")).toBeInTheDocument();
     expect(within(dialog).getByText("All Approved")).toBeInTheDocument();
     expect(within(dialog).getByText("2 of 2 requests approved.")).toBeInTheDocument();
@@ -1065,9 +1083,14 @@ describe("AdminLeavePage: the calendar tab", () => {
         close={() => {}}
       />,
     );
-    expect(screen.getByText(icuLoose("Leaves on Wednesday, 18 Nov 2026"))).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: icuLoose("Leaves on Wednesday, 18 Nov 2026"),
+      }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Today")).toBeInTheDocument();
-    expect(screen.getByText("Single Day Leave (Today only)")).toBeInTheDocument();
+    expect(screen.getByText("Single day leave (Today only)")).toBeInTheDocument();
     expect(screen.getByText("1 of 1 requests approved.")).toBeInTheDocument();
   });
 
@@ -1081,7 +1104,12 @@ describe("AdminLeavePage: the calendar tab", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Next day" }));
-    expect(screen.getByText(icuLoose("Leaves on Wednesday, 18 Nov 2026"))).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: icuLoose("Leaves on Wednesday, 18 Nov 2026"),
+      }),
+    ).toBeInTheDocument();
     expect(screen.getByText("No one is recorded away this day.")).toBeInTheDocument();
     // The walked-to day is the fixture's today — the chip follows the view.
     expect(screen.getByText("Today")).toBeInTheDocument();
@@ -1120,11 +1148,12 @@ describe("AdminLeavePage: the calendar tab", () => {
     });
     renderLeave("/admin/company/leave?tab=calendar&month=2027-05");
     expect(await screen.findByText("No approved leave overlaps this month.")).toBeInTheDocument();
-    // The rail stays honest on an empty month: zero pulse tiles, an empty
-    // breakdown, and the meter stating its own rule.
+    // The rail stays factual on an empty month: zero pulse tiles, an empty
+    // breakdown, and no availability meter / working-days-free claim.
     expect(screen.getByText("Team on leave")).toBeInTheDocument();
     expect(screen.getByText("No leave overlaps this month.")).toBeInTheDocument();
-    expect(screen.getByText(/of 210 working days free · 10 active/)).toBeInTheDocument();
+    expect(screen.queryByText(/working days free/)).toBeNull();
+    expect(screen.queryByText(/% Available/)).toBeNull();
   });
 
   it("more requests than fit say so, never a complete-looking grid", async () => {
@@ -1140,7 +1169,7 @@ describe("AdminLeavePage: the calendar tab", () => {
     expect(await screen.findByText(/More requests exist than fit here/)).toBeInTheDocument();
   });
 
-  it("a failed summary read degrades to a meterless pulse — the tab keeps its grid", async () => {
+  it("a failed summary read keeps the grid — the pulse tiles need no team-size read", async () => {
     setRespond((url) => {
       const { pathname } = new URL(url);
       if (pathname.endsWith("/attendance/leave/summary")) {
@@ -1149,12 +1178,12 @@ describe("AdminLeavePage: the calendar tab", () => {
       return respondDefault(url);
     });
     renderLeave("/admin/company/leave?tab=calendar&month=2026-11");
-    // Like the requests tab's balances read, the summary is degrade-able:
-    // its only consumer is the meter, so the meter hides (honestly) and
-    // everything else — grid, timeline, rail cards — still shows.
+    // The calendar has no availability meter to degrade with the summary;
+    // the factual tiles render from the month's rows.
     expect(await screen.findByText("Who is away")).toBeInTheDocument();
+    expect(screen.getByText("Team on leave")).toBeInTheDocument();
     expect(screen.queryByText(/% Available/)).toBeNull();
-    expect(screen.getByText(/team size is unavailable right now/)).toBeInTheDocument();
+    expect(screen.queryByText(/team size is unavailable right now/)).toBeNull();
   });
 
   it("the upcoming window's own hasMore speaks — the timeline never looks complete while truncated", async () => {
@@ -1227,6 +1256,287 @@ describe("AdminLeavePage: a half-day request", () => {
     const card = await screen.findByRole("complementary", { name: "Request details" });
     expect(within(card).getByText("0.5 Working Days")).toBeInTheDocument();
     expect(within(card).getByText("0.5 requested")).toBeInTheDocument();
+  });
+
+  it("labels a non-pending consumed total as committed, never as used", async () => {
+    const approvedHalf = leaveRow({
+      id: "r-half",
+      employeeId: "u-emp-1",
+      status: "approved",
+      startDate: "2026-11-18",
+      endDate: "2026-11-18",
+      part: "first_half",
+      workingDays: 1,
+      totalDays: 1,
+      dates: [{ date: "2026-11-18", state: "approved" }],
+    });
+    const otherPending = leaveRow({
+      id: "r-other",
+      employeeId: "u-emp-1",
+      status: "pending",
+      startDate: "2026-11-19",
+      endDate: "2026-11-19",
+      workingDays: 1,
+      totalDays: 1,
+      dates: [{ date: "2026-11-19", state: "pending" }],
+    });
+    setRespond((url) => {
+      const { pathname, search } = new URL(url);
+      if (pathname.endsWith("/attendance/leave") && !search.includes("from=")) {
+        return jsonResponse({
+          data: [approvedHalf, otherPending],
+          nextCursor: null,
+          hasMore: false,
+        });
+      }
+      if (/\/attendance\/leave\/[^/]+\/balances$/.test(pathname)) {
+        return jsonResponse([
+          {
+            typeId: "t-earned",
+            code: "earned",
+            name: "Earned Leave",
+            accrualMode: "monthly",
+            accrualDays: 1,
+            enabled: true,
+            credits: 0,
+            accrued: 3,
+            carryForward: 0,
+            consumed: 2.5,
+            remaining: 0.5,
+          },
+        ]);
+      }
+      if (/\/attendance\/leave\/[^/]+\/coverage$/.test(pathname)) {
+        return jsonResponse({
+          officeName: "MG Road Office",
+          availableCount: 1,
+          onDutyName: "Priya",
+        });
+      }
+      return respondDefault(url);
+    });
+    renderLeave("/admin/company/leave?tab=requests&selected=r-half");
+    const card = await screen.findByRole("complementary", { name: "Request details" });
+    // 0.5 approved + 2 other pending days = 2.5 consumed; the wire cannot
+    // split the approved part, so the honest label is committed, not used.
+    expect(within(card).getByText("2.5 committed")).toBeInTheDocument();
+    expect(within(card).queryByText("2.5 used")).toBeNull();
+    expect(within(card).getByText("0.5 days remaining")).toBeInTheDocument();
+  });
+
+  it("moves focus to the card and announces the new status after a decision", async () => {
+    let decided = false;
+    setRespond((url) => {
+      const { pathname, search } = new URL(url);
+      if (pathname.endsWith("/approve")) {
+        decided = true;
+        return jsonResponse(leaveRow({ id: "r-1", employeeId: "u-emp-1", status: "approved" }));
+      }
+      if (pathname.endsWith("/attendance/leave") && !search.includes("from=")) {
+        return jsonResponse({
+          data: decided
+            ? [
+                leaveRow({ id: "r-1", employeeId: "u-emp-1", status: "approved" }),
+                ...listRows().slice(1),
+              ]
+            : listRows(),
+          nextCursor: null,
+          hasMore: false,
+        });
+      }
+      return respondDefault(url);
+    });
+    renderLeave("/admin/company/leave?tab=requests&selected=r-1");
+    const card = await screen.findByRole("complementary", { name: "Request details" });
+    const approve = within(card).getByRole("button", { name: "Approve Request" });
+    approve.focus();
+    fireEvent.click(approve);
+    await waitFor(() => {
+      expect(within(card).queryByRole("button", { name: "Approve Request" })).toBeNull();
+    });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(card);
+      expect(screen.getByText("Request approved.")).toBeInTheDocument();
+    });
+  });
+});
+
+describe("AdminLeavePage: decision announcements and errors", () => {
+  it("announces approval and lands focus on the list when a filtered queue row leaves", async () => {
+    let decided = false;
+    setRespond((url) => {
+      const { pathname, search } = new URL(url);
+      if (pathname.endsWith("/approve")) {
+        decided = true;
+        return jsonResponse(leaveRow({ id: "r-1", employeeId: "u-emp-1", status: "approved" }));
+      }
+      if (pathname.endsWith("/attendance/leave") && !search.includes("from=")) {
+        const pending = listRows().filter((row) => row.status === "pending");
+        return jsonResponse({
+          data: decided ? pending.filter((row) => row.id !== "r-1") : pending,
+          nextCursor: null,
+          hasMore: false,
+        });
+      }
+      return respondDefault(url);
+    });
+    renderLeave("/admin/company/leave?tab=requests&status=pending&selected=r-1");
+    const card = await screen.findByRole("complementary", { name: "Request details" });
+    const list = screen.getByRole("region", { name: "Requests" });
+    fireEvent.click(within(card).getByRole("button", { name: "Approve Request" }));
+    await waitFor(() => {
+      expect(screen.getByText("Request approved.")).toBeInTheDocument();
+      expect(document.activeElement).toBe(list);
+    });
+    expect(screen.queryByRole("complementary", { name: "Request details" })).toBeNull();
+  });
+
+  it("announces a revoke and moves focus to the card when the selected row stays", async () => {
+    let revoked = false;
+    const approvedSick = listRows()[1];
+    setRespond((url) => {
+      const { pathname, search } = new URL(url);
+      if (pathname.endsWith("/revoke")) {
+        revoked = true;
+        return jsonResponse({ ...approvedSick, status: "revoked" });
+      }
+      if (pathname.endsWith("/attendance/leave") && !search.includes("from=")) {
+        return jsonResponse({
+          data: listRows().map((row) =>
+            row.id === "r-2" && revoked ? { ...row, status: "revoked" } : row,
+          ),
+          nextCursor: null,
+          hasMore: false,
+        });
+      }
+      return respondDefault(url);
+    });
+    renderLeave("/admin/company/leave?tab=requests&selected=r-2");
+    const card = await screen.findByRole("complementary", { name: "Request details" });
+    fireEvent.click(within(card).getByRole("button", { name: "Revoke" }));
+    const dialog = await screen.findByRole("dialog", { name: "Revoke this approved leave?" });
+    fireEvent.change(within(dialog).getByLabelText("Reason (required)"), {
+      target: { value: "Covering the shift" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Revoke leave" }));
+    await waitFor(() => {
+      expect(screen.getByText("Request revoked.")).toBeInTheDocument();
+      expect(document.activeElement).toBe(card);
+    });
+    expect(within(card).getByText("Revoked")).toBeInTheDocument();
+  });
+
+  it("announces a revoke and focuses the list when a filtered approved queue empties", async () => {
+    let revoked = false;
+    const approvedSick = listRows()[1];
+    setRespond((url) => {
+      const { pathname, search } = new URL(url);
+      if (pathname.endsWith("/revoke")) {
+        revoked = true;
+        return jsonResponse({ ...approvedSick, status: "revoked" });
+      }
+      if (pathname.endsWith("/attendance/leave") && !search.includes("from=")) {
+        return jsonResponse({
+          data: revoked ? [] : [approvedSick],
+          nextCursor: null,
+          hasMore: false,
+        });
+      }
+      return respondDefault(url);
+    });
+    renderLeave("/admin/company/leave?tab=requests&status=approved&selected=r-2");
+    const card = await screen.findByRole("complementary", { name: "Request details" });
+    const list = screen.getByRole("region", { name: "Requests" });
+    fireEvent.click(within(card).getByRole("button", { name: "Revoke" }));
+    const dialog = await screen.findByRole("dialog", { name: "Revoke this approved leave?" });
+    fireEvent.change(within(dialog).getByLabelText("Reason (required)"), {
+      target: { value: "Covering the shift" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Revoke leave" }));
+    await waitFor(() => {
+      expect(screen.getByText("Request revoked.")).toBeInTheDocument();
+      expect(document.activeElement).toBe(list);
+    });
+    expect(screen.queryByRole("complementary", { name: "Request details" })).toBeNull();
+  });
+
+  it("keeps a revoke refusal in the dialog and clears it on the next open", async () => {
+    const approvedSick = listRows()[1];
+    setRespond((url) => {
+      const { pathname, search } = new URL(url);
+      if (pathname.endsWith("/revoke")) {
+        return jsonResponse({ error_code: "LEAVE_NOT_REVOKABLE", message: "stale" }, 409);
+      }
+      if (pathname.endsWith("/attendance/leave") && !search.includes("from=")) {
+        return jsonResponse({ data: [approvedSick], nextCursor: null, hasMore: false });
+      }
+      return respondDefault(url);
+    });
+    renderLeave("/admin/company/leave?tab=requests&selected=r-2");
+    const card = await screen.findByRole("complementary", { name: "Request details" });
+    fireEvent.click(within(card).getByRole("button", { name: "Revoke" }));
+    let dialog = await screen.findByRole("dialog", { name: "Revoke this approved leave?" });
+    fireEvent.change(within(dialog).getByLabelText("Reason (required)"), {
+      target: { value: "Stale" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Revoke leave" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Only leave that has not started yet can be revoked.",
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(dialog.hasAttribute("open")).toBe(false));
+    fireEvent.click(within(card).getByRole("button", { name: "Revoke" }));
+    dialog = await screen.findByRole("dialog", { name: "Revoke this approved leave?" });
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+    expect(within(dialog).getByLabelText("Reason (required)")).toHaveValue("");
+  });
+
+  it("clears a stale decision error when the selected row changes", async () => {
+    const pending = [
+      leaveRow({ id: "r-1", employeeId: "u-emp-1", status: "pending" }),
+      leaveRow({
+        id: "r-2",
+        employeeId: "u-emp-2",
+        employeeName: "Bunty R",
+        employeeCode: "EMP-002",
+        leaveTypeId: "t-sick",
+        leaveTypeCode: "sick",
+        leaveTypeName: "Sick Leave",
+        status: "pending",
+        startDate: "2026-11-18",
+        endDate: "2026-11-18",
+        workingDays: 1,
+        totalDays: 1,
+        reason: "Fever",
+        dates: [{ date: "2026-11-18", state: "pending" }],
+      }),
+    ];
+    setRespond((url) => {
+      const { pathname, search } = new URL(url);
+      if (pathname.endsWith("/approve")) {
+        return jsonResponse({ error_code: "LEAVE_NOT_PENDING", message: "stale" }, 409);
+      }
+      if (pathname.endsWith("/attendance/leave") && !search.includes("from=")) {
+        return jsonResponse({ data: pending, nextCursor: null, hasMore: false });
+      }
+      return respondDefault(url);
+    });
+    renderLeave("/admin/company/leave?tab=requests&selected=r-1");
+    const card = await screen.findByRole("complementary", { name: "Request details" });
+    fireEvent.click(within(card).getByRole("button", { name: "Approve Request" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "That request is no longer waiting for a decision. The list has been refreshed.",
+    );
+    fireEvent.click(screen.getByRole("link", { name: /Bunty R/ }));
+    await waitFor(() => {
+      const cardNow = screen.getByRole("complementary", { name: "Request details" });
+      expect(within(cardNow).getByText("Bunty R")).toBeInTheDocument();
+    });
+    const nextCard = screen.getByRole("complementary", { name: "Request details" });
+    expect(within(nextCard).queryByRole("alert")).toBeNull();
+    const note = within(nextCard).getByRole("textbox", { name: "Decision note (optional)" });
+    expect(note.getAttribute("aria-invalid")).toBeNull();
+    expect(note).toHaveAccessibleDescription("The employee sees this note with your decision.");
   });
 });
 

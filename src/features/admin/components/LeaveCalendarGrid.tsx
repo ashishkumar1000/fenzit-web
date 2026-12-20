@@ -1,6 +1,7 @@
 import { ChevronRight, Eye, PartyPopper } from "lucide-react";
 import type { LeaveRow } from "../companyApi";
-import { dayNumberOf, monthCells, weekdayOf } from "../leaveDateMath";
+import { approvedWorkingDates, dayNumberOf, monthCells, weekdayOf } from "../leaveDateMath";
+import { isWeeklyOffDate, type WeeklyOffDefault } from "../holidaysMath";
 import { typeTag } from "../leaveTypeUi";
 import styles from "./LeaveCalendarGrid.module.css";
 
@@ -31,23 +32,44 @@ export function LeaveCalendarGrid({
   month,
   byDate,
   holidayNames,
+  weeklyOffDefaults = null,
+  holidays = [],
   today,
   openDay,
 }: {
   month: string;
   byDate: Map<string, LeaveRow[]>;
   holidayNames: Map<string, string>;
+  weeklyOffDefaults?: WeeklyOffDefault[] | null;
+  holidays?: ReadonlyArray<{ date: string; scope?: string | null }>;
   today: string;
   openDay: (date: string) => void;
 }) {
   const cells = monthCells(month);
+  const weeklyOff = (date: string): boolean =>
+    weeklyOffDefaults === null
+      ? weekdayOf(date) === 0 || weekdayOf(date) === 6
+      : isWeeklyOffDate(weeklyOffDefaults, date);
+  const weekdayOffCounts = new Map<number, { total: number; off: number }>();
+  for (const cell of cells) {
+    if (cell === null) continue;
+    const weekday = weekdayOf(cell.date);
+    const counts = weekdayOffCounts.get(weekday) ?? { total: 0, off: 0 };
+    counts.total += 1;
+    if (weeklyOff(cell.date)) counts.off += 1;
+    weekdayOffCounts.set(weekday, counts);
+  }
+  const offWeekdays = new Set<number>();
+  for (const [weekday, counts] of weekdayOffCounts) {
+    if (counts.total > 0 && counts.off === counts.total) offWeekdays.add(weekday);
+  }
   return (
     <div className={styles.grid} role="region" aria-label={`Leave calendar, ${month}`} tabIndex={0}>
       {WEEKDAYS.map((name, index) => (
         <div
           key={name}
           className={styles.weekday}
-          data-weekend={index === 0 || index === 6 || undefined}
+          data-weekend={offWeekdays.has(index) || undefined}
         >
           {name}
         </div>
@@ -57,7 +79,7 @@ export function LeaveCalendarGrid({
         const people = byDate.get(cell.date) ?? [];
         const shown = people.slice(0, NAMES_PER_CELL);
         const holiday = holidayNames.get(cell.date);
-        const weekend = weekdayOf(cell.date) === 0 || weekdayOf(cell.date) === 6;
+        const weekend = weeklyOff(cell.date);
         const isToday = today === cell.date;
         const single = people.length === 1;
         const codes = new Set(
@@ -67,10 +89,13 @@ export function LeaveCalendarGrid({
         // legacy (untyped) rows would otherwise tint the untyped names too.
         const allTyped = people.every((person) => person.leaveTypeCode !== undefined);
         const tone = allTyped && codes.size === 1 ? [...codes][0] : undefined;
-        // The today cell speaks the span's position — but only when one
-        // person is out, so the line stays attributable to someone.
-        const dayProgress = isToday && single ? dayNumberOf(people[0], today) : 0;
-        const lastDay = single && !isToday && people[0].endDate === cell.date;
+        // The today cell speaks the approved working-day position — but only
+        // when one person is out, so the line stays attributable to someone.
+        const approvedDates = single
+          ? approvedWorkingDates(people[0], weeklyOffDefaults, holidays)
+          : [];
+        const dayProgress = isToday && single ? approvedDates.indexOf(today) + 1 : 0;
+        const lastDay = single && !isToday && approvedDates.at(-1) === cell.date;
         const holidayShared = holiday !== undefined && people.length > 0;
         const inner = (
           <>
@@ -112,7 +137,7 @@ export function LeaveCalendarGrid({
               ) : null}
               {dayProgress > 0 ? (
                 <span className={styles.dayProgress}>
-                  {`Day ${dayProgress} of ${people[0].workingDays}`}
+                  {`Day ${dayProgress} of ${approvedDates.length}`}
                 </span>
               ) : people.length > 0 ? (
                 shown.map((person) => {
@@ -127,7 +152,7 @@ export function LeaveCalendarGrid({
                   // crowd the line stays name • tag, never a number pile.
                   const note =
                     single && !isToday && person.startDate !== person.endDate
-                      ? ` (Day ${dayNumberOf(person, cell.date)})`
+                      ? ` (Day ${dayNumberOf(person, cell.date, weeklyOffDefaults, holidays)})`
                       : "";
                   const tag =
                     person.leaveTypeName !== undefined

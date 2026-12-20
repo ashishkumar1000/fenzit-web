@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import type { ReactElement } from "react";
 import type { LeaveRow } from "../companyApi";
@@ -39,6 +39,13 @@ function renderRoute(ui: ReactElement, result?: LeaveActionResult) {
     ],
     { initialEntries: ["/"] },
   );
+  render(<RouterProvider router={router} />);
+}
+
+function renderRouteWithAction(ui: ReactElement, action: () => Promise<LeaveActionResult>) {
+  const router = createMemoryRouter([{ path: "/", element: ui, action }], {
+    initialEntries: ["/"],
+  });
   render(<RouterProvider router={router} />);
 }
 
@@ -147,6 +154,89 @@ describe("LeaveRequestsTab: empty, legacy and half-day states", () => {
     expect(within(card).queryByRole("button", { name: "Revoke" })).toBeNull();
   });
 
+  it("shows a decisive busy state on the clicked button and disables both while pending", async () => {
+    const pending = row({ id: "r-busy", startDate: "2026-11-17", endDate: "2026-11-17" });
+    let resolveAction: (value: LeaveActionResult) => void = () => {};
+    const actionPromise = new Promise<LeaveActionResult>((resolve) => {
+      resolveAction = resolve;
+    });
+    renderRouteWithAction(
+      <LeaveRequestsTab
+        status="all"
+        q=""
+        month=""
+        cursor=""
+        selected="r-busy"
+        counts={null}
+        hasMore={false}
+        nextCursor={null}
+        page={{ data: [pending], nextCursor: null, hasMore: false }}
+        selection={{ request: pending, balances: [balance()], coverage: coverage() }}
+      />,
+      () => actionPromise,
+    );
+    const card = screen.getByRole("complementary", { name: "Request details" });
+    const approve = within(card).getByRole("button", { name: "Approve Request" });
+    fireEvent.click(approve);
+    await waitFor(() => {
+      expect(within(card).getByRole("button", { name: /Approving…/ })).toBeDisabled();
+    });
+    expect(within(card).getByRole("button", { name: "Decline Request" })).toBeDisabled();
+    expect(card.querySelector("form")?.getAttribute("aria-busy")).toBe("true");
+    expect(
+      within(card)
+        .getByRole("button", { name: /Approving…/ })
+        .getAttribute("aria-busy"),
+    ).toBe("true");
+    expect(
+      within(card).getByRole("button", { name: "Decline Request" }).getAttribute("aria-busy"),
+    ).toBeNull();
+    resolveAction({ kind: "approve", state: "done" });
+    await waitFor(() => {
+      expect(within(card).getByRole("button", { name: "Approve Request" })).toBeEnabled();
+    });
+    expect(within(card).getByRole("button", { name: "Decline Request" })).toBeEnabled();
+  });
+
+  it("shows a decisive busy state on Decline while the other button sleeps", async () => {
+    const pending = row({ id: "r-decline-busy", startDate: "2026-11-17", endDate: "2026-11-17" });
+    let resolveAction: (value: LeaveActionResult) => void = () => {};
+    const actionPromise = new Promise<LeaveActionResult>((resolve) => {
+      resolveAction = resolve;
+    });
+    renderRouteWithAction(
+      <LeaveRequestsTab
+        status="all"
+        q=""
+        month=""
+        cursor=""
+        selected="r-decline-busy"
+        counts={null}
+        hasMore={false}
+        nextCursor={null}
+        page={{ data: [pending], nextCursor: null, hasMore: false }}
+        selection={{ request: pending, balances: [balance()], coverage: coverage() }}
+      />,
+      () => actionPromise,
+    );
+    const card = screen.getByRole("complementary", { name: "Request details" });
+    fireEvent.click(within(card).getByRole("button", { name: "Decline Request" }));
+    await waitFor(() => {
+      expect(within(card).getByRole("button", { name: /Declining…/ })).toBeDisabled();
+    });
+    const declining = within(card).getByRole("button", { name: /Declining…/ });
+    expect(declining.getAttribute("aria-busy")).toBe("true");
+    const approve = within(card).getByRole("button", { name: "Approve Request" });
+    expect(approve).toBeDisabled();
+    expect(approve.getAttribute("aria-busy")).toBeNull();
+    expect(card.querySelector("form")?.getAttribute("aria-busy")).toBe("true");
+    resolveAction({ kind: "reject", state: "done" });
+    await waitFor(() => {
+      expect(within(card).getByRole("button", { name: "Decline Request" })).toBeEnabled();
+    });
+    expect(within(card).getByRole("button", { name: "Approve Request" })).toBeEnabled();
+  });
+
   it("shows a declined decision's error inline while the request stays open", async () => {
     const pending = row({ id: "r-pending", startDate: "2026-11-17", endDate: "2026-11-17" });
     renderRoute(
@@ -162,12 +252,18 @@ describe("LeaveRequestsTab: empty, legacy and half-day states", () => {
       },
     );
 
+    const note = screen.getByRole("textbox", { name: "Decision note (optional)" });
     fireEvent.click(screen.getByRole("button", { name: "Approve Request" }));
-    expect(
-      await screen.findByText(
-        "That request is no longer waiting for a decision. The list has been refreshed.",
-      ),
-    ).toBeTruthy();
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe(
+      "That request is no longer waiting for a decision. The list has been refreshed.",
+    );
+    await waitFor(() => expect(document.activeElement).toBe(note));
+    expect(note.getAttribute("aria-invalid")).toBe("true");
+    expect(note).toHaveAccessibleDescription(
+      "The employee sees this note with your decision. That request is no longer waiting for a decision. The list has been refreshed.",
+    );
+    expect(note.getAttribute("aria-describedby")?.split(" ")).toContain(alert.id);
   });
 });
 

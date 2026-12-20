@@ -144,7 +144,8 @@
 }
 
 .badgeEditing,
-.badgeEdit {
+.badgeEdit,
+.badgeUnsaved {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -163,6 +164,11 @@
 .badgeEdit {
   background: var(--color-primary-soft);
   color: var(--color-primary);
+}
+
+.badgeUnsaved {
+  background: var(--color-status-cancelled-bg);
+  color: var(--color-status-cancelled-fg);
 }
 
 .cardName {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { LeaveTypesTab } from "./LeaveTypesTab";
 import type { LeaveTypeRow } from "../leaveApi";
 import { renderRouted, resetFake } from "../../../testing/extrasKit";
@@ -59,5 +59,81 @@ describe("Leave types tab: first run", () => {
     );
     expect(screen.getByText(/Kept for history, not editable: Old leave\./)).toBeInTheDocument();
     expect(screen.queryByText(EMPTY_TITLE)).toBeNull();
+  });
+
+  it("marks a dirty card and keeps the marker on a non-selected card until saved", async () => {
+    renderRouted(
+      <LeaveTypesTab
+        rows={[
+          typeRow({
+            id: "t-earned",
+            name: "Earned Leave",
+            code: "earned",
+            carryForward: true,
+          }),
+          typeRow({
+            id: "t-sick",
+            name: "Sick Leave",
+            code: "sick",
+            accrualDays: 0.5,
+          }),
+        ]}
+      />,
+    );
+    const earned = screen.getByRole("button", { name: /Earned Leave/, pressed: true });
+    const sick = screen.getByRole("button", { name: /Sick Leave/, pressed: false });
+    expect(earned).toHaveTextContent("Editing Now");
+    fireEvent.change(screen.getAllByLabelText("Days given each month")[0], {
+      target: { value: "1.5" },
+    });
+    await waitFor(() => expect(earned).toHaveTextContent("Editing · Unsaved"));
+    fireEvent.click(sick);
+    expect(screen.getByRole("button", { name: /Earned Leave/, pressed: false })).toHaveTextContent(
+      "Click to Edit · Unsaved",
+    );
+    expect(screen.getByRole("button", { name: /Sick Leave/, pressed: true })).toHaveTextContent(
+      "Editing Now",
+    );
+    // The draft survives the switch; returning and restoring it clears the marker.
+    fireEvent.click(screen.getByRole("button", { name: /Earned Leave/, pressed: false }));
+    expect(screen.getAllByLabelText("Days given each month")[0]).toHaveValue("1.5");
+    fireEvent.change(screen.getAllByLabelText("Days given each month")[0], {
+      target: { value: "1" },
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Earned Leave/, pressed: true })).toHaveTextContent(
+        "Editing Now",
+      ),
+    );
+  });
+
+  it("marks an invalid draft unsaved and keeps the marker until the value is valid", async () => {
+    renderRouted(
+      <LeaveTypesTab
+        rows={[
+          typeRow({ id: "t-earned", name: "Earned Leave", code: "earned" }),
+          typeRow({ id: "t-sick", name: "Sick Leave", code: "sick", accrualDays: 0.5 }),
+        ]}
+      />,
+    );
+    const earned = screen.getByRole("button", { name: /Earned Leave/, pressed: true });
+    expect(earned).toHaveTextContent("Editing Now");
+    const rate = screen.getAllByLabelText("Days given each month")[0];
+    fireEvent.change(rate, { target: { value: "999" } });
+    await waitFor(() => expect(earned).toHaveTextContent("Editing · Unsaved"));
+    expect(screen.getByRole("button", { name: "Save Earned Leave" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: /Sick Leave/, pressed: false }));
+    expect(screen.getByRole("button", { name: /Earned Leave/, pressed: false })).toHaveTextContent(
+      "Click to Edit · Unsaved",
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Earned Leave/, pressed: false }));
+    fireEvent.change(screen.getAllByLabelText("Days given each month")[0], {
+      target: { value: "1" },
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Earned Leave/, pressed: true })).toHaveTextContent(
+        "Editing Now",
+      ),
+    );
   });
 });

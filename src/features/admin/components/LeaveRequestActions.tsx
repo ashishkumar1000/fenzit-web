@@ -1,4 +1,5 @@
 import { useFetcher } from "react-router";
+import type { FetcherWithComponents } from "react-router";
 import { useId, useRef, useState } from "react";
 import type { LeaveRow } from "../companyApi";
 import type { LeaveActionResult } from "../leaveLoaders";
@@ -9,11 +10,20 @@ import styles from "./LeaveRequestActions.module.css";
 const REVOKE_TITLE = "Revoke this approved leave?";
 
 /** One approved request row's single action: Revoke, behind a small dialog.
- *  The decision posts through the row's own fetcher, so two rows never share
- *  a result — the dialog stays open on a failure with the error inside it. */
-export function LeaveRequestActions({ request }: { request: LeaveRow }) {
+ *  The tab passes its revoke fetcher so a filtered list that removes the card
+ *  still announces the result; direct renders fall back to a local fetcher.
+ *  The dialog stays open on a failure with the error inside it. */
+export function LeaveRequestActions({
+  request,
+  fetcher: fetcherProp,
+}: {
+  request: LeaveRow;
+  fetcher?: FetcherWithComponents<LeaveActionResult>;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [openCount, setOpenCount] = useState(0);
+  const localFetcher = useFetcher<LeaveActionResult>();
+  const fetcher = fetcherProp ?? localFetcher;
 
   if (request.status !== "approved") return null;
 
@@ -39,6 +49,7 @@ export function LeaveRequestActions({ request }: { request: LeaveRow }) {
           <RevokeForm
             key={openCount}
             requestId={request.id}
+            fetcher={fetcher}
             close={() => dialogRef.current?.close()}
           />
         ) : null}
@@ -50,19 +61,38 @@ export function LeaveRequestActions({ request }: { request: LeaveRow }) {
 /** The revoke form inside the dialog. It remounts per open, so a reopened
  *  dialog never shows the previous result; on a done decision it closes
  *  itself — the list refreshes through the loader's revalidation. */
-function RevokeForm({ requestId, close }: { requestId: string; close: () => void }) {
-  const fetcher = useFetcher<LeaveActionResult>();
+function RevokeForm({
+  requestId,
+  fetcher,
+  close,
+}: {
+  requestId: string;
+  fetcher: FetcherWithComponents<LeaveActionResult>;
+  close: () => void;
+}) {
   const formId = useId();
   const [reason, setReason] = useState("");
+  // A result that was already in the shared fetcher before this open belongs
+  // to an earlier attempt and must not reopen the dialog into a stale state.
+  const initialData = useRef(fetcher.data);
+  const nextData = fetcher.data === initialData.current ? undefined : fetcher.data;
+  const result =
+    nextData !== undefined && (nextData.requestId === undefined || nextData.requestId === requestId)
+      ? nextData
+      : undefined;
   const busy = fetcher.state !== "idle";
   // A stale decision (someone decided it first) keeps the dialog open with
   // the refresh line inside it — never hidden behind the overlay.
-  const error =
-    fetcher.data !== undefined && fetcher.data.state === "error" ? fetcher.data.message : null;
-  const done = fetcher.data !== undefined && fetcher.data.state === "done";
+  const error = result !== undefined && result.state === "error" ? result.message : null;
+  const done = result !== undefined && result.state === "done";
   const reasonMissing = reason.trim() === "";
   return (
-    <fetcher.Form method="post" className={dialogStyles.dialogForm} aria-labelledby={formId}>
+    <fetcher.Form
+      method="post"
+      className={dialogStyles.dialogForm}
+      aria-labelledby={formId}
+      aria-busy={busy || undefined}
+    >
       <input type="hidden" name="intent" value="revoke" />
       <input type="hidden" name="id" value={requestId} />
       <h3 id={formId} className={dialogStyles.dialogTitle}>
@@ -113,6 +143,7 @@ function RevokeForm({ requestId, close }: { requestId: string; close: () => void
               type="submit"
               className={`${dialogStyles.saveButton} ${styles.action}`}
               disabled={busy || reasonMissing}
+              aria-busy={busy || undefined}
             >
               {busy ? <Spinner size={13} /> : null}
               {busy ? "Working…" : "Revoke leave"}

@@ -96,7 +96,7 @@ describe("adminLeaveAction: decisions", () => {
   it("sends the approval note as the note body and reports done", async () => {
     const result = await run({ intent: "approve", id: "r-1", reason: "  Enjoy  " });
 
-    expect(result).toEqual({ kind: "approve", state: "done" });
+    expect(result).toEqual({ kind: "approve", state: "done", requestId: "r-1" });
     const post = writes()[0];
     expect(post?.method).toBe("POST");
     expect(post?.url?.endsWith("/api/v1/attendance/leave/r-1/approve")).toBe(true);
@@ -106,7 +106,7 @@ describe("adminLeaveAction: decisions", () => {
   it("sends the decline reason as the reason body and reports done", async () => {
     const result = await run({ intent: "reject", id: "r-1", reason: "  Peak week  " });
 
-    expect(result).toEqual({ kind: "reject", state: "done" });
+    expect(result).toEqual({ kind: "reject", state: "done", requestId: "r-1" });
     const post = writes()[0];
     expect(post?.url?.endsWith("/api/v1/attendance/leave/r-1/reject")).toBe(true);
     expect(post?.body).toEqual({ reason: "Peak week" });
@@ -117,11 +117,12 @@ describe("adminLeaveAction: decisions", () => {
       kind: "revoke",
       state: "error",
       message: "Give a reason — the employee sees why their approved leave was revoked.",
+      requestId: "r-1",
     });
     expect(writes()).toHaveLength(0);
 
     const result = await run({ intent: "revoke", id: "r-1", reason: "  Stale booking  " });
-    expect(result).toEqual({ kind: "revoke", state: "done" });
+    expect(result).toEqual({ kind: "revoke", state: "done", requestId: "r-1" });
     const post = writes()[0];
     expect(post?.url?.endsWith("/api/v1/attendance/leave/r-1/revoke")).toBe(true);
     expect(post?.body).toEqual({ reason: "Stale booking" });
@@ -158,6 +159,7 @@ describe("adminLeaveAction: refusals keep the submitting intent", () => {
       kind: "approve",
       state: "error",
       message: "That request is no longer waiting for a decision. The list has been refreshed.",
+      requestId: "r-1",
     });
     expect(readSession()?.token).toBe("tok-1");
   });
@@ -178,6 +180,7 @@ describe("adminLeaveAction: refusals keep the submitting intent", () => {
       kind: "revoke",
       state: "error",
       message: "Only leave that has not started yet can be revoked.",
+      requestId: "r-1",
     });
   });
 

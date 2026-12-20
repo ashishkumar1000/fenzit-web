@@ -1,21 +1,24 @@
 import { AlignLeft, CalendarDays, Check } from "lucide-react";
 import type { LeaveRow } from "../companyApi";
+import type { WeeklyOffDefault } from "../holidaysMath";
 import {
+  approvedWorkingDates,
   daysUntil,
+  isOffDate,
   leaveDays,
   monthDay,
   nextWorkingDay,
   shiftDay,
   shortRange,
-  weekdayOf,
+  type OffDayHoliday,
 } from "../leaveDateMath";
 import { typeTag } from "../leaveTypeUi";
 import { Avatar } from "./Avatar";
 import styles from "./LeaveTimeline.module.css";
 
-/** The upcoming window's three honest buckets, anchored on today — the
- *  design's This Week / Next Week plus a catch-all "Later", so a leave
- *  five weeks out still lands somewhere true. */
+/** The upcoming window's three honest buckets, anchored on today — rolling
+ *  next-7-days / days-8–14 / Later groups, so a leave five weeks out still
+ *  lands somewhere true. */
 export interface TimelineGroups {
   thisWeek: LeaveRow[];
   nextWeek: LeaveRow[];
@@ -36,31 +39,49 @@ export function groupUpcoming(rows: LeaveRow[], today: string): TimelineGroups {
 /** The design's return/starts line, computed honestly from the span:
  *  a future span counts down to its start; an ongoing one names the day
  *  the person is back (the next working day after their last day). */
-function backOrStarts(row: LeaveRow, today: string): string {
+function backOrStarts(
+  row: LeaveRow,
+  today: string,
+  weeklyOffDefaults: WeeklyOffDefault[] | null,
+  holidays: ReadonlyArray<OffDayHoliday>,
+): string {
   if (row.startDate > today) {
     const until = daysUntil(today, row.startDate);
     if (until === 0) return "Starts today";
     if (until === 1) return "Starts tomorrow";
     return `Starts in ${until} days`;
   }
-  if (row.endDate === today) {
-    // "Back tomorrow" only when tomorrow is a working day — a leave ending
-    // Friday returns Monday, and the line must not promise a Saturday.
-    const weekend = weekdayOf(shiftDay(today, 1)) === 0 || weekdayOf(shiftDay(today, 1)) === 6;
-    return weekend ? `Back on ${monthDay(nextWorkingDay(today))}` : "Back tomorrow";
+  const approved = approvedWorkingDates(row, weeklyOffDefaults, holidays);
+  const last = approved.at(-1);
+  if (last === undefined) return "Back date unavailable";
+  if (last === today) {
+    const tomorrow = shiftDay(today, 1);
+    if (!isOffDate(tomorrow, weeklyOffDefaults, holidays)) return "Back tomorrow";
+    const next = nextWorkingDay(today, weeklyOffDefaults, holidays);
+    return next === null ? "Back date unavailable" : `Back on ${monthDay(next)}`;
   }
-  return `Back on ${monthDay(nextWorkingDay(row.endDate))}`;
+  const next = nextWorkingDay(last, weeklyOffDefaults, holidays);
+  return next === null ? "Back date unavailable" : `Back on ${monthDay(next)}`;
 }
 
-/** The timeline view of the "Upcoming leave" tab: the approved requests
- *  of the upcoming window, bucketed This Week / Next Week / Later — each
- *  a person card with their type pill, EMP • office line, the span with
- *  its working-day count, the note, and the return line. Read-only:
- *  everything here is already approved. */
-export function LeaveTimeline({ groups, today }: { groups: TimelineGroups; today: string }) {
+/** The timeline view of the upcoming window: rolling Next 7 days / Days
+ *  8–14 / Later buckets — each a person card with their type pill, EMP •
+ *  office line, the span with its working-day count, the note, and the
+ *  return line. Read-only: everything here is already approved. */
+export function LeaveTimeline({
+  groups,
+  today,
+  weeklyOffDefaults = null,
+  holidays = [],
+}: {
+  groups: TimelineGroups;
+  today: string;
+  weeklyOffDefaults?: WeeklyOffDefault[] | null;
+  holidays?: ReadonlyArray<OffDayHoliday>;
+}) {
   const sections = [
-    { key: "thisWeek", label: "This Week", rows: groups.thisWeek },
-    { key: "nextWeek", label: "Next Week", rows: groups.nextWeek },
+    { key: "thisWeek", label: "Next 7 days", rows: groups.thisWeek },
+    { key: "nextWeek", label: "Days 8–14", rows: groups.nextWeek },
     { key: "later", label: "Later", rows: groups.later },
   ] as const;
   return (
@@ -77,7 +98,13 @@ export function LeaveTimeline({ groups, today }: { groups: TimelineGroups; today
             </header>
             <ul className={styles.cards}>
               {section.rows.map((row) => (
-                <TimelineCard key={row.id} row={row} today={today} />
+                <TimelineCard
+                  key={row.id}
+                  row={row}
+                  today={today}
+                  weeklyOffDefaults={weeklyOffDefaults}
+                  holidays={holidays}
+                />
               ))}
             </ul>
           </section>
@@ -87,7 +114,17 @@ export function LeaveTimeline({ groups, today }: { groups: TimelineGroups; today
   );
 }
 
-function TimelineCard({ row, today }: { row: LeaveRow; today: string }) {
+function TimelineCard({
+  row,
+  today,
+  weeklyOffDefaults,
+  holidays,
+}: {
+  row: LeaveRow;
+  today: string;
+  weeklyOffDefaults: WeeklyOffDefault[] | null;
+  holidays: ReadonlyArray<OffDayHoliday>;
+}) {
   const name = row.employeeName ?? row.employeeCode ?? "Unknown";
   return (
     <li className={styles.card}>
@@ -124,7 +161,9 @@ function TimelineCard({ row, today }: { row: LeaveRow; today: string }) {
             <span>{row.reason}</span>
           </p>
         )}
-        <span className={styles.returnLine}>{backOrStarts(row, today)}</span>
+        <span className={styles.returnLine}>
+          {backOrStarts(row, today, weeklyOffDefaults, holidays)}
+        </span>
       </div>
       {row.leaveTypeName !== undefined ? (
         <span className={styles.sideTag} data-code={row.leaveTypeCode}>

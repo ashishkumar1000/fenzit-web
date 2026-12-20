@@ -1,16 +1,16 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { CalendarDays, CalendarRange, ChevronLeft, ChevronRight, Search } from "lucide-react";
-import type { HolidayRow, LeaveRow, LeaveSummary, Page } from "../companyApi";
+import type { HolidayRow, LeaveRow, Page } from "../companyApi";
+import type { WeeklyOffDefault } from "../holidaysMath";
 import {
-  daysInMonth,
+  approvedLeaveDaysInMonth,
   groupApprovedByDate,
   localIsoToday,
   monthDay,
   monthLabel,
   shiftMonth,
   weekdayName,
-  workingDaysInMonth,
 } from "../leaveDateMath";
 import { buildTypeGroups, typeShort } from "../leaveTypeUi";
 import { leaveCalendarUrl } from "../leaveUrl";
@@ -29,12 +29,19 @@ const HOLIDAYS_PATH = "/admin/company/holidays";
 type CalendarView = "grid" | "timeline";
 
 /** The month's pulse numbers, counted before any filter so the rail stays
- *  stable while the grid narrows — the members page's tiles rule. */
-function pulseOf(rows: LeaveRow[], month: string): { people: number; days: number } {
+ *  stable while the grid narrows — the members page's tiles rule. Days are
+ *  part-weighted approved working days; people only when their in-month
+ *  total is above zero. */
+function pulseOf(
+  rows: LeaveRow[],
+  month: string,
+  weeklyOffDefaults: WeeklyOffDefault[] | null,
+  holidays: HolidayRow[],
+): { people: number; days: number } {
   const people = new Set<string>();
   let days = 0;
   for (const row of rows) {
-    const inMonth = daysInMonth(row.startDate, row.endDate, month);
+    const inMonth = approvedLeaveDaysInMonth(row, month, weeklyOffDefaults, holidays);
     if (inMonth === 0) continue;
     people.add(row.employeeId);
     days += inMonth;
@@ -53,16 +60,18 @@ export function LeaveCalendarTab({
   upcoming,
   upcomingHasMore,
   holidays,
-  summary,
+  weeklyOffDefaults = null,
 }: {
   month: string;
   page: Page<LeaveRow>;
   upcoming: LeaveRow[];
   upcomingHasMore: boolean;
   holidays: HolidayRow[];
-  summary: LeaveSummary | null;
+  weeklyOffDefaults?: WeeklyOffDefault[] | null;
 }) {
   const today = localIsoToday();
+  const dayTitleId = useId();
+  const dayDescriptionId = useId();
   const [view, setView] = useState<CalendarView>("grid");
   const [typeFilter, setTypeFilter] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -80,14 +89,14 @@ export function LeaveCalendarTab({
         .includes(normalizedQuery));
 
   const filteredRows = page.data.filter(matches);
-  const byDate = groupApprovedByDate(filteredRows);
-  const holidayNames = new Map(holidays.map((holiday) => [holiday.date, holiday.name]));
+  const byDate = groupApprovedByDate(filteredRows, weeklyOffDefaults, holidays);
+  const allScopeHolidays = holidays.filter(
+    (holiday) => holiday.scope === undefined || holiday.scope === null || holiday.scope === "all",
+  );
+  const holidayNames = new Map(allScopeHolidays.map((holiday) => [holiday.date, holiday.name]));
   const groups = groupUpcoming(upcoming.filter(matches), today);
 
-  const pulse = pulseOf(page.data, month);
-  const capacity = summary === null ? 0 : summary.activeEmployees * workingDaysInMonth(month);
-  const available = Math.max(capacity - pulse.days, 0);
-  const availablePct = capacity > 0 ? Math.round((available / capacity) * 100) : 100;
+  const pulse = pulseOf(page.data, month, weeklyOffDefaults, holidays);
 
   const holidaysNext = holidays
     .filter((holiday) => holiday.date >= today)
@@ -95,6 +104,9 @@ export function LeaveCalendarTab({
     .slice(0, HOLIDAYS_SHOWN);
   const holidayYear = holidaysNext[0]?.date.slice(0, 4) ?? today.slice(0, 4);
 
+  const hasActiveFilters = typeFilter !== null || normalizedQuery !== "";
+  const timelineTotal = groups.thisWeek.length + groups.nextWeek.length + groups.later.length;
+  const hasVisibleMatches = view === "grid" ? filteredRows.length > 0 : timelineTotal > 0;
   const clearFilters = (
     <button
       type="button"
@@ -196,6 +208,7 @@ export function LeaveCalendarTab({
                 onChange={(event) => setQuery(event.target.value)}
               />
             </div>
+            {hasActiveFilters && hasVisibleMatches ? clearFilters : null}
           </div>
         </div>
         <SectionCard
@@ -224,6 +237,8 @@ export function LeaveCalendarTab({
                 month={month}
                 byDate={byDate}
                 holidayNames={holidayNames}
+                weeklyOffDefaults={weeklyOffDefaults}
+                holidays={holidays}
                 today={today}
                 openDay={openDayModal}
               />
@@ -244,7 +259,12 @@ export function LeaveCalendarTab({
               action={clearFilters}
             />
           ) : (
-            <LeaveTimeline groups={groups} today={today} />
+            <LeaveTimeline
+              groups={groups}
+              today={today}
+              weeklyOffDefaults={weeklyOffDefaults}
+              holidays={holidays}
+            />
           )}
           {view === "timeline" && upcomingHasMore ? (
             <p className={styles.hasMore} role="status">
@@ -270,27 +290,11 @@ export function LeaveCalendarTab({
               <span className={styles.pulseText}>Total days out</span>
             </div>
           </div>
-          {summary === null ? (
-            <p className={styles.meterLine}>
-              <span>The team size is unavailable right now — the availability meter needs it.</span>
-            </p>
-          ) : (
-            <>
-              <div
-                className={styles.meter}
-                role="img"
-                aria-label={`${availablePct}% of the month's working capacity available`}
-              >
-                <div className={styles.meterFill} style={{ width: `${availablePct}%` }} />
-              </div>
-              <p className={styles.meterLine}>
-                <span className={styles.meterPct}>{availablePct}% Available</span>
-                <span>
-                  {available} of {capacity} working days free · {summary.activeEmployees} active
-                </span>
-              </p>
-            </>
-          )}
+          <p className={styles.railNote}>
+            {page.hasMore
+              ? "First 50 approvals only — use Requests for the full month; filters above narrow the grid and timeline."
+              : "Whole month — the filters above narrow the grid and timeline only."}
+          </p>
         </SectionCard>
         <SectionCard
           title="Upcoming Holidays"
@@ -317,7 +321,8 @@ export function LeaveCalendarTab({
                   <span className={styles.holidayBody}>
                     <span className={styles.holidayName}>{holiday.name}</span>
                     <span className={styles.holidayMeta}>
-                      {weekdayName(holiday.date)} · Single Day · All Offices
+                      {weekdayName(holiday.date)} · Single Day ·{" "}
+                      {holiday.scope === "offices" ? "Selected offices" : "All Offices"}
                     </span>
                   </span>
                 </li>
@@ -325,12 +330,19 @@ export function LeaveCalendarTab({
             </ul>
           )}
         </SectionCard>
-        <LeaveBreakdownCard month={month} rows={page.data} />
+        <LeaveBreakdownCard
+          month={month}
+          rows={page.data}
+          weeklyOffDefaults={weeklyOffDefaults}
+          holidays={holidays}
+          truncated={page.hasMore}
+        />
       </div>
       <dialog
         ref={dialogRef}
         className={`${dialogStyles.dialog} ${styles.dayDialog}`}
-        aria-label="Who is away this day"
+        aria-labelledby={openDay !== null ? dayTitleId : undefined}
+        aria-describedby={openDay !== null ? dayDescriptionId : undefined}
         onClick={(event) => {
           if (event.target === dialogRef.current) dialogRef.current?.close();
         }}
@@ -341,6 +353,10 @@ export function LeaveCalendarTab({
             date={openDay}
             byDate={byDate}
             today={today}
+            weeklyOffDefaults={weeklyOffDefaults}
+            holidays={holidays}
+            titleId={dayTitleId}
+            descriptionId={dayDescriptionId}
             close={() => dialogRef.current?.close()}
           />
         ) : null}

@@ -1,5 +1,5 @@
 import { useFetcher } from "react-router";
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
 import {
   AlarmClockCheck,
@@ -130,7 +130,13 @@ function ToggleRow({
  *  something changed. While the type sleeps only the enabled change posts —
  *  a rule drafted before the flip stays in its input and ships when the
  *  type wakes. */
-export function LeaveTypeEditor({ type }: { type: LeaveTypeRow }) {
+export function LeaveTypeEditor({
+  type,
+  onDirtyChange,
+}: {
+  type: LeaveTypeRow;
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
   const fetcher = useFetcher<LeaveActionResult>();
   const formId = useId();
   const monthly = type.accrualMode === "monthly";
@@ -143,10 +149,14 @@ export function LeaveTypeEditor({ type }: { type: LeaveTypeRow }) {
 
   const daysText = days.trim();
   const daysOk = /^\d{1,3}(\.\d{1,2})?$/.test(daysText) && Number(daysText) <= 366;
-  // "1.0" and "1" are the same value — compare numerically.
+  // "1.0" and "1" are the same value — compare numerically. The card's
+  // unsaved marker follows the draft, including an invalid draft that
+  // cannot be submitted yet.
   const daysDirty = hasRate && daysOk && Number(daysText) !== type.accrualDays;
+  const daysDraftDirty =
+    hasRate && (daysText === "" || !daysOk || Number(daysText) !== type.accrualDays);
   const dirty =
-    daysDirty ||
+    daysDraftDirty ||
     carryForward !== type.carryForward ||
     allowOverBalance !== type.allowOverBalance ||
     paid !== type.paid ||
@@ -158,6 +168,13 @@ export function LeaveTypeEditor({ type }: { type: LeaveTypeRow }) {
   const saved = fetcher.data !== undefined && fetcher.data.state === "done";
   const error =
     fetcher.data !== undefined && fetcher.data.state === "error" ? fetcher.data.message : null;
+  const previousDirty = useRef(dirty);
+  const useDirtyLayoutEffect = typeof window === "undefined" ? () => {} : useLayoutEffect;
+  useDirtyLayoutEffect(() => {
+    if (previousDirty.current === dirty) return;
+    previousDirty.current = dirty;
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   const Glyph = CODE_GLYPH[type.code ?? ""] ?? Umbrella;
 

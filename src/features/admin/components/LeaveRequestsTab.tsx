@@ -1,11 +1,13 @@
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { Link, useFetcher, useNavigate } from "react-router";
-import { useRef, useState } from "react";
+import type { FetcherWithComponents } from "react-router";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { LeaveRow, LeaveStatusCounts } from "../companyApi";
 import type { LeaveBalanceRow } from "../leaveApi";
 import type { LeaveSelection, LeaveStatusFilter } from "../leaveLoaders";
 import { LEAVE_STATUSES } from "../leaveLoaders";
+import { Spinner } from "../../../components/ui/Spinner";
 import { leaveRequestsUrl } from "../leaveUrl";
 import {
   leaveDays,
@@ -87,9 +89,43 @@ export function LeaveRequestsTab({
   // a row, so no address means "closed" — a reload is a fresh visit and the
   // card returns. Tapping any row is an explicit ask and reopens it.
   const [cardClosed, setCardClosed] = useState(false);
+  const [decisionNotice, setDecisionNotice] = useState({ seq: 0, message: "" });
+  // The decision and revoke fetchers belong to the tab, not the selected
+  // card: a filtered list drops the card on revalidation, and the fetch
+  // result still has to land to announce the outcome and place focus.
+  const decisionFetcher = useFetcher<LeaveActionResult>();
+  const revokeFetcher = useFetcher<LeaveActionResult>();
+  const lastDecisionData = useRef<LeaveActionResult | undefined>(undefined);
+  const lastRevokeData = useRef<LeaveActionResult | undefined>(undefined);
   // Where keyboard focus lands when the card closes — the list keeps the
   // row taps, so it inherits the dismissal instead of focus dying to body.
+  // A decision that removes the selected row from a filtered queue drops
+  // the card too, so the effect also runs when the selected id changes.
   const listRef = useRef<HTMLElement>(null);
+  const selectionId = selection?.request.id ?? "";
+  const useTabLayoutEffect = typeof window === "undefined" ? () => {} : useLayoutEffect;
+  const reportDecision = (message: string) => {
+    setDecisionNotice((previous) => ({ seq: previous.seq + 1, message }));
+  };
+  useTabLayoutEffect(() => {
+    const data = decisionFetcher.data;
+    if (data === undefined || data === lastDecisionData.current) return;
+    lastDecisionData.current = data;
+    if (data.state === "done" && (data.kind === "approve" || data.kind === "reject")) {
+      reportDecision(data.kind === "approve" ? "Request approved." : "Request declined.");
+    }
+  }, [decisionFetcher.data]);
+  useTabLayoutEffect(() => {
+    const data = revokeFetcher.data;
+    if (data === undefined || data === lastRevokeData.current) return;
+    lastRevokeData.current = data;
+    if (data.state === "done" && data.kind === "revoke") reportDecision("Request revoked.");
+  }, [revokeFetcher.data]);
+  useTabLayoutEffect(() => {
+    if (decisionNotice.seq === 0) return;
+    const active = document.activeElement;
+    if (active === null || active === document.body) listRef.current?.focus();
+  }, [decisionNotice.seq, selectionId]);
 
   const onSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -104,6 +140,15 @@ export function LeaveRequestsTab({
 
   return (
     <div className={styles.layout}>
+      <p
+        key={decisionNotice.seq}
+        className={styles.srOnly}
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {decisionNotice.message}
+      </p>
       <section className={styles.toolbar} aria-label="Request filters">
         <div className={styles.pills} role="group" aria-label="Filter requests by state">
           <Link
@@ -268,7 +313,10 @@ export function LeaveRequestsTab({
 
       {selection !== null && !cardClosed ? (
         <DetailsCard
+          key={selection.request.id}
           selection={selection}
+          fetcher={decisionFetcher}
+          revokeFetcher={revokeFetcher}
           onClose={() => {
             setCardClosed(true);
             listRef.current?.focus();
@@ -284,13 +332,56 @@ export function LeaveRequestsTab({
  *  check, and the decision controls — a pending request gets the note +
  *  Approve/Decline form, an approved one the revoke dialog, a decided one
  *  nothing. The Close button dismisses the card until the next row tap. */
-function DetailsCard({ selection, onClose }: { selection: LeaveSelection; onClose: () => void }) {
+function DetailsCard({
+  selection,
+  fetcher,
+  revokeFetcher,
+  onClose,
+}: {
+  selection: LeaveSelection;
+  fetcher: FetcherWithComponents<LeaveActionResult>;
+  revokeFetcher: FetcherWithComponents<LeaveActionResult>;
+  onClose: () => void;
+}) {
   const { request, balances, coverage } = selection;
-  const fetcher = useFetcher<LeaveActionResult>();
-  const name = request.employeeName ?? request.employeeCode ?? "Unknown";
+  const noteId = useId();
+  const noteHintId = useId();
+  const errorId = useId();
+  const noteRef = useRef<HTMLInputElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
+  const previousStatus = useRef(request.status);
+  const previousError = useRef<string | null>(null);
+  // A result that was already in the shared fetcher when this card mounted
+  // belongs to an earlier card or attempt — never show it here.
+  const initialData = useRef(fetcher.data);
+  const nextData = fetcher.data === initialData.current ? undefined : fetcher.data;
+  const result =
+    nextData !== undefined &&
+    (nextData.requestId === undefined || nextData.requestId === request.id)
+      ? nextData
+      : undefined;
   const busy = fetcher.state !== "idle";
-  const error =
-    fetcher.data !== undefined && fetcher.data.state === "error" ? fetcher.data.message : null;
+  const pendingIntent = busy ? fetcher.formData?.get("intent") : null;
+  const error = result !== undefined && result.state === "error" ? result.message : null;
+  // The guarded isomorphic layout effects avoid SSR warnings and useEffect
+  // (the repo forbids useEffect in feature code).
+  const useCardLayoutEffect = typeof window === "undefined" ? () => {} : useLayoutEffect;
+  useCardLayoutEffect(() => {
+    if (previousStatus.current === request.status) return;
+    previousStatus.current = request.status;
+    const active = document.activeElement;
+    const card = cardRef.current;
+    const shouldFocus =
+      card !== null &&
+      (active === null || active === document.body || active === card || card.contains(active));
+    if (shouldFocus) card.focus();
+  }, [request.status]);
+  useCardLayoutEffect(() => {
+    if (previousError.current === error) return;
+    previousError.current = error;
+    if (error !== null) noteRef.current?.focus();
+  }, [error]);
+  const name = request.employeeName ?? request.employeeCode ?? "Unknown";
 
   const place =
     coverage === null
@@ -300,7 +391,7 @@ function DetailsCard({ selection, onClose }: { selection: LeaveSelection; onClos
         : `in ${coverage.officeName}`;
 
   return (
-    <aside className={styles.card} aria-label="Request details">
+    <aside ref={cardRef} tabIndex={-1} className={styles.card} aria-label="Request details">
       <header className={styles.cardHead}>
         <h2 className={styles.cardTitle}>Request details</h2>
         <div className={styles.headEnd}>
@@ -410,21 +501,30 @@ function DetailsCard({ selection, onClose }: { selection: LeaveSelection; onClos
 
       {request.status === "pending" ? (
         <footer className={styles.decide}>
-          <fetcher.Form method="post" className={styles.decideForm}>
+          <fetcher.Form method="post" className={styles.decideForm} aria-busy={busy || undefined}>
             {/* The action routes on this id — without it the submission is
                 a no-op the list never hears about. */}
             <input type="hidden" name="id" value={request.id} />
+            <label htmlFor={noteId} className={styles.noteLabel}>
+              Decision note (optional)
+            </label>
             <input
+              ref={noteRef}
+              id={noteId}
               type="text"
               name="reason"
               maxLength={500}
-              placeholder="Add an optional approval note…"
-              aria-label="Approval note (sent with whichever decision you pick)"
+              placeholder="Add a note the employee will see…"
+              aria-describedby={error !== null ? `${noteHintId} ${errorId}` : noteHintId}
+              aria-invalid={error !== null ? true : undefined}
               className={styles.note}
               disabled={busy}
             />
+            <p id={noteHintId} className={styles.noteHint}>
+              The employee sees this note with your decision.
+            </p>
             {error ? (
-              <p className={styles.decideError} role="alert">
+              <p id={errorId} className={styles.decideError} role="alert">
                 {error}
               </p>
             ) : null}
@@ -435,8 +535,10 @@ function DetailsCard({ selection, onClose }: { selection: LeaveSelection; onClos
                 value="approve"
                 className={styles.approveBtn}
                 disabled={busy}
+                aria-busy={busy && pendingIntent === "approve" ? true : undefined}
               >
-                Approve Request
+                {busy && pendingIntent === "approve" ? <Spinner size={13} /> : null}
+                {busy && pendingIntent === "approve" ? "Approving…" : "Approve Request"}
               </button>
               <button
                 type="submit"
@@ -444,15 +546,17 @@ function DetailsCard({ selection, onClose }: { selection: LeaveSelection; onClos
                 value="reject"
                 className={styles.declineBtn}
                 disabled={busy}
+                aria-busy={busy && pendingIntent === "reject" ? true : undefined}
               >
-                Decline Request
+                {busy && pendingIntent === "reject" ? <Spinner size={13} /> : null}
+                {busy && pendingIntent === "reject" ? "Declining…" : "Decline Request"}
               </button>
             </div>
           </fetcher.Form>
         </footer>
       ) : request.status === "approved" ? (
         <footer className={styles.decide}>
-          <LeaveRequestActions request={request} />
+          <LeaveRequestActions request={request} fetcher={revokeFetcher} />
         </footer>
       ) : null}
     </aside>
@@ -546,7 +650,7 @@ function BalanceBlock({
         {balance.consumed > 0 ? (
           <>
             {" "}
-            {balance.consumed} {dayWord(balance.consumed)} used this year.
+            {balance.consumed} {dayWord(balance.consumed)} committed this year.
           </>
         ) : null}
         {off ? (
@@ -561,7 +665,7 @@ function BalanceBlock({
   const pct = (days: number) => `${Math.min(Math.max(days / gross, 0), 1) * 100}%`;
   const pending = request !== null && request.status === "pending";
   const requested = pending ? leaveDays(request) : 0;
-  const used = pending
+  const committed = pending
     ? Math.max(gross - remaining - requested, 0)
     : Math.max(gross - remaining, 0);
   // The total's provenance — the parts the backend returns separately
@@ -587,7 +691,7 @@ function BalanceBlock({
         {pending ? (
           <span className={styles.allowRequested} style={{ width: pct(requested) }} />
         ) : null}
-        <span className={styles.allowUsed} style={{ width: pct(used) }} />
+        <span className={styles.allowUsed} style={{ width: pct(committed) }} />
       </div>
       <p className={styles.allowLegend}>
         <span className={styles.legendAfter}>
@@ -595,7 +699,7 @@ function BalanceBlock({
           {pending ? `${dayWord(remaining)} after approval` : `${dayWord(remaining)} remaining`}
         </span>
         <span className={styles.legendRequested}>
-          {pending ? `${requested} requested` : `${used} used`}
+          {pending ? `${requested} requested` : `${committed} committed`}
         </span>
         <span className={styles.legendTotal}>{gross} total allowance</span>
       </p>
