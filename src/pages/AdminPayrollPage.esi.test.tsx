@@ -81,7 +81,7 @@ describe("Payroll: the ESI card", () => {
 
     await waitFor(() =>
       expect(lastSent("/payroll/esi-config", "PUT").body).toEqual({
-        effectiveFrom: istFirstOfMonth(0),
+        effectiveFrom: "2026-11-01",
         covered: true,
         employeeRate: "0.7500",
         employerRate: "3.2500",
@@ -99,10 +99,21 @@ describe("Payroll: the ESI card", () => {
   it("reads a legacy mid-month date as the month the run applies", async () => {
     // Rows saved before month-start dating was enforced can carry a mid-month
     // day; the engine applies them from the next month's first day.
+    payroll.monthStatus.runnableMonth = "2026-12";
     payroll.esiRows = [esiRow({ effectiveFrom: "2026-11-19" })];
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("ESI Deduction");
     expect(esiCard()).toHaveTextContent(`In force from ${fmtDay("2026-12-01")}`);
+  });
+
+  it("leaves a mid-month ESI row scheduled when the salary month starts before it", async () => {
+    payroll.monthStatus.runnableMonth = "2026-11";
+    payroll.esiRows = [esiRow({ effectiveFrom: "2026-11-19" })];
+    renderPayrollAt("/admin/company/payroll?tab=statutory");
+    await screen.findByText("ESI Deduction");
+    expect(esiSwitch().checked).toBe(false);
+    expect(within(esiCard()).getByText("Not deducting")).toBeInTheDocument();
+    expect(esiCard()).toHaveTextContent(`Rules start from ${fmtDay("2026-12-01")}.`);
   });
 
   it("turns ESI off from this salary month, keeping its rules", async () => {
@@ -115,7 +126,7 @@ describe("Payroll: the ESI card", () => {
 
     await waitFor(() =>
       expect(lastSent("/payroll/esi-config", "PUT").body).toEqual({
-        effectiveFrom: istFirstOfMonth(0),
+        effectiveFrom: "2026-11-01",
         covered: false,
         employeeRate: "0.7500",
         employerRate: "3.2500",
@@ -166,7 +177,7 @@ describe("Payroll: the ESI card", () => {
     fireEvent.click(esiSwitch());
     await waitFor(() =>
       expect(lastSent("/payroll/esi-config", "PUT").body).toMatchObject({
-        effectiveFrom: istFirstOfMonth(0),
+        effectiveFrom: "2026-11-01",
         employeeRate: "0.7500",
         wageBase: "basic",
       }),

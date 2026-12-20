@@ -144,6 +144,7 @@ export function AdminPayrollPage() {
         {data.tab === "deductions" ? (
           <DeductionSections
             month={data.salaryMonth}
+            monthKnown={data.salaryMonthKnown}
             overrideAllowed={data.overrideAllowed}
             overrides={data.overrides}
             heads={data.heads}

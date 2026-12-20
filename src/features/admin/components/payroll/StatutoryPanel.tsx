@@ -2,7 +2,8 @@ import { ClipboardCheck, Info, Lock, Search, Users, X } from "lucide-react";
 import { Form, Link, useActionData, useNavigation, useSubmit } from "react-router";
 import { useId, useRef, useState } from "react";
 import type { adminPayrollAction } from "../../payrollAction";
-import { fmtDay, istToday } from "../../format";
+import { fmtDay } from "../../format";
+import { esiEffectiveStart } from "../../esiForm";
 import type { PayrollPfConfigView, PayrollPfExclusionsView } from "../../payrollViews";
 import type { MemberRow } from "../../companyApi";
 import { PAY_BLOCKED_REASON, payRoster, useCallerId } from "../../payPickers";
@@ -24,10 +25,17 @@ import { EmptyState } from "../EmptyState";
 type SliceOf<T> = { ok: true; data: T } | { ok: false };
 
 export function StatutoryPanel({
+  month,
+  monthKnown = true,
   members,
   pfRows,
   pfExclusions,
 }: {
+  /** The company's current salary month: the run resolves a dated row
+   *  against that month's first day, not today's calendar day. */
+  month: string;
+  /** False when the salary-month status failed to load: writes are blocked. */
+  monthKnown?: boolean;
   members: SliceOf<MemberRow[]>;
   pfRows: SliceOf<PayrollPfConfigView[]>;
   pfExclusions: SliceOf<PayrollPfExclusionsView>;
@@ -39,7 +47,10 @@ export function StatutoryPanel({
   // The switch saves itself; until the store answers, the screen shows the
   // value the owner picked. A refusal drops that preview back to the stored
   // policy — the render-phase reset, not an effect (the house idiom).
-  const policy = pfRows.ok ? currentPolicy(pfRows.data) : { covered: false, effectiveFrom: null };
+  const monthStart = `${month}-01`;
+  const policy = pfRows.ok
+    ? currentPolicy(pfRows.data, monthStart)
+    : { covered: false, effectiveFrom: null };
   const [pending, setPending] = useState<boolean | null>(null);
   const [seenResult, setSeenResult] = useState<typeof result>(null);
   if (result !== seenResult) {
@@ -58,6 +69,8 @@ export function StatutoryPanel({
   return (
     <div className={styles.card} data-pf-off={!covered}>
       <PfSettingsSection
+        monthStart={monthStart}
+        monthKnown={monthKnown}
         policy={policy}
         covered={covered}
         busy={saving}
@@ -69,17 +82,20 @@ export function StatutoryPanel({
   );
 }
 
-/** The company's PF policy as the newest dated row, or the BE's default
- *  (nobody deducted) when nothing is set. */
-function currentPolicy(rows: PayrollPfConfigView[]): {
+/** The company's PF policy as the newest dated row that governs the salary
+ *  month, or the BE's default (nobody deducted) when nothing qualifies. */
+function currentPolicy(
+  rows: PayrollPfConfigView[],
+  monthStart: string,
+): {
   covered: boolean;
   effectiveFrom: string | null;
 } {
-  // The policy in force today, never a scheduled future revision: showing a
-  // future row would misstate today's deduction and let a save rewrite it.
-  const today = istToday();
+  // The engine resolves a revision against the salary month's first day. A
+  // mid-month row is first used by the next month's run, so it is not the
+  // policy for this salary month and must not misstate its deduction.
   const latest = rows
-    .filter((row) => row.effectiveFrom <= today)
+    .filter((row) => row.effectiveFrom <= monthStart)
     .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))
     .at(-1);
   return {
@@ -89,21 +105,30 @@ function currentPolicy(rows: PayrollPfConfigView[]): {
 }
 
 function PfSettingsSection({
+  monthStart,
+  monthKnown,
   policy,
   covered,
   busy,
   error,
   onCoveredChange,
 }: {
+  monthStart: string;
+  monthKnown: boolean;
   policy: { covered: boolean; effectiveFrom: string | null };
   covered: boolean;
   busy: boolean;
   error: string | null;
   onCoveredChange: (covered: boolean | null) => void;
 }) {
-  // A change replaces the dated row it starts from, so the policy has one
-  // honest "starts from"; a first save starts today.
-  const effectiveFrom = policy.effectiveFrom ?? istToday();
+  // A switch change is made for this salary month, so it is dated its first
+  // day (the same rule ESI uses): an older revision keeps its history instead
+  // of being rewritten, and the change actually governs this month's run.
+  const effectiveFrom = monthStart;
+  const inForceFrom =
+    policy.effectiveFrom === null
+      ? monthStart
+      : (esiEffectiveStart(policy.effectiveFrom) ?? policy.effectiveFrom);
   // The switch is the whole control: it posts its own state, with no Save.
   const submit = useSubmit();
   const save = (next: boolean) => {
@@ -147,7 +172,7 @@ function PfSettingsSection({
                 type="checkbox"
                 checked={covered}
                 aria-label="Deduct PF from employees who have a PF account number and a UAN"
-                disabled={busy}
+                disabled={busy || !monthKnown}
                 onChange={(event) => save(event.target.checked)}
               />
               <span className={styles.switchTrack} aria-hidden="true" />
@@ -156,7 +181,11 @@ function PfSettingsSection({
         </div>
       </header>
 
-      {busy ? (
+      {!monthKnown ? (
+        <p className={styles.statusLine} role="status">
+          We could not check the current salary month. Reload before changing PF settings.
+        </p>
+      ) : busy ? (
         <p className={styles.statusLine} role="status">
           Saving…
         </p>
@@ -226,7 +255,7 @@ function PfSettingsSection({
             </div>
             <div className={styles.rulesRow}>
               <dt className={styles.rulesTerm}>Starts from</dt>
-              <dd className={styles.rulesValue}>{fmtDay(effectiveFrom)}</dd>
+              <dd className={styles.rulesValue}>{fmtDay(inForceFrom)}</dd>
             </div>
           </dl>
 

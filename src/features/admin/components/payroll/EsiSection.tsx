@@ -3,7 +3,7 @@ import { useActionData, useNavigation, useSubmit } from "react-router";
 import { useId, useRef, useState } from "react";
 import type { adminPayrollAction } from "../../payrollAction";
 import { fmtMoney } from "../../payrollFormat";
-import { fmtDay, istFirstOfMonth } from "../../format";
+import { fmtDay } from "../../format";
 import {
   ESI_ROUNDING_WORDS,
   ESI_WAGE_BASE_WORDS,
@@ -34,10 +34,17 @@ import { LoadFailed } from "../LoadFailed";
 type SliceOf<T> = { ok: true; data: T } | { ok: false };
 
 export function EsiSection({
+  month,
+  monthKnown = true,
   members,
   esiConfig,
   esiExclusions,
 }: {
+  /** The company's current salary month: the run resolves a dated row
+   *  against that month's first day, not today's calendar day. */
+  month: string;
+  /** False when the salary-month status failed to load: writes are blocked. */
+  monthKnown?: boolean;
   members: SliceOf<MemberRow[]>;
   esiConfig: SliceOf<PayrollEsiConfigListView>;
   esiExclusions: SliceOf<PayrollEsiExclusionsView>;
@@ -68,7 +75,7 @@ export function EsiSection({
   // The engine resolves a revision against the salary month's first day, so
   // that is the honest "in force" line — today's date would call a mid-month
   // row current while the run still applies the previous one.
-  const monthStart = istFirstOfMonth(0);
+  const monthStart = `${month}-01`;
   const current = esiPolicyForMonth(rows, monthStart);
   // The first revision still to come: what "scheduled" means everywhere.
   const nextChange =
@@ -132,7 +139,7 @@ export function EsiSection({
                 type="checkbox"
                 checked={covered}
                 aria-label="Deduct ESI from employees who have an ESI number and are covered"
-                disabled={saving}
+                disabled={saving || !monthKnown}
                 onChange={(event) => save(event.target.checked)}
               />
               <span className={styles.switchTrack} aria-hidden="true" />
@@ -141,7 +148,11 @@ export function EsiSection({
         </div>
       </header>
 
-      {saving ? (
+      {!monthKnown ? (
+        <p className={styles.statusLine} role="status">
+          We could not check the current salary month. Reload before changing ESI settings.
+        </p>
+      ) : saving ? (
         <p className={styles.statusLine} role="status">
           Saving…
         </p>

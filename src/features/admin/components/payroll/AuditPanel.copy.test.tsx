@@ -63,14 +63,18 @@ describe("AuditPanel: remaining detail sentences", () => {
             }),
             entry("e-10", "esi_exclusion_set", { excluded: true }),
             entry("e-11", "esi_exclusion_set", { excluded: false }),
+            entry("e-12", "run_override_cleared", {
+              field: "pf_employee",
+              month: "2026-11",
+            }),
           ],
         }}
       />,
     );
 
     for (const sentence of [
-      "Asha V made a change: Employee's PF amount changed to ₹200.00 for 2026-11",
-      "Asha V made a change: Government deduction amount changed to ₹50.00 for 2026-11",
+      "Asha V made a change: Employee's PF amount changed to ₹200.00 for November 2026",
+      "Asha V made a change: Government deduction amount changed to ₹50.00 for November 2026",
       "Asha V made a change: Old name: Old name. New name: New name.",
       "Asha V made a change: Same",
       "Asha V made a change: Series start",
@@ -80,6 +84,7 @@ describe("AuditPanel: remaining detail sentences", () => {
       "Asha V made a change: From 1 Nov 2026 – ESI will not apply to employees.",
       "Asha V made a change: Employee is not covered by ESI.",
       "Asha V made a change: Employee is covered by ESI.",
+      "Asha V made a change: Employee's PF amount reset to the calculated amount for November 2026",
     ]) {
       expect(screen.getAllByText(sentence).length).toBeGreaterThan(0);
     }

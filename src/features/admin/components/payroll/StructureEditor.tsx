@@ -165,6 +165,7 @@ export function StructureEditorCard({
   activeComponents,
   library,
   onSaveState,
+  onCancel,
 }: {
   editor: EditorState;
   setEditor: (next: EditorState | null) => void;
@@ -173,6 +174,8 @@ export function StructureEditorCard({
   activeComponents: SalaryComponentView[];
   library: SalaryComponentView[];
   onSaveState?: (state: EditorSaveState) => void;
+  /** The panel owns the unsaved-draft guard, so Cancel asks it first. */
+  onCancel?: () => void;
 }) {
   const fetcher = useFetcher<typeof adminPayrollAction>();
   const titleId = useId();
@@ -291,8 +294,10 @@ export function StructureEditorCard({
         const amount = normalizeMoney(line.amount);
         if (amount === null) {
           // An empty Amount on a line that carries a stored formula keeps
-          // that formula unchanged — replacement is an explicit act.
-          if (line.storedFormula !== undefined) {
+          // that formula unchanged — replacement is an explicit act. A typed
+          // but invalid amount must block Save rather than silently keeping
+          // the old formula.
+          if (line.storedFormula !== undefined && line.amount.trim() === "") {
             lines.push({ componentId: line.componentId, formula: line.storedFormula });
             continue;
           }
@@ -357,7 +362,10 @@ export function StructureEditorCard({
     if (line.mode === "pinned") {
       if (line.original === undefined) need("restore the details for", line);
     } else if (line.mode === "amount") {
-      if (normalizeMoney(line.amount) === null && line.storedFormula === undefined) {
+      if (
+        normalizeMoney(line.amount) === null &&
+        (line.storedFormula === undefined || line.amount.trim() !== "")
+      ) {
         need("enter an amount for", line);
       }
     } else if (normalizePercent(line.percent) === null) {
@@ -467,122 +475,127 @@ export function StructureEditorCard({
                       "This salary component is turned off.\nPlease turn it on again or remove it from this salary structure."
                     }
                   </span>
-                ) : line.mode === "amount" && line.storedFormula !== undefined ? (
-                  <span className={styles.pinnedNote}>
-                    {`This component already has a saved calculation: ${describeFormula(line.storedFormula, names)}.\nLeave the Amount field empty to keep the existing calculation.\nEnter a new amount if you want to replace it.`}
-                  </span>
                 ) : (
-                  <span className={styles.lineControls}>
-                    <span
-                      className={styles.modes}
-                      role="radiogroup"
-                      aria-label={`${lineLabel} calculation`}
-                    >
-                      <label className={styles.modeLabel}>
-                        <input
-                          className={styles.modeRadio}
-                          type="radio"
-                          name={`${titleId}-mode-${index}`}
-                          checked={line.mode === "amount"}
-                          onChange={() => update(index, { mode: "amount" })}
-                        />
-                        Fixed amount
-                      </label>
-                      <label className={styles.modeLabel}>
-                        <input
-                          className={styles.modeRadio}
-                          type="radio"
-                          name={`${titleId}-mode-${index}`}
-                          checked={line.mode === "formula"}
-                          onChange={() => update(index, { mode: "formula" })}
-                        />
-                        Percentage
-                      </label>
-                    </span>
-                    {line.mode === "amount" ? (
-                      <span className={styles.amountField}>
-                        <TextInput
-                          id={`${titleId}-amount-${index}`}
-                          label={`${lineLabel} amount`}
-                          hideLabel
-                          inputMode="decimal"
-                          value={line.amount}
-                          onChange={(value) => update(index, { amount: value })}
-                          placeholder="20000.00"
-                          maxLength={16}
-                        />
+                  <span className={styles.lineBody}>
+                    {line.mode === "amount" && line.storedFormula !== undefined ? (
+                      <span className={styles.pinnedNote}>
+                        {`This component already has a saved calculation: ${describeFormula(line.storedFormula, names)}.\nLeave the Amount field empty to keep the existing calculation.\nEnter a new amount if you want to replace it.`}
                       </span>
-                    ) : (
-                      <span className={styles.formulaControls}>
-                        <span className={styles.percentField}>
+                    ) : null}
+                    <span className={styles.lineControls}>
+                      <span
+                        className={styles.modes}
+                        role="radiogroup"
+                        aria-label={`${lineLabel} calculation`}
+                      >
+                        <label className={styles.modeLabel}>
+                          <input
+                            className={styles.modeRadio}
+                            type="radio"
+                            name={`${titleId}-mode-${index}`}
+                            checked={line.mode === "amount"}
+                            onChange={() => update(index, { mode: "amount" })}
+                          />
+                          Fixed amount
+                        </label>
+                        <label className={styles.modeLabel}>
+                          <input
+                            className={styles.modeRadio}
+                            type="radio"
+                            name={`${titleId}-mode-${index}`}
+                            checked={line.mode === "formula"}
+                            onChange={() => update(index, { mode: "formula" })}
+                          />
+                          Percentage
+                        </label>
+                      </span>
+                      {line.mode === "amount" ? (
+                        <span className={styles.amountField}>
                           <TextInput
-                            id={`${titleId}-pct-${index}`}
-                            label={`${lineLabel} percentage`}
+                            id={`${titleId}-amount-${index}`}
+                            label={`${lineLabel} amount`}
                             hideLabel
                             inputMode="decimal"
-                            value={line.percent}
-                            onChange={(value) => update(index, { percent: value })}
-                            placeholder="40"
-                            maxLength={6}
-                          />
-                        </span>
-                        <span className={styles.formulaWord}>% of</span>
-                        <span className={styles.baseField}>
-                          <Dropdown
-                            label={`Percent of component for ${lineLabel}`}
-                            hideLabel
-                            controlWidth="full"
-                            placeholder="Choose component…"
-                            searchPlaceholder="Search components…"
-                            options={[
-                              // The native select this replaced carried an
-                              // empty option, which was the only way to take
-                              // back a base picked by mistake.
-                              ...(line.ofComponentId === ""
-                                ? []
-                                : [{ value: "", label: "Clear the base" }]),
-                              ...others.map((other) => ({
-                                value: other.componentId,
-                                label: names.get(other.componentId) ?? "Component",
-                              })),
-                            ]}
-                            noMatchText={() =>
-                              others.length === 0
-                                ? "Add another component above to use as a base."
-                                : "No matching component."
-                            }
-                            value={line.ofComponentId}
-                            onChange={(value) => update(index, { ofComponentId: value })}
-                          />
-                        </span>
-                        <span className={styles.adjustField}>
-                          <Dropdown
-                            label={`Adjustment for ${lineLabel}`}
-                            hideLabel
-                            controlWidth="full"
-                            options={[
-                              { value: "", label: "No change" },
-                              { value: "+", label: "Add a fixed amount" },
-                              { value: "-", label: "Subtract a fixed amount" },
-                            ]}
-                            value={line.adjust}
-                            onChange={(value) => update(index, { adjust: value as "" | "+" | "-" })}
-                          />
-                        </span>
-                        {line.adjust !== "" ? (
-                          <TextInput
-                            id={`${titleId}-adj-${index}`}
-                            label={`${lineLabel} extra amount`}
-                            hideLabel
-                            inputMode="decimal"
-                            value={line.adjustValue}
-                            onChange={(value) => update(index, { adjustValue: value })}
-                            placeholder="1000.00"
+                            value={line.amount}
+                            onChange={(value) => update(index, { amount: value })}
+                            placeholder="20000.00"
                             maxLength={16}
                           />
-                        ) : null}
-                      </span>
-                    )}
+                        </span>
+                      ) : (
+                        <span className={styles.formulaControls}>
+                          <span className={styles.percentField}>
+                            <TextInput
+                              id={`${titleId}-pct-${index}`}
+                              label={`${lineLabel} percentage`}
+                              hideLabel
+                              inputMode="decimal"
+                              value={line.percent}
+                              onChange={(value) => update(index, { percent: value })}
+                              placeholder="40"
+                              maxLength={6}
+                            />
+                          </span>
+                          <span className={styles.formulaWord}>% of</span>
+                          <span className={styles.baseField}>
+                            <Dropdown
+                              label={`Percent of component for ${lineLabel}`}
+                              hideLabel
+                              controlWidth="full"
+                              placeholder="Choose component…"
+                              searchPlaceholder="Search components…"
+                              options={[
+                                // The native select this replaced carried an
+                                // empty option, which was the only way to take
+                                // back a base picked by mistake.
+                                ...(line.ofComponentId === ""
+                                  ? []
+                                  : [{ value: "", label: "Clear the base" }]),
+                                ...others.map((other) => ({
+                                  value: other.componentId,
+                                  label: names.get(other.componentId) ?? "Component",
+                                })),
+                              ]}
+                              noMatchText={() =>
+                                others.length === 0
+                                  ? "Add another component above to use as a base."
+                                  : "No matching component."
+                              }
+                              value={line.ofComponentId}
+                              onChange={(value) => update(index, { ofComponentId: value })}
+                            />
+                          </span>
+                          <span className={styles.adjustField}>
+                            <Dropdown
+                              label={`Adjustment for ${lineLabel}`}
+                              hideLabel
+                              controlWidth="full"
+                              options={[
+                                { value: "", label: "No change" },
+                                { value: "+", label: "Add a fixed amount" },
+                                { value: "-", label: "Subtract a fixed amount" },
+                              ]}
+                              value={line.adjust}
+                              onChange={(value) =>
+                                update(index, { adjust: value as "" | "+" | "-" })
+                              }
+                            />
+                          </span>
+                          {line.adjust !== "" ? (
+                            <TextInput
+                              id={`${titleId}-adj-${index}`}
+                              label={`${lineLabel} extra amount`}
+                              hideLabel
+                              inputMode="decimal"
+                              value={line.adjustValue}
+                              onChange={(value) => update(index, { adjustValue: value })}
+                              placeholder="1000.00"
+                              maxLength={16}
+                            />
+                          ) : null}
+                        </span>
+                      )}
+                    </span>
                   </span>
                 )}
                 {/* The row's own figure, so a wrong line is visible before the
@@ -659,7 +672,7 @@ export function StructureEditorCard({
             <button
               type="button"
               className={styles.quietButton}
-              onClick={() => setEditor(null)}
+              onClick={() => (onCancel ? onCancel() : setEditor(null))}
               disabled={busy}
             >
               Cancel

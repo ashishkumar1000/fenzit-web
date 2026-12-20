@@ -43,9 +43,9 @@ describe("Payroll: the audit tab", () => {
     ];
     renderPayrollAt("/admin/company/payroll?tab=audit");
     await screen.findByText("Salary calculation completed");
-    expect(screen.getByText(/2026-11 – 5 salary slips created./)).toBeTruthy();
+    expect(screen.getByText(/November 2026 – 5 salary slips created./)).toBeTruthy();
     expect(screen.getByText("Month locked")).toBeTruthy();
-    expect(screen.getByText(/2026-10/)).toBeTruthy();
+    expect(screen.getByText(/October 2026/)).toBeTruthy();
     expect(screen.getByText(/Festival bonus – ₹5,000.00/)).toBeTruthy();
     expect(screen.getByText(/made a change for Asha V/)).toBeTruthy();
     expect(screen.getByText(/TDS changed to ₹12,000.00/)).toBeTruthy();
@@ -98,7 +98,9 @@ describe("Payroll: the audit tab", () => {
     expect(screen.queryByText(/Salary component added: /)).toBeNull();
     expect(screen.getByText(/Advance$/)).toBeTruthy();
     expect(screen.getByText(/Festival bonus – ₹5,000.00/)).toBeTruthy();
-    expect(screen.getByText(/2026-10 – the run executor stopped before finishing/)).toBeTruthy();
+    expect(
+      screen.getByText(/October 2026 – the run executor stopped before finishing/),
+    ).toBeTruthy();
   });
 
   it("shows a divisor change old → new and keeps the legacy rows readable", async () => {
@@ -147,8 +149,8 @@ describe("Payroll: the audit tab", () => {
     expect(screen.getByText("State government rules updated")).toBeTruthy();
     expect(screen.getByText(/Marked as updated/)).toBeTruthy();
     // The lock's issue date comes from the backend's company-local day.
-    expect(screen.getByText(/2026-11 – Payslips issued 1 Dec 2026/)).toBeTruthy();
-    expect(screen.getByText(/2026-10$/)).toBeTruthy();
+    expect(screen.getByText(/November 2026 – Payslips issued 1 Dec 2026/)).toBeTruthy();
+    expect(screen.getByText(/October 2026$/)).toBeTruthy();
     expect(screen.queryByText(/Payslips issued not-a-date/)).toBeNull();
   });
 

@@ -123,6 +123,9 @@ export type PayrollData =
       esiExclusions: Slice<PayrollEsiExclusionsView>;
       /** The month a one-off government-deduction change applies to. */
       salaryMonth: string;
+      /** False when the salary-month status could not be read: statutory
+       *  switch writes are blocked rather than dated off a calendar guess. */
+      salaryMonthKnown: boolean;
       /** False when the month is locked or its status could not be read: a
        *  one-off change then has no month it could safely land on. */
       overrideAllowed: boolean;
@@ -260,6 +263,7 @@ export async function adminPayrollLoader({ request }: LoaderFunctionArgs): Promi
           isOwner,
           /** The month a one-off government-deduction change applies to. */
           salaryMonth,
+          salaryMonthKnown: current.ok,
           /** A locked month cannot re-run, and a month whose status failed to
            *  read is not a month to write to. */
           overrideAllowed: current.ok && !current.data.locked,

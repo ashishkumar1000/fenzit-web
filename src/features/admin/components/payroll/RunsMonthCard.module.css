@@ -26,6 +26,7 @@
 }
 
 .titleRow {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -72,12 +73,13 @@
 .tooltip {
   position: absolute;
   inset-block-start: calc(100% + 10px);
-  inset-inline-start: 0;
+  inset-inline-start: auto;
+  inset-inline-end: 0;
   z-index: 30;
   display: grid;
   gap: var(--space-2);
   inline-size: max-content;
-  max-inline-size: min(360px, 78vw);
+  max-inline-size: min(360px, calc(100vw - 32px));
   padding: var(--space-4);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
@@ -101,7 +103,8 @@
   content: "";
   position: absolute;
   inset-block-start: -5px;
-  inset-inline-start: 14px;
+  inset-inline-start: auto;
+  inset-inline-end: 14px;
   inline-size: 9px;
   block-size: 9px;
   background: var(--color-surface-card);
@@ -115,6 +118,22 @@
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
+}
+
+@media (max-width: 900px) {
+  .infoWrap {
+    position: static;
+  }
+
+  .tooltip {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    max-inline-size: 100%;
+  }
+
+  .tooltip::before {
+    display: none;
+  }
 }
 
 .tooltipHead {

@@ -402,9 +402,20 @@ function answerGet(path: string, pathname: string, method: string): Response | u
   if (/\/members\/[^/]+\/employment$/.test(pathname)) {
     const userId = pathname.split("/")[4];
     const row_ = payroll.employment[userId];
-    return row_ === undefined
-      ? jsonResponse({ error_code: "RESOURCE_NOT_FOUND", message: "gone" }, 404)
-      : jsonResponse(row_);
+    if (row_ === undefined) {
+      return jsonResponse({ error_code: "RESOURCE_NOT_FOUND", message: "gone" }, 404);
+    }
+    if (method === "PATCH") {
+      const sent = sentRequests().at(-1)?.body as Record<string, unknown> | undefined;
+      const next = { ...row_ } as Record<string, unknown>;
+      for (const [key, value] of Object.entries(sent ?? {})) {
+        if (key === "userId") continue;
+        next[key] = value === null ? null : String(value);
+      }
+      payroll.employment[userId] = next as unknown as EmploymentView;
+      return jsonResponse(next);
+    }
+    return jsonResponse(row_);
   }
   void path;
   return undefined;

@@ -3,6 +3,7 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { CircleStop, Pencil, Play, Trash2 } from "lucide-react";
 import type { adminPayrollAction } from "../../payrollAction";
 import { fmtDay } from "../../format";
+import { esiEffectiveStart } from "../../esiForm";
 import { fmtMoney } from "../../payrollFormat";
 import type { DeductionHeadView } from "../../payrollViews";
 import { Spinner } from "../../../../components/ui/Spinner";
@@ -25,6 +26,11 @@ const HEADS_EMPTY_TITLE = "No deductions yet.";
 const HEADS_EMPTY_GUIDANCE =
   "Add your first deduction and it will apply from the month you choose.";
 
+/** The first salary month a stored date governs, matching the run engine. */
+function appliedFrom(day: string): string {
+  return esiEffectiveStart(day) ?? day;
+}
+
 type HeadsSlice = { ok: true; data: DeductionHeadView[] } | { ok: false };
 
 export function DeductionsPanel({ heads }: { heads: HeadsSlice }) {
@@ -46,7 +52,7 @@ export function DeductionsPanel({ heads }: { heads: HeadsSlice }) {
     {
       text: head.kind === "percent" ? `${trimPercent(head.amount)}%` : fmtMoney(head.amount),
     },
-    { text: head.effectiveFrom, quiet: true },
+    { text: fmtDay(appliedFrom(head.effectiveFrom)), quiet: true },
     { text: head.active ? "Active" : "Stopped", status: true },
     {
       text: "Actions",
@@ -57,7 +63,8 @@ export function DeductionsPanel({ heads }: { heads: HeadsSlice }) {
     <div className={styles.card}>
       <div className={styles.panelHead}>
         <p className={styles.panelLede}>
-          We take these after PF and ESI. The latest saved rule is the one that applies.
+          We take these after PF and ESI. The latest saved rule is the one that applies. A rule
+          applies from the first salary month whose first day is on or after its start date.
         </p>
         <HeadDialog className={styles.addButton} name="Add deduction" trigger="Add deduction" />
       </div>
@@ -142,7 +149,7 @@ function RowActions({
   head: DeductionHeadView;
   siblings: DeductionHeadView[];
 }) {
-  const revision = `${head.name} from ${head.effectiveFrom}`;
+  const revision = `${head.name} from ${fmtDay(appliedFrom(head.effectiveFrom))}`;
   return (
     <span className={styles.actions}>
       {head.active ? (
@@ -180,7 +187,7 @@ function ResumeControl({ head }: { head: DeductionHeadView }) {
       <button
         type="submit"
         className={styles.iconButton}
-        aria-label={`Resume ${head.name} from ${head.effectiveFrom}`}
+        aria-label={`Resume ${head.name} from ${fmtDay(appliedFrom(head.effectiveFrom))}`}
         title="Resume"
         disabled={busy}
       >
@@ -213,11 +220,13 @@ function deleteHint(head: DeductionHeadView, siblings: DeductionHeadView[]): str
   ];
   if (older?.active === true) {
     lines.push(
-      `Months from ${fmtDay(older.effectiveFrom)} will use the older rule (${figureOf(older)}).`,
+      `Months from ${fmtDay(appliedFrom(older.effectiveFrom))} will use the older rule (${figureOf(older)}).`,
     );
   }
   if (newer !== undefined) {
-    lines.push(`Months before ${fmtDay(newer.effectiveFrom)} will no longer deduct it.`);
+    lines.push(
+      `Months before ${fmtDay(appliedFrom(newer.effectiveFrom))} will no longer deduct it.`,
+    );
   } else if (older?.active !== true) {
     lines.push("No rule with this name will apply after it is removed.");
   }
@@ -253,7 +262,7 @@ function StopControl({ head }: { head: DeductionHeadView }) {
           dialogRef.current?.showModal();
         }}
         aria-haspopup="dialog"
-        aria-label={`Stop ${head.name} from ${head.effectiveFrom}`}
+        aria-label={`Stop ${head.name} from ${fmtDay(appliedFrom(head.effectiveFrom))}`}
         title="Stop"
       >
         <CircleStop size={15} aria-hidden="true" />
@@ -270,7 +279,7 @@ function StopControl({ head }: { head: DeductionHeadView }) {
           <input type="hidden" name="intent" value="head-deactivate" />
           <input type="hidden" name="headId" value={head.id} />
           <h3 id={titleId} className={dialogStyles.dialogTitle}>
-            Stop "{head.name}" from {fmtDay(head.effectiveFrom)}?
+            Stop "{head.name}" from {fmtDay(appliedFrom(head.effectiveFrom))}?
           </h3>
           <p className={dialogStyles.dialogHint}>
             {
@@ -339,7 +348,7 @@ function DeleteControl({
           dialogRef.current?.showModal();
         }}
         aria-haspopup="dialog"
-        aria-label={`Delete ${head.name} from ${head.effectiveFrom}`}
+        aria-label={`Delete ${head.name} from ${fmtDay(appliedFrom(head.effectiveFrom))}`}
         title="Delete"
       >
         <Trash2 size={15} aria-hidden="true" />
@@ -356,7 +365,7 @@ function DeleteControl({
           <input type="hidden" name="intent" value="head-delete" />
           <input type="hidden" name="headId" value={head.id} />
           <h3 id={titleId} className={dialogStyles.dialogTitle}>
-            Delete "{head.name}" from {fmtDay(head.effectiveFrom)}?
+            Delete "{head.name}" from {fmtDay(appliedFrom(head.effectiveFrom))}?
           </h3>
           <p className={dialogStyles.dialogHint}>{hint}</p>
           <label className={dialogStyles.switchRow}>

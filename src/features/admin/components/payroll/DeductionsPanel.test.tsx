@@ -49,6 +49,16 @@ describe("Deductions panel: first run", () => {
     expect(screen.queryByText(EMPTY_GUIDANCE)).toBeNull();
   });
 
+  it("shows the first salary month a mid-month head actually governs", () => {
+    renderRouted(
+      <DeductionsPanel heads={{ ok: true, data: [head({ effectiveFrom: "2026-04-20" })] }} />,
+    );
+    expect(screen.getByText("1 May 2026")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Stop Professional Tax from 1 May 2026" }),
+    ).toBeInTheDocument();
+  });
+
   it("lists a stopped head too — the tab is history, not a filter", () => {
     renderRouted(<DeductionsPanel heads={{ ok: true, data: [head({ active: false })] }} />);
     expect(screen.getByText("Professional Tax")).toBeInTheDocument();
@@ -67,7 +77,7 @@ describe("Deductions panel: refused row actions", () => {
     actionResult({ kind: "head-resume", state: "error", message: "Resume refused." });
     renderRouted(<DeductionsPanel heads={{ ok: true, data: [head({ active: false })] }} />);
     fireEvent.click(
-      screen.getByRole("button", { name: "Resume Professional Tax from 2026-04-01" }),
+      screen.getByRole("button", { name: "Resume Professional Tax from 1 Apr 2026" }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent("Resume refused.");
   });
@@ -75,7 +85,7 @@ describe("Deductions panel: refused row actions", () => {
   it("shows a refused stop inside the stop dialog", async () => {
     actionResult({ kind: "head-deactivate", state: "error", message: "Stop refused." });
     renderRouted(<DeductionsPanel heads={{ ok: true, data: [head()] }} />);
-    fireEvent.click(screen.getByRole("button", { name: "Stop Professional Tax from 2026-04-01" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stop Professional Tax from 1 Apr 2026" }));
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Stop deduction" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Stop refused.");
@@ -85,7 +95,7 @@ describe("Deductions panel: refused row actions", () => {
     actionResult({ kind: "head-delete", state: "error", message: "Delete refused." });
     renderRouted(<DeductionsPanel heads={{ ok: true, data: [head()] }} />);
     fireEvent.click(
-      screen.getByRole("button", { name: "Delete Professional Tax from 2026-04-01" }),
+      screen.getByRole("button", { name: "Delete Professional Tax from 1 Apr 2026" }),
     );
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Delete deduction" }));

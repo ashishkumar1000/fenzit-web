@@ -130,6 +130,18 @@
   grid-area: body;
 }
 
+.lineBody {
+  grid-area: body;
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.lineBody .pinnedNote,
+.lineBody .lineControls {
+  grid-area: auto;
+}
+
 .lineControls {
   display: flex;
   align-items: center;

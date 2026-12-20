@@ -7,7 +7,7 @@ import {
   renderPayrollAt,
   setUpPayrollPageTests,
 } from "../testing/payrollPageKit";
-import { fmtDay, istToday } from "../features/admin/format";
+import { fmtDay } from "../features/admin/format";
 import { row, team } from "../testing/employeesPageKit";
 
 const pfSwitch = () =>
@@ -81,7 +81,7 @@ describe("Payroll: the statutory tab", () => {
     expect((dialog as HTMLDialogElement).open).toBe(false);
   });
 
-  it("saves the flipped policy on the switch, against its starting row", async () => {
+  it("saves the flipped policy on the switch, dated this salary month's start", async () => {
     payroll.pfRows = [config(true)];
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("PF Deduction");
@@ -94,7 +94,7 @@ describe("Payroll: the statutory tab", () => {
 
     await waitFor(() =>
       expect(lastSent("/payroll/pf-config", "PUT").body).toEqual({
-        effectiveFrom: "2026-09-01",
+        effectiveFrom: "2026-11-01",
         covered: false,
       }),
     );
@@ -102,7 +102,7 @@ describe("Payroll: the statutory tab", () => {
     expect(screen.queryByRole("button", { name: /Save PF Deduction/ })).toBeNull();
   });
 
-  it("starts a first policy today", async () => {
+  it("starts a first policy with this salary month's start", async () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("PF Deduction");
 
@@ -112,17 +112,17 @@ describe("Payroll: the statutory tab", () => {
 
     await waitFor(() =>
       expect(lastSent("/payroll/pf-config", "PUT").body).toEqual({
-        effectiveFrom: istToday(),
+        effectiveFrom: "2026-11-01",
         covered: true,
       }),
     );
   });
 
-  it("names the date a first policy will start from", async () => {
+  it("names the salary month's start date a first policy will start from", async () => {
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("PF Deduction");
     fireEvent.click(screen.getByRole("button", { name: "PF rules" }));
-    expect(screen.getByRole("dialog")).toHaveTextContent(`Starts from${fmtDay(istToday())}`);
+    expect(screen.getByRole("dialog")).toHaveTextContent(`Starts from${fmtDay("2026-11-01")}`);
   });
 
   it("opens the roster in one modal and saves the changed employees", async () => {
@@ -323,7 +323,7 @@ describe("Payroll: the statutory tab", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/Only the company owner/);
   });
 
-  it("shows the policy in force today, not a scheduled future revision", async () => {
+  it("shows the policy in force for this salary month, not a scheduled future revision", async () => {
     payroll.pfRows = [config(true, "2026-09-01"), config(false, "2099-01-01")];
     renderPayrollAt("/admin/company/payroll?tab=statutory");
     await screen.findByText("PF Deduction");
@@ -332,7 +332,7 @@ describe("Payroll: the statutory tab", () => {
     fireEvent.click(pfSwitch());
     await waitFor(() =>
       expect(lastSent("/payroll/pf-config", "PUT").body).toEqual({
-        effectiveFrom: "2026-09-01",
+        effectiveFrom: "2026-11-01",
         covered: false,
       }),
     );

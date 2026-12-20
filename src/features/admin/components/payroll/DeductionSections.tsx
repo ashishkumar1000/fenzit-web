@@ -18,7 +18,6 @@ import type {
 } from "../../payrollViews";
 import type { MemberRow } from "../../companyApi";
 import type { RunOverrideRowView } from "../../payrollRunApi";
-import { istFirstOfMonth, istToday } from "../../format";
 import { esiPolicyForMonth } from "../../esiForm";
 import { StatutoryPanel } from "./StatutoryPanel";
 import { EsiSection } from "./EsiSection";
@@ -60,13 +59,12 @@ const SECTIONS: ReadonlyArray<{
   },
 ];
 
-/** A PF revision is in force today when the newest dated row at or before
- *  today is covered; no rows means PF is off. */
-function pfIsOn(rows: PayrollPfConfigView[]): boolean {
-  const today = istToday();
+/** A PF revision is in force for the salary month when the newest dated row
+ *  at or before that month's first day is covered; no rows means PF is off. */
+function pfIsOn(rows: PayrollPfConfigView[], monthStart: string): boolean {
   return (
     rows
-      .filter((row) => row.effectiveFrom <= today)
+      .filter((row) => row.effectiveFrom <= monthStart)
       .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))
       .at(-1)?.covered ?? false
   );
@@ -74,6 +72,7 @@ function pfIsOn(rows: PayrollPfConfigView[]): boolean {
 
 export function DeductionSections({
   month,
+  monthKnown = true,
   overrideAllowed,
   overrides,
   heads,
@@ -85,6 +84,8 @@ export function DeductionSections({
 }: {
   /** The salary month a one-off government deduction would apply to. */
   month: string;
+  /** False when the salary month status failed to load. */
+  monthKnown?: boolean;
   /** The month can take a one-off change (unlocked, and its status read). */
   overrideAllowed: boolean;
   /** The month's existing overrides, for the dialog's review list. */
@@ -100,9 +101,10 @@ export function DeductionSections({
   const current = SECTIONS.find((section) => section.key === selected) ?? SECTIONS[0];
   // A section reads as turned off when nothing in it will deduct. A failed
   // read is not "off": the section below shows its retry.
-  const pfOn = pfRows.ok ? pfIsOn(pfRows.data) : true;
+  const monthStart = `${month}-01`;
+  const pfOn = pfRows.ok ? pfIsOn(pfRows.data, monthStart) : true;
   const esiOn = esiConfig.ok
-    ? (esiPolicyForMonth(esiConfig.data.rows, istFirstOfMonth(0))?.covered ?? false)
+    ? (esiPolicyForMonth(esiConfig.data.rows, monthStart)?.covered ?? false)
     : true;
   const statutoryOn = pfOn || esiOn;
   const nonStatutoryOn = heads.ok ? heads.data.some((head) => head.active) : true;
@@ -173,8 +175,20 @@ export function DeductionSections({
         {selected === "statutory" ? (
           <>
             <div className={styles.statutoryGrid}>
-              <StatutoryPanel members={members} pfRows={pfRows} pfExclusions={pfExclusions} />
-              <EsiSection members={members} esiConfig={esiConfig} esiExclusions={esiExclusions} />
+              <StatutoryPanel
+                month={month}
+                monthKnown={monthKnown}
+                members={members}
+                pfRows={pfRows}
+                pfExclusions={pfExclusions}
+              />
+              <EsiSection
+                month={month}
+                monthKnown={monthKnown}
+                members={members}
+                esiConfig={esiConfig}
+                esiExclusions={esiExclusions}
+              />
             </div>
             {members.ok && overrideAllowed ? (
               <div className={styles.overrideCard}>

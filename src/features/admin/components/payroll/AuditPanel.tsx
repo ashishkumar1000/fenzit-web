@@ -29,6 +29,7 @@ const ACTION_LABELS: Record<string, string> = {
   month_locked: "Month locked",
   month_approved: "Month approved",
   run_override_set: "Government deduction amount changed",
+  run_override_cleared: "Government deduction amount reset",
   offcycle_staged: "Extra payment added",
   offcycle_repeat_staged: "Repeating extra payment added",
   offcycle_repeat_cancelled: "Repeating extra payment cancelled",
@@ -81,7 +82,15 @@ function detailsLine(
       : typeof value === "number" && Number.isFinite(value)
         ? fmtMoney(String(value))
         : "";
-  const month = (value: unknown): string => (typeof value === "string" ? value : "");
+  const month = (value: unknown): string => (typeof value === "string" ? fmtMonthHead(value) : "");
+  const overrideField = (value: unknown): string =>
+    value === "tds"
+      ? "TDS"
+      : value === "esi_employee"
+        ? "Employee's ESI amount"
+        : value === "pf_employee"
+          ? "Employee's PF amount"
+          : "Government deduction amount";
   /** An effective date as "1 Oct 2026"; anything else as sent. A raw
    *  2027-01-01 in the history reads as a machine date, not a date. */
   const dayOrRaw = (value: unknown): string =>
@@ -104,17 +113,10 @@ function detailsLine(
           : "";
       return [month(details.month), issued].filter((part) => part !== "").join(" – ");
     }
-    case "run_override_set": {
-      const changed =
-        details.field === "tds"
-          ? "TDS"
-          : details.field === "esi_employee"
-            ? "Employee's ESI amount"
-            : details.field === "pf_employee"
-              ? "Employee's PF amount"
-              : "Government deduction amount";
-      return `${changed} changed to ${money(details.amount)} for ${month(details.month)}`;
-    }
+    case "run_override_set":
+      return `${overrideField(details.field)} changed to ${money(details.amount)} for ${month(details.month)}`;
+    case "run_override_cleared":
+      return `${overrideField(details.field)} reset to the calculated amount for ${month(details.month)}`;
     case "offcycle_staged": {
       const signed = money(details.amount);
       const label = String(details.label ?? "");

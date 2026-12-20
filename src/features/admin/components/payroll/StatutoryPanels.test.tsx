@@ -40,6 +40,7 @@ describe("StatutoryPanel: failed reads and empty/nameless rosters", () => {
   it("renders the failed card when the members read is not ok", () => {
     renderRouted(
       <StatutoryPanel
+        month="2026-12"
         members={{ ok: false }}
         pfRows={{ ok: true, data: [] }}
         pfExclusions={{ ok: true, data: EMPTY_PF }}
@@ -51,6 +52,7 @@ describe("StatutoryPanel: failed reads and empty/nameless rosters", () => {
   it("names the empty pay roster in the exclusions dialog", () => {
     renderRouted(
       <StatutoryPanel
+        month="2026-12"
         members={{ ok: true, data: [] }}
         pfRows={{ ok: true, data: [COVERED] }}
         pfExclusions={{ ok: true, data: EMPTY_PF }}
@@ -65,10 +67,96 @@ describe("StatutoryPanel: failed reads and empty/nameless rosters", () => {
     ).toBeTruthy();
   });
 
+  it("resolves PF against the salary month's first day, not today", () => {
+    renderRouted(
+      <StatutoryPanel
+        month="2026-12"
+        members={{ ok: true, data: [] }}
+        pfRows={{
+          ok: true,
+          data: [
+            {
+              effectiveFrom: "2026-12-16",
+              covered: true,
+              updatedAt: "2026-12-16T00:00:00Z",
+            },
+          ],
+        }}
+        pfExclusions={{ ok: true, data: EMPTY_PF }}
+      />,
+    );
+    expect(
+      screen.getByLabelText("Deduct PF from employees who have a PF account number and a UAN"),
+    ).not.toBeChecked();
+    expect(screen.getByText("Not deducting")).toBeTruthy();
+  });
+
+  it("shows a legacy mid-month PF row as starting from the resolved month start", () => {
+    renderRouted(
+      <StatutoryPanel
+        month="2026-12"
+        members={{ ok: true, data: [] }}
+        pfRows={{
+          ok: true,
+          data: [
+            {
+              effectiveFrom: "2026-11-19",
+              covered: true,
+              updatedAt: "2026-11-19T00:00:00Z",
+            },
+          ],
+        }}
+        pfExclusions={{ ok: true, data: EMPTY_PF }}
+      />,
+    );
+    expect(
+      screen.getByLabelText("Deduct PF from employees who have a PF account number and a UAN"),
+    ).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "PF rules" }));
+    expect(screen.getByRole("dialog").textContent).toContain("Starts from1 Dec 2026");
+  });
+
+  it("blocks PF and ESI switch writes when the salary month status is unknown", () => {
+    renderRouted(
+      <>
+        <StatutoryPanel
+          month="2026-12"
+          monthKnown={false}
+          members={{ ok: true, data: [] }}
+          pfRows={{ ok: true, data: [] }}
+          pfExclusions={{ ok: true, data: EMPTY_PF }}
+        />
+        <EsiSection
+          month="2026-12"
+          monthKnown={false}
+          members={{ ok: true, data: [] }}
+          esiConfig={{ ok: true, data: ESI_CONFIG }}
+          esiExclusions={{
+            ok: true,
+            data: {
+              membershipIds: [],
+              configuredMembershipIds: [],
+              missingEsiNumberMembershipIds: [],
+            },
+          }}
+        />
+      </>,
+    );
+    expect(
+      screen.getByLabelText("Deduct PF from employees who have a PF account number and a UAN"),
+    ).toBeDisabled();
+    expect(
+      screen.getByLabelText("Deduct ESI from employees who have an ESI number and are covered"),
+    ).toBeDisabled();
+    expect(screen.getByText(/could not check the current salary month.*PF settings/)).toBeTruthy();
+    expect(screen.getByText(/could not check the current salary month.*ESI settings/)).toBeTruthy();
+  });
+
   it("initialises a nameless roster row with a question-mark avatar", () => {
     const nameless = { ...member("u-a", "Asha V", "m-a"), name: null } as MemberRow;
     renderRouted(
       <StatutoryPanel
+        month="2026-12"
         members={{ ok: true, data: [nameless] }}
         pfRows={{ ok: true, data: [COVERED] }}
         pfExclusions={{
@@ -118,6 +206,63 @@ describe("DeductionSections: the override card only when the month allows it", (
     renderRouted(sections(true));
     expect(screen.getByText("Change a government deduction")).toBeTruthy();
   });
+
+  const sectionProps = {
+    month: "2026-11",
+    overrideAllowed: true,
+    overrides: { ok: true as const, data: [] },
+    heads: { ok: true as const, data: [] },
+    members: { ok: true as const, data: [] },
+    pfExclusions: { ok: true as const, data: EMPTY_PF },
+    esiConfig: { ok: true as const, data: ESI_CONFIG },
+    esiExclusions: {
+      ok: true as const,
+      data: {
+        membershipIds: [],
+        configuredMembershipIds: [],
+        missingEsiNumberMembershipIds: [],
+      },
+    },
+  };
+  const governmentCard = () => screen.getByRole("button", { name: /Government Deductions/ });
+
+  it("does not call the government section active for a mid-month row before the salary month", () => {
+    renderRouted(
+      <DeductionSections
+        {...sectionProps}
+        pfRows={{
+          ok: true,
+          data: [
+            {
+              effectiveFrom: "2026-11-15",
+              covered: true,
+              updatedAt: "2026-11-15T00:00:00Z",
+            },
+          ],
+        }}
+      />,
+    );
+    expect(governmentCard().textContent).not.toContain("Showing below");
+  });
+
+  it("calls the government section active when a row governs this salary month", () => {
+    renderRouted(
+      <DeductionSections
+        {...sectionProps}
+        pfRows={{
+          ok: true,
+          data: [
+            {
+              effectiveFrom: "2026-11-01",
+              covered: true,
+              updatedAt: "2026-11-01T00:00:00Z",
+            },
+          ],
+        }}
+      />,
+    );
+    expect(governmentCard().textContent).toContain("Showing below");
+  });
 });
 
 describe("Statutory exclusions: a checkbox change before the dialog seeds drafts", () => {
@@ -125,6 +270,7 @@ describe("Statutory exclusions: a checkbox change before the dialog seeds drafts
     const configured = { ...member("u-a", "Asha V", "m-a"), isOwner: false } as MemberRow;
     renderRouted(
       <StatutoryPanel
+        month="2026-12"
         members={{ ok: true, data: [configured] }}
         pfRows={{ ok: true, data: [COVERED] }}
         pfExclusions={{
@@ -141,6 +287,7 @@ describe("Statutory exclusions: a checkbox change before the dialog seeds drafts
     const configured = { ...member("u-a", "Asha V", "m-a"), isOwner: false } as MemberRow;
     renderRouted(
       <EsiSection
+        month="2026-12"
         members={{ ok: true, data: [configured] }}
         esiConfig={{
           ok: true,
@@ -186,6 +333,7 @@ describe("EsiSection: rules dialog holds its cancel while saving", () => {
     const configured = { ...member("u-a", "Asha V", "m-a"), isOwner: false } as MemberRow;
     renderRouted(
       <EsiSection
+        month="2026-12"
         members={{ ok: true, data: [configured] }}
         esiConfig={{
           ok: true,

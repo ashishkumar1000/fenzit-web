@@ -145,6 +145,20 @@ describe("Structure editor: a draft the owner has typed", () => {
     expect(screen.queryByDisplayValue("32000")).toBeNull();
   });
 
+  it("asks before Cancel throws away a dirty draft, and Discard closes the editor", () => {
+    renderPanel();
+    typeAnAmount();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("heading", { name: QUESTION })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(screen.getByDisplayValue("32000")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(screen.queryByDisplayValue("32000")).toBeNull();
+    expect(screen.getByRole("button", { name: "Add Salary Structure" })).toBeInTheDocument();
+  });
+
   it("a clean editor moves with no question at all", async () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Add Salary Structure" }));

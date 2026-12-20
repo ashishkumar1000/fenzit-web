@@ -67,6 +67,8 @@ export function StructuresPanel({
   const [saveState, setSaveState] = useState<EditorSaveState>("idle");
   /** A different employee waiting behind the "discard?" question. */
   const [pendingEmployee, setPendingEmployee] = useState<string | null>(null);
+  /** Cancel clicked on a dirty editor, waiting behind the same question. */
+  const [pendingEditorClose, setPendingEditorClose] = useState(false);
   const editorRef = useRef<HTMLDivElement | null>(null);
   const stripRef = useRef<HTMLFieldSetElement | null>(null);
   /** Set for the picker's own `navigate()`, so the blocker does not read the
@@ -123,6 +125,14 @@ export function StructuresPanel({
     setEditor(null);
     setBaseline(null);
     setSaveState("idle");
+    setPendingEditorClose(false);
+  };
+  const requestCloseEditor = (): void => {
+    if (dirty) {
+      setPendingEditorClose(true);
+      return;
+    }
+    discardDraft();
   };
   const openEmployee = (userId: string): void => {
     discardDraft();
@@ -243,6 +253,15 @@ export function StructuresPanel({
           openEmployee(next);
         }}
       />
+    ) : pendingEditorClose ? (
+      <UnsavedDialog
+        title="Discard unsaved changes?"
+        body={unsavedCopy("close the editor")}
+        leaveLabel="Discard"
+        stayLabel="Keep editing"
+        onStay={() => setPendingEditorClose(false)}
+        onLeave={discardDraft}
+      />
     ) : null;
 
   if (!members.ok || !components.ok) {
@@ -348,6 +367,7 @@ export function StructuresPanel({
                 setViewed({ employeeId: editor.employeeId, from: editor.effectiveFrom });
               }
             }}
+            onCancel={requestCloseEditor}
           />
         ) : (
           <>

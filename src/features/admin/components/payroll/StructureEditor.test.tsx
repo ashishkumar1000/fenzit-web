@@ -233,6 +233,47 @@ describe("Structure editor: draft guidance and save contract", () => {
     });
   });
 
+  it("renders an amount field for a stored deep formula and replaces it when entered", async () => {
+    const deep: FormulaNode = {
+      kind: "binary",
+      op: "*",
+      left: { kind: "component", componentId: BASIC_ID },
+      right: { kind: "const", value: 2 },
+    };
+    payroll.structures["u-a"] = [revision("2026-09-01", { formula: deep, amount: null })];
+    renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
+    await screen.findByText("Salary revisions");
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    const amountField = await screen.findByLabelText("Basic salary amount");
+    fireEvent.change(amountField, { target: { value: "25000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Salary Structure" }));
+    await screen.findByText("Salary Structure Saved");
+    expect(lastSent("/members/u-a/salary-structures", "PUT").body).toEqual({
+      effectiveFrom: "2026-09-01",
+      lines: [{ componentId: BASIC_ID, amount: "25000.00" }],
+    });
+  });
+
+  it("blocks Save when a stored-formula line carries a non-empty invalid amount", async () => {
+    const deep: FormulaNode = {
+      kind: "binary",
+      op: "*",
+      left: { kind: "component", componentId: BASIC_ID },
+      right: { kind: "const", value: 2 },
+    };
+    payroll.structures["u-a"] = [revision("2026-09-01", { formula: deep, amount: null })];
+    renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");
+    await screen.findByText("Salary revisions");
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const amountField = await screen.findByLabelText("Basic salary amount");
+    fireEvent.change(amountField, { target: { value: "abc" } });
+    expect(
+      (screen.getByRole("button", { name: "Save Salary Structure" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(screen.getByText(/Enter an amount for Basic salary before saving/)).toBeTruthy();
+  });
+
   it("marks a Basic-flagged component whose name does not say so", async () => {
     payroll.components = [payrollComponent("c-base", "Base pay", true)];
     renderPayrollAt("/admin/company/payroll?tab=structures&employee=u-a");

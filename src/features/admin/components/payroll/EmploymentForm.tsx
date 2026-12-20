@@ -91,42 +91,67 @@ export function EmploymentForm({
   const [values, setValues] = useState<Record<EmploymentField, string>>(() =>
     seedValues(employment),
   );
+  // The values the form last saved (or opened with). Dirty checks compare
+  // against this, not the stale initial prop, so edits made after a save stay
+  // saveable and guarded.
+  const [baseline, setBaseline] = useState<Record<EmploymentField, string>>(() =>
+    seedValues(employment),
+  );
   const [section, setSection] = useState<EmploymentSection>(initialSection);
   const [errors, setErrors] = useState<EmploymentErrors>({});
   // A server refusal belongs to the values that were sent. Editing clears it
   // by remembering which answer was dismissed, without touching the fetcher.
   const [clearedSaveData, setClearedSaveData] = useState<unknown>(undefined);
+  const [seenDone, setSeenDone] = useState<unknown>(undefined);
   const [focusField, setFocusField] = useState<EmploymentField | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const keepEditingRef = useRef<HTMLButtonElement>(null);
+  const submittedRef = useRef<Record<EmploymentField, string> | null>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const prompted = useRef(false);
   const tabRefs = useRef<Partial<Record<EmploymentSection, HTMLButtonElement | null>>>({});
 
   const busy = save.state !== "idle";
-  const done = save.data?.state === "done";
   const error =
     save.data !== clearedSaveData && save.data?.state === "error" ? save.data.message : null;
   const notFound = save.data?.state === "not-found";
+  const baselineView: EmploymentView = { ...employment, ...baseline };
 
   const dirtyFields = EMPLOYMENT_FIELDS.filter(
-    (field) => values[field].trim() !== asText(employment[field]),
+    (field) => values[field].trim() !== asText(baseline[field]),
   );
   const dirtyTotal = dirtyFields.length;
+  const done = save.data?.state === "done" && save.data !== clearedSaveData && dirtyTotal === 0;
   const dirtyFor = (key: EmploymentSection): number =>
     SECTION_FIELDS[key].filter((field) => dirtyFields.includes(field)).length;
-  const codeCleared = employment.employeeCode !== "" && values.employeeCode.trim() === "";
+  const codeCleared = asText(baseline.employeeCode) !== "" && values.employeeCode.trim() === "";
   // ESI is deducted only with a 10-digit number; an empty field is fine, a
   // partial one is not, so the save waits for a complete number.
   const esiError = esiNumberError(values.esiNumber);
   // Only warn when the change is real: an employee who never had a joining
   // date is not being taken out of payroll by this edit.
-  const joinDateCleared = asText(employment.joinDate) !== "" && values.joinDate.trim() === "";
+  const joinDateCleared = asText(baseline.joinDate) !== "" && values.joinDate.trim() === "";
   const visibleErrors: EmploymentErrors = { ...errors };
   if (codeCleared) visibleErrors.employeeCode = "The employee code cannot be cleared.";
   const errorCountFor = (key: EmploymentSection): number =>
     SECTION_FIELDS[key].filter((field) => visibleErrors[field] !== undefined).length;
   const errorCount = EMPLOYMENT_FIELDS.filter((field) => visibleErrors[field] !== undefined).length;
+
+  useEffect(() => {
+    if (save.data?.state !== "done" || save.data === seenDone) return;
+    setSeenDone(save.data);
+    const saved = seedValues(save.data.employment);
+    setBaseline(saved);
+    // Keystrokes typed while the save was in flight belong to the next edit,
+    // never overwritten by the response.
+    setValues((current) => {
+      const submitted = submittedRef.current;
+      const unchanged =
+        submitted !== null &&
+        EMPLOYMENT_FIELDS.every((field) => current[field] === submitted[field]);
+      return unchanged ? saved : current;
+    });
+  }, [save.data, seenDone]);
 
   useEffect(() => {
     if (focusField === null || !SECTION_FIELDS[section].includes(focusField)) return;
@@ -216,7 +241,7 @@ export function EmploymentForm({
   };
 
   const submit = (): void => {
-    const found = validateEmployment(values, employment);
+    const found = validateEmployment(values, baselineView);
     const firstSection = EMPLOYMENT_SECTIONS.find((key) =>
       SECTION_FIELDS[key].some((field) => found[field] !== undefined),
     );
@@ -238,9 +263,10 @@ export function EmploymentForm({
       const next = values[field].trim();
       // Only the fields that differ ride the request — the BE's tri-state
       // contract: absent = leave alone, empty = clear.
-      if (next !== asText(employment[field])) body.set(field, next);
+      if (next !== asText(baseline[field])) body.set(field, next);
     }
     if (body.has("employeeCode") && body.get("employeeCode") === "") return;
+    submittedRef.current = { ...values };
     void save.submit(body, { method: "post", action: EMPLOYMENT_RESOURCE_PATH });
   };
 

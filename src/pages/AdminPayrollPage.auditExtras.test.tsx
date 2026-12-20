@@ -136,6 +136,6 @@ describe("Audit: extra-payment actions", () => {
       entry("recovery_carried", { membershipId: "m-u-a", month: "2026-11", amount: "500.00" }),
     ]);
     expect(screen.getByText("Recovery carried to the next salary")).toBeTruthy();
-    expect(screen.getByText(/Asha V – 2026-11 – ₹500.00/)).toBeTruthy();
+    expect(screen.getByText(/Asha V – November 2026 – ₹500.00/)).toBeTruthy();
   });
 });

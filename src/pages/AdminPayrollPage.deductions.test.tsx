@@ -37,6 +37,24 @@ describe("Payroll: deduction heads", () => {
     }
   });
 
+  it("disables statutory switches when the salary-month status fails to load", async () => {
+    payroll.refusals = {
+      "GET /payroll/months/current": {
+        status: 500,
+        body: { error_code: "INTERNAL_ERROR", message: "boom" },
+      },
+    };
+    renderPayrollAt("/admin/company/payroll?tab=deductions");
+    await screen.findByText("PF Deduction");
+    expect(
+      screen.getByLabelText("Deduct PF from employees who have a PF account number and a UAN"),
+    ).toBeDisabled();
+    expect(
+      screen.getByLabelText("Deduct ESI from employees who have an ESI number and are covered"),
+    ).toBeDisabled();
+    expect(screen.getByText(/could not check the current salary month.*PF settings/)).toBeTruthy();
+  });
+
   it("renders flat and percent rows with their basis", async () => {
     payroll.heads = [
       {
@@ -150,7 +168,7 @@ describe("Payroll: deduction heads", () => {
     const dialog = await screen.findByRole("dialog");
     // Name and start date read as fixed values, not as fields.
     expect(within(dialog).getByText("Professional tax")).toBeTruthy();
-    expect(within(dialog).getByText("2026-04-01")).toBeTruthy();
+    expect(within(dialog).getByText("1 Apr 2026")).toBeTruthy();
     expect(within(dialog).queryByLabelText("Deduction name")).toBeNull();
     fireEvent.change(within(dialog).getByLabelText("Amount per month"), {
       target: { value: "250" },

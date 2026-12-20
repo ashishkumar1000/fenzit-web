@@ -180,8 +180,8 @@ describe("Audit panel: the compact row", () => {
   it("keeps the whole sentence available from the row, not only what fits", () => {
     renderAudit();
     const lock = rowControls()[0];
-    expect(lock?.getAttribute("title")).toContain("2026-11");
-    expect(lock?.textContent).toContain("2026-11");
+    expect(lock?.getAttribute("title")).toContain("November 2026");
+    expect(lock?.textContent).toContain("November 2026");
   });
 
   it("keeps a clipped label recoverable on hover", () => {
@@ -219,7 +219,7 @@ describe("Audit panel: the compact row", () => {
       }),
     ]);
     expect(screen.getByText("Month approved")).toBeInTheDocument();
-    expect(screen.getByText(/made a change for Ravi Kumar: 2026-11/)).toBeInTheDocument();
+    expect(screen.getByText(/made a change for Ravi Kumar: November 2026/)).toBeInTheDocument();
     expect(screen.queryByText(/payroll\./)).toBeNull();
   });
 
@@ -294,7 +294,7 @@ describe("Audit panel: the compact row", () => {
       }),
     ]);
     expect(rowControls()[0]?.getAttribute("title")).toContain(
-      "Employee's ESI amount changed to ₹150.00 for 2026-11",
+      "Employee's ESI amount changed to ₹150.00 for November 2026",
     );
   });
 

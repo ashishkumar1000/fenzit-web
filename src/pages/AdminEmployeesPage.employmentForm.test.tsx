@@ -3,9 +3,11 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import {
   lastSent,
   payroll,
+  payrollStandard,
   renderPayrollAt,
   setUpPayrollPageTests,
 } from "../testing/payrollPageKit";
+import { sentRequests, setRespond } from "../testing/fetchMock";
 
 // The employment form's remaining interaction contract on the profile dialog:
 // the four-section rail wraps with ArrowLeft/ArrowUp and jumps with Home/End,
@@ -94,6 +96,94 @@ describe("Employees: employment form keyboard and dialog semantics", () => {
       bankAccountNumber: "123456789",
       ifscCode: "HDFC0001234",
       bankName: "HDFC Bank",
+    });
+  });
+
+  it("keeps edits made after a save saveable, guarded, and sends only the new change", async () => {
+    await openDialog();
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(screen.getByLabelText("Designation"), {
+      target: { value: "Field manager" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await screen.findByText(/Saved\. The profile now shows/);
+    expect((screen.getByLabelText("Designation") as HTMLInputElement).value).toBe("Field manager");
+
+    // Edit a second field after the save: Save returns and the draft is dirty
+    // against the saved baseline, not the original record.
+    fireEvent.click(screen.getByRole("tab", { name: /^Bank/ }));
+    fireEvent.change(screen.getByLabelText("Bank name"), {
+      target: { value: "HDFC Bank" },
+    });
+    const save = within(dialog).getByRole("button", { name: "Save" });
+    expect(save).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText("Discard your changes?")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(lastSent("/members/u-a/employment", "PATCH").body).toEqual({
+        bankName: "HDFC Bank",
+      }),
+    );
+  });
+
+  it("keeps the post-save joining-date warning and guard active when clearing it", async () => {
+    payroll.employment["u-a"] = { ...payroll.employment["u-a"], joinDate: null };
+    await openDialog();
+    fireEvent.change(screen.getByLabelText("Joining date"), {
+      target: { value: "2026-01-01" },
+    });
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+    await screen.findByText(/Saved\. The profile now shows/);
+    expect((screen.getByLabelText("Joining date") as HTMLInputElement).value).toBe("2026-01-01");
+
+    fireEvent.change(screen.getByLabelText("Joining date"), { target: { value: "" } });
+    expect(screen.getByText("This employee will be left out of salary runs.")).toBeTruthy();
+  });
+
+  it("preserves edits typed while a save is in flight and saves them next", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let held = false;
+    setRespond(async (url) => {
+      const last = sentRequests().at(-1);
+      if (!held && last?.method === "PATCH" && url.includes("/employment")) {
+        held = true;
+        await gate;
+      }
+      return payrollStandard(url);
+    });
+    await openDialog();
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(screen.getByLabelText("Designation"), {
+      target: { value: "Field manager" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(sentRequests().some((request) => request.method === "PATCH")).toBe(true),
+    );
+    fireEvent.change(screen.getByLabelText("Designation"), {
+      target: { value: "Later manager" },
+    });
+    release();
+    await waitFor(() =>
+      expect(within(dialog).queryByRole("button", { name: "Saving…" })).toBeNull(),
+    );
+    expect((screen.getByLabelText("Designation") as HTMLInputElement).value).toBe("Later manager");
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Save" })).toBeTruthy());
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(
+        sentRequests().filter(
+          (request) => request.method === "PATCH" && request.url.includes("/employment"),
+        ),
+      ).toHaveLength(2),
+    );
+    expect(lastSent("/members/u-a/employment", "PATCH").body).toEqual({
+      designation: "Later manager",
     });
   });
 
