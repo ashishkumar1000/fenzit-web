@@ -94,7 +94,9 @@ export function AdminHolidaysPage() {
   const selfName = data.selfName;
   const monthParam = searchParams.get("month");
   const month =
-    monthParam && isMonth(monthParam) ? monthParam : `${year}-${istToday().slice(5, 7)}`;
+    monthParam && isMonth(monthParam) && monthParam.startsWith(`${year}-`)
+      ? monthParam
+      : `${year}-${istToday().slice(5, 7)}`;
   const today = istToday();
   // BE ships the year's holidays date-ascending; sort defensively anyway so
   // the banner, lists and finder never depend on the wire order.
@@ -169,6 +171,7 @@ export function AdminHolidaysPage() {
             to={`?year=${candidate}`}
             className={styles.yearChip}
             data-active={String(candidate) === year}
+            aria-current={String(candidate) === year ? "page" : undefined}
             preventScrollReset
           >
             {candidate}
@@ -227,32 +230,41 @@ export function AdminHolidaysPage() {
                     {day}
                   </span>
                 ))}
-                {monthCells(month).map((cell, index) =>
-                  cell === null ? (
-                    <span key={`blank-${index}`} />
-                  ) : (
+                {monthCells(month).map((cell, index) => {
+                  if (cell === null) return <span key={`blank-${index}`} />;
+                  const holiday = holidayByDate.get(cell.date);
+                  const isToday = cell.date === today;
+                  const isOff = isWeeklyOffDate(data.overview.weeklyOffDefaults, cell.date);
+                  const label = [
+                    `${cell.day} ${monthLabel(month)}`,
+                    isToday ? "today" : null,
+                    isOff ? "weekly off" : null,
+                    holiday ? `holiday: ${holiday.name}` : null,
+                  ]
+                    .filter((part): part is string => part !== null)
+                    .join(", ");
+                  return (
                     <button
                       key={cell.date}
                       type="button"
                       className={styles.cell}
-                      data-today={cell.date === today}
-                      data-off={isWeeklyOffDate(data.overview.weeklyOffDefaults, cell.date)}
-                      data-holiday={holidayByDate.has(cell.date)}
+                      data-today={isToday}
+                      data-off={isOff}
+                      data-holiday={holiday !== undefined}
+                      aria-label={label}
+                      aria-current={isToday ? "date" : undefined}
                       onFocus={(event) => revealCalendarCell(event.currentTarget)}
                       onClick={() => openDate(cell.date)}
                     >
                       <span className={styles.cellDay}>{cell.day}</span>
-                      {holidayByDate.has(cell.date) ? (
-                        <span
-                          className={styles.cellHoliday}
-                          title={holidayByDate.get(cell.date)!.name}
-                        >
-                          ● {holidayByDate.get(cell.date)!.name}
+                      {holiday !== undefined ? (
+                        <span className={styles.cellHoliday} title={holiday.name}>
+                          ● {holiday.name}
                         </span>
                       ) : null}
                     </button>
-                  ),
-                )}
+                  );
+                })}
               </div>
               <footer className={styles.calFoot}>
                 <span className={styles.legend}>
@@ -350,13 +362,17 @@ export function AdminHolidaysPage() {
                   </p>
                 </div>
                 <div className={styles.bannerCount}>
-                  <span className={styles.bannerIn}>IN</span>
-                  <span className={styles.bannerDays}>
-                    {countdownLabel(banner.date, today) === "Today"
-                      ? "0"
-                      : String(Math.max(0, daysUntil(today, banner.date)))}
-                  </span>
-                  <span className={styles.bannerIn}>DAYS</span>
+                  {countdownLabel(banner.date, today) === "Today" ? (
+                    <span className={styles.bannerToday}>TODAY</span>
+                  ) : (
+                    <>
+                      <span className={styles.bannerIn}>IN</span>
+                      <span className={styles.bannerDays}>
+                        {String(Math.max(0, daysUntil(today, banner.date)))}
+                      </span>
+                      <span className={styles.bannerIn}>DAYS</span>
+                    </>
+                  )}
                 </div>
               </section>
             ) : null}
@@ -380,40 +396,42 @@ export function AdminHolidaysPage() {
                 <p className={styles.empty}>No upcoming holidays.</p>
               ) : (
                 <ul className={styles.rows}>
-                  {upcoming.slice(0, 4).map((holiday) => (
-                    <li key={holiday.id} className={styles.row}>
-                      <span className={styles.dayBlock}>
-                        <span className={styles.dayMon}>{monthShort(holiday.date)}</span>
-                        <span className={styles.dayNum}>{holiday.date.slice(8, 10)}</span>
-                      </span>
-                      <span className={styles.rowBody}>
-                        <strong className={styles.rowName}>{holiday.name}</strong>
-                        <small className={styles.muted}>
-                          {weekdayNameOf(holiday.date)} ·{" "}
-                          {employeesOff(
-                            holiday,
-                            data.overview.offices,
-                            data.overview.unassignedCount,
-                          )}{" "}
-                          get the day off
-                        </small>
-                        <small className={styles.officeTag}>
-                          {holiday.scope === "offices"
-                            ? officeNames(holiday.officeIds ?? [], data.overview)
-                            : "All Offices"}
-                        </small>
-                      </span>
-                      <span className={styles.rowActions}>
-                        <button
-                          type="button"
-                          className={styles.linkish}
-                          onClick={() => setModal({ date: holiday.date, holiday })}
-                        >
-                          Edit
-                        </button>
-                      </span>
-                    </li>
-                  ))}
+                  {upcoming.slice(0, 4).map((holiday) => {
+                    const off = employeesOff(
+                      holiday,
+                      data.overview.offices,
+                      data.overview.unassignedCount,
+                    );
+                    return (
+                      <li key={holiday.id} className={styles.row}>
+                        <span className={styles.dayBlock}>
+                          <span className={styles.dayMon}>{monthShort(holiday.date)}</span>
+                          <span className={styles.dayNum}>{holiday.date.slice(8, 10)}</span>
+                        </span>
+                        <span className={styles.rowBody}>
+                          <strong className={styles.rowName}>{holiday.name}</strong>
+                          <small className={styles.muted}>
+                            {weekdayNameOf(holiday.date)} · {off} get
+                            {off === 1 ? "s" : ""} the day off
+                          </small>
+                          <small className={styles.officeTag}>
+                            {holiday.scope === "offices"
+                              ? officeNames(holiday.officeIds ?? [], data.overview)
+                              : "All Offices"}
+                          </small>
+                        </span>
+                        <span className={styles.rowActions}>
+                          <button
+                            type="button"
+                            className={styles.linkish}
+                            onClick={() => setModal({ date: holiday.date, holiday })}
+                          >
+                            Edit
+                          </button>
+                        </span>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </section>

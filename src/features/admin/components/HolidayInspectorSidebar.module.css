@@ -3,19 +3,38 @@
 
 .sidebar {
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0 0 0 auto;
+  margin: 0;
   width: min(420px, 100vw);
-  background: var(--color-surface-card);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: none;
   border-left: 1px solid var(--color-border-subtle);
+  border-radius: 0;
+  background: var(--color-surface-card);
+  color: var(--color-text-strong);
   box-shadow: -16px 0 48px rgba(17, 24, 39, 0.14);
   padding: var(--space-5) var(--space-5);
-  display: flex;
-  flex-direction: column;
   gap: var(--space-3);
   overflow-y: auto;
+  overflow-x: hidden;
   z-index: 30;
+}
+
+.sidebar[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar::backdrop {
+  background: var(--color-scrim);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.sidebar:modal {
+  overscroll-behavior: contain;
 }
 
 .top {
@@ -39,6 +58,11 @@
 }
 
 .editDate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
   border: none;
   background: none;
   padding: 2px var(--space-1);
@@ -51,6 +75,11 @@
 }
 
 .close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
   border: none;
   background: none;
   font-size: var(--font-size-xl);
@@ -65,29 +94,42 @@
   background: var(--color-surface-sunken);
 }
 
+.editDate:disabled,
+.close:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .dateTitle {
   margin: 0;
+  min-width: 0;
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-snug);
+  overflow-wrap: anywhere;
 }
 
 .dateLine {
   margin: 0;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
   font-size: var(--font-size-sm);
   flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 
 .holidayDot {
+  min-width: 0;
+  max-width: 100%;
   color: var(--color-primary);
   font-weight: var(--font-weight-semibold);
   background: var(--color-primary-soft);
   border-radius: 999px;
   padding: var(--space-1) var(--space-2);
+  overflow-wrap: anywhere;
 }
 
 .muted {
@@ -96,10 +138,12 @@
 }
 
 .card {
+  min-width: 0;
   border: 1px solid var(--color-border-subtle);
   border-radius: 12px;
   padding: var(--space-3) var(--space-4);
   background: var(--color-surface-page);
+  overflow-wrap: anywhere;
 }
 
 .cardHead {
@@ -129,12 +173,14 @@
   margin: var(--space-2) 0 0;
   font-size: var(--font-size-sm);
   color: var(--color-text-body);
+  overflow-wrap: anywhere;
 }
 
 .cardLine {
   margin: var(--space-2) 0 0;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
 }
 
 .sectionTitle {
@@ -215,6 +261,7 @@
 
 .nextName {
   font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
 }
 
 .foot {
@@ -231,6 +278,11 @@
 }
 
 .deleteButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
   border: 1px solid var(--palette-red-200);
   background: var(--color-surface-card);
   color: var(--color-danger);
@@ -243,6 +295,11 @@
 }
 
 .primaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
   border: none;
   background: var(--color-primary);
   color: var(--color-text-on-color);
@@ -271,6 +328,7 @@
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--color-text-body);
+  overflow-wrap: anywhere;
 }
 
 .confirmRow {
@@ -279,6 +337,27 @@
   justify-content: space-between;
   gap: var(--space-2);
   width: 100%;
+}
+
+.editDate:focus-visible,
+.close:focus-visible,
+.deleteButton:focus-visible,
+.primaryButton:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .officeChip,
+  .tag {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media print {
+  .sidebar[open] {
+    display: none;
+  }
 }
 
 /* An inline lucide glyph sits on the text baseline; nudge it level. */

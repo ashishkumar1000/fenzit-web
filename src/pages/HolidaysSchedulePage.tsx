@@ -6,7 +6,7 @@ import {
   useNavigation,
   useSearchParams,
 } from "react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { adminHolidayScheduleLoader } from "../features/admin/holidayLoaders";
 import {
   RegionTableSkeleton,
@@ -28,6 +28,7 @@ import {
   weekdayNameOf,
 } from "../features/admin/holidaysMath";
 import { istToday } from "../features/admin/format";
+import { isShortMonth } from "../features/admin/leaveDateMath";
 import styles from "./HolidaysSchedulePage.module.css";
 import { HolidaysUnavailable } from "../features/admin/components/HolidaysUnavailable";
 import { Download, Pencil, Printer } from "lucide-react";
@@ -72,6 +73,11 @@ export function HolidaysSchedulePage() {
     navigation.state === "loading" &&
     navigation.location?.pathname === location.pathname &&
     navigation.location?.search !== location.search;
+  // Set when a row opens the inspector so closing it can put focus back on
+  // that row once it mounts again. Native <dialog> restoration cannot do
+  // this: the route revalidation swaps the table for its skeleton first.
+  const focusReturnDate = useRef<string | null>(null);
+  const openInspectDate = data.state === "ok" ? (data.inspect?.date ?? null) : null;
 
   if (data.state === "failed") {
     return <HolidaysUnavailable tab="list" message="The holiday schedule could not load." />;
@@ -87,7 +93,8 @@ export function HolidaysSchedulePage() {
     (rawOffice === "all" || overview.offices.some((o) => o.officeId === rawOffice))
       ? rawOffice
       : "all";
-  const month = searchParams.get("month") ?? "all";
+  const rawMonth = searchParams.get("month");
+  const month = rawMonth !== null && isShortMonth(rawMonth) ? rawMonth : "all";
 
   const officeNames = new Map(overview.offices.map((o) => [o.officeId, o.name]));
   // BE ships the year's holidays date-ascending; sort defensively anyway so
@@ -122,6 +129,7 @@ export function HolidaysSchedulePage() {
   };
 
   const openInspect = (date: string) => {
+    focusReturnDate.current = date;
     const next = new URLSearchParams(searchParams);
     next.set("inspect", date);
     navigate(`?${next.toString()}`, { preventScrollReset: true });
@@ -240,6 +248,7 @@ export function HolidaysSchedulePage() {
                   type="button"
                   className={styles.pill}
                   data-on={office === "all"}
+                  aria-pressed={office === "all"}
                   onClick={() => setParam("office", "all")}
                 >
                   All Offices
@@ -250,6 +259,7 @@ export function HolidaysSchedulePage() {
                     type="button"
                     className={styles.pill}
                     data-on={office === o.officeId}
+                    aria-pressed={office === o.officeId}
                     onClick={() => setParam("office", o.officeId)}
                   >
                     {o.name}
@@ -264,6 +274,7 @@ export function HolidaysSchedulePage() {
                   type="button"
                   className={styles.pill}
                   data-on={month === "all"}
+                  aria-pressed={month === "all"}
                   onClick={() => setParam("month", "all")}
                 >
                   All
@@ -274,6 +285,7 @@ export function HolidaysSchedulePage() {
                     type="button"
                     className={styles.pill}
                     data-on={month === key}
+                    aria-pressed={month === key}
                     onClick={() => setParam("month", key)}
                   >
                     {MONTH_NAMES[index].slice(0, 3)}
@@ -317,7 +329,19 @@ export function HolidaysSchedulePage() {
                     {group.rows.map((holiday) => (
                       <tr
                         key={holiday.id}
+                        ref={(node) => {
+                          if (
+                            node !== null &&
+                            !regionPending &&
+                            openInspectDate === null &&
+                            focusReturnDate.current === holiday.date
+                          ) {
+                            focusReturnDate.current = null;
+                            node.focus();
+                          }
+                        }}
                         className={styles.row}
+                        data-holiday-date={holiday.date}
                         tabIndex={0}
                         onClick={() => openInspect(holiday.date)}
                         onKeyDown={(event) => {

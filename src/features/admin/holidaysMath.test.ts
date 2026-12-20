@@ -216,4 +216,24 @@ describe("icsFor (the Export Calendar output)", () => {
     );
     expect(withoutDescription).not.toContain("DESCRIPTION:");
   });
+
+  it("normalizes CRLF and bare CR before escaping (no raw CR left inside a content line)", () => {
+    const ics = icsFor(
+      [
+        {
+          id: "h5",
+          date: "2026-12-25",
+          name: "QA HOLIDAY — ICS\r\nLine2",
+          description: "line1\r\nline2\rline3; comma, semi\\",
+          scope: "all",
+          officeIds: [],
+        },
+      ],
+      stamp,
+    );
+    expect(ics).toContain("SUMMARY:QA HOLIDAY — ICS\\nLine2");
+    expect(ics).toContain("DESCRIPTION:line1\\nline2\\nline3\\; comma\\, semi\\\\");
+    // The only CRs left are the RFC line separators between content lines.
+    expect(ics.replace(/\r\n/g, "")).not.toContain("\r");
+  });
 });

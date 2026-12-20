@@ -38,6 +38,10 @@ export function HolidayModal({
 }) {
   const editing = seed.holiday !== undefined;
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  const closingRef = useRef(false);
+  const errorFocusPending = useRef(false);
   const titleId = useId();
   const fetcher = useFetcher<HolidayActionResult>();
   const busy = fetcher.state !== "idle";
@@ -60,6 +64,8 @@ export function HolidayModal({
   };
 
   const close = () => {
+    if (closingRef.current) return;
+    closingRef.current = true;
     dialogRef.current?.close();
     onClose();
   };
@@ -68,9 +74,11 @@ export function HolidayModal({
   // mount effect is the showModal() call — the native `open` attribute would
   // skip the backdrop, the focus trap and the inert background. Guarded:
   // StrictMode double-runs mount effects and showModal() on an already-open
-  // dialog throws (same guard as RejectDialog/JobSettingsDialog).
+  // dialog throws (same guard as RejectDialog/JobSettingsDialog). showModal()
+  // focuses the first focusable (Close), so focus the name field explicitly.
   useEffect(() => {
     if (dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal();
+    nameRef.current?.focus();
   }, []);
 
   // A done create/update closes the sheet (the page action revalidates the
@@ -79,12 +87,30 @@ export function HolidayModal({
     if (fetcher.data?.state === "done") onClose();
   }, [fetcher.data, onClose]);
 
+  // Disabling the submit button during the fetch drops focus to BODY; once
+  // the failed response lands, put focus on the error alert (inside the
+  // dialog) so keyboard/SR users keep their place.
+  useEffect(() => {
+    if (fetcher.state !== "idle") {
+      errorFocusPending.current = true;
+      return;
+    }
+    if (error !== null && errorFocusPending.current) {
+      errorFocusPending.current = false;
+      errorRef.current?.focus();
+    }
+  }, [error, fetcher.state]);
+
   return (
     <dialog
       ref={dialogRef}
       className={styles.dialog}
       aria-labelledby={titleId}
-      onClose={onClose}
+      onClose={() => {
+        if (closingRef.current) return;
+        closingRef.current = true;
+        onClose();
+      }}
       // Mid-send the dialog locks (CAP-5): backdrop click and Esc cannot
       // dismiss it while the holiday posts — an accidental dismissal could
       // leave the owner unsure whether the date was saved.
@@ -139,6 +165,7 @@ export function HolidayModal({
             Holiday Name <em className={styles.required}>*</em>
           </span>
           <input
+            ref={nameRef}
             className={styles.input}
             name="name"
             value={name}
@@ -146,10 +173,6 @@ export function HolidayModal({
             maxLength={80}
             placeholder="e.g. Diwali, Eid, Republic Day"
             required
-            /* showModal() focuses the first focusable element — the header's
-               × button in DOM order. Autofocus starts owners on the field
-               they opened the modal for. */
-            autoFocus
           />
         </label>
 
@@ -208,6 +231,7 @@ export function HolidayModal({
                 type="button"
                 className={styles.chip}
                 data-on={picked.length === 0}
+                aria-pressed={picked.length === 0}
                 onClick={() => setPicked([])}
               >
                 <Globe size={14} className={styles.icon} aria-hidden="true" /> All Offices
@@ -218,6 +242,7 @@ export function HolidayModal({
                   type="button"
                   className={styles.chip}
                   data-on={picked.includes(office.officeId)}
+                  aria-pressed={picked.includes(office.officeId)}
                   onClick={() => toggle(office.officeId)}
                 >
                   <Building2 size={14} className={styles.icon} aria-hidden="true" /> {office.name}
@@ -229,7 +254,7 @@ export function HolidayModal({
         ) : null}
 
         {error ? (
-          <p className={styles.error} role="alert">
+          <p ref={errorRef} tabIndex={-1} className={styles.error} role="alert">
             {error}
           </p>
         ) : null}

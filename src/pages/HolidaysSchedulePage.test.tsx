@@ -199,6 +199,14 @@ describe("HolidaysSchedulePage: stats, coverage and filters", () => {
     const table = await screen.findByRole("region", { name: "Holiday schedule table" });
     expect(screen.getByRole("heading", { level: 1, name: "Hello" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "All Offices" })).toHaveAttribute("data-on", "true");
+    expect(screen.getByRole("button", { name: "All Offices" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Head Office" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     expect(within(table).getByText("Branch Day")).toBeInTheDocument();
     expect(screen.queryByText("LONG WEEKEND BREAKS")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Head Office" }));

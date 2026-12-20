@@ -110,6 +110,11 @@
 }
 
 .ghostButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
   border: 1px solid var(--color-border-default);
   background: var(--color-surface-card);
   color: var(--color-text-body);
@@ -126,6 +131,11 @@
 }
 
 .primaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
   border: none;
   background: var(--color-primary);
   color: var(--color-text-on-color);
@@ -234,6 +244,10 @@
 }
 
 .pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
   border: 1px solid var(--color-border-default);
   background: var(--color-surface-card);
   color: var(--color-text-body);
@@ -279,8 +293,34 @@
 
 .table {
   width: 100%;
-  min-width: 720px;
+  min-width: 640px;
+  table-layout: fixed;
   border-collapse: collapse;
+}
+
+.table th:nth-child(1),
+.table td:nth-child(1) {
+  width: 92px;
+}
+
+.table th:nth-child(3),
+.table td:nth-child(3) {
+  width: 104px;
+}
+
+.table th:nth-child(4),
+.table td:nth-child(4) {
+  width: 88px;
+}
+
+.table th:nth-child(5),
+.table td:nth-child(5) {
+  width: 170px;
+}
+
+.table th:nth-child(6),
+.table td:nth-child(6) {
+  width: 76px;
 }
 
 .table th {
@@ -355,6 +395,7 @@
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-strong);
+  overflow-wrap: anywhere;
 }
 
 .desc {
@@ -362,6 +403,7 @@
   margin-top: 1px;
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
+  overflow-wrap: anywhere;
 }
 
 .weekdayText {
@@ -375,16 +417,22 @@
   background: var(--color-surface-sunken);
   border-radius: 999px;
   padding: var(--space-1) var(--space-2);
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .editBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid var(--color-border-default);
   background: var(--color-surface-card);
   color: var(--color-text-body);
   border-radius: 8px;
-  width: 30px;
-  height: 30px;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  width: var(--touch-min);
+  height: var(--touch-min);
   font-size: var(--font-size-sm);
   cursor: pointer;
 }
@@ -481,6 +529,53 @@
 
   .coverageBar {
     display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .pill[data-on="true"] {
+    border: 2px solid Highlight;
+  }
+}
+
+@media print {
+  .crumbs,
+  .actions,
+  .filters {
+    display: none;
+  }
+
+  .card {
+    border: none;
+    padding: 0;
+  }
+
+  .tableWrap {
+    overflow: visible;
+  }
+
+  .table {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .table th:nth-child(1),
+  .table td:nth-child(1) {
+    width: 82px;
+  }
+
+  .table th:nth-child(3),
+  .table td:nth-child(3) {
+    width: 88px;
+  }
+
+  .table th:nth-child(6),
+  .table td:nth-child(6) {
+    display: none;
+  }
+
+  .row {
+    break-inside: avoid;
   }
 }
 

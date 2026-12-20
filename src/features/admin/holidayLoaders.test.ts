@@ -6,6 +6,7 @@ import {
   adminHolidaysLoader,
 } from "./holidayLoaders";
 import { clearSession, readSession, writeSession } from "../../services/session";
+import { istToday } from "./format";
 import { resetIdentityCacheForTests } from "./identityCache";
 import {
   clearApiBase,
@@ -145,22 +146,43 @@ describe("adminHolidaysLoader: one overview fetch carries the year", () => {
     const data = await adminHolidaysLoader(holidaysArgs("/admin/company/holidays"));
     expect(data.state).toBe("ok");
     if (data.state !== "ok") return;
-    expect(data.year).toBe(String(new Date().getFullYear()));
+    expect(data.year).toBe(istToday().slice(0, 4));
     expect(data.selfName).toBe("Beta Yela");
     expect(data.overview.holidays).toHaveLength(1);
     expect(callsTo("/attendance/holidays/overview")).toBe(1);
     expect(callsTo("/attendance/holidays/impact")).toBe(0);
   });
 
-  it("?year=2027 asks the backend for 2027 — an unparseable year falls back to today", async () => {
+  it("?year=2027 asks the backend for 2027 — an invalid year canonicalises to the bare URL", async () => {
     const asked = await adminHolidaysLoader(holidaysArgs("/admin/company/holidays?year=2027"));
     expect(asked.state).toBe("ok");
     if (asked.state === "ok") expect(asked.year).toBe("2027");
     expect(sentRequests().some((r) => r.url.includes("overview?year=2027"))).toBe(true);
 
-    const junk = await adminHolidaysLoader(holidaysArgs("/admin/company/holidays?year=90210"));
-    expect(junk.state).toBe("ok");
-    if (junk.state === "ok") expect(junk.year).toBe(String(new Date().getFullYear()));
+    await expectRedirect(
+      adminHolidaysLoader(holidaysArgs("/admin/company/holidays?year=90210")),
+      "/admin/company/holidays",
+    );
+    await expectRedirect(
+      adminHolidaysLoader(holidaysArgs("/admin/company/holidays?year=0000")),
+      "/admin/company/holidays",
+    );
+  });
+
+  it("canonicalises a mismatched or malformed calendar month while keeping valid params", async () => {
+    await expectRedirect(
+      adminHolidaysLoader(holidaysArgs("/admin/company/holidays?year=2027&month=2026-06")),
+      "/admin/company/holidays?year=2027",
+    );
+    await expectRedirect(
+      adminHolidaysLoader(holidaysArgs("/admin/company/holidays?year=2026&month=2026-13")),
+      "/admin/company/holidays?year=2026",
+    );
+    const valid = await adminHolidaysLoader(
+      holidaysArgs("/admin/company/holidays?year=2027&month=2027-03"),
+    );
+    expect(valid.state).toBe("ok");
+    if (valid.state === "ok") expect(valid.year).toBe("2027");
   });
 
   it("a dead overview fails the page — a dead session or a member never gets this far", async () => {
@@ -232,13 +254,46 @@ describe("adminHolidayScheduleLoader: ?inspect is the open row", () => {
     if (data.state === "ok") expect(data.inspect).toBeNull();
   });
 
-  it("an inspect value that is not a date never reaches the impact endpoint", async () => {
-    const data = await adminHolidayScheduleLoader(
-      holidaysArgs("/admin/company/holidays/schedule?inspect=tomorrow"),
+  it("an invalid inspect value (shape or impossible date) is dropped by a canonical redirect and never reaches impact", async () => {
+    await expectRedirect(
+      adminHolidayScheduleLoader(holidaysArgs("/admin/company/holidays/schedule?inspect=tomorrow")),
+      "/admin/company/holidays/schedule",
     );
-    expect(data.state).toBe("ok");
-    if (data.state === "ok") expect(data.inspect).toBeNull();
+    await expectRedirect(
+      adminHolidayScheduleLoader(
+        holidaysArgs("/admin/company/holidays/schedule?inspect=2026-02-30"),
+      ),
+      "/admin/company/holidays/schedule",
+    );
     expect(callsTo("/attendance/holidays/impact")).toBe(0);
+  });
+
+  it("drops an invalid month and redirects an unknown office after the overview load", async () => {
+    await expectRedirect(
+      adminHolidayScheduleLoader(holidaysArgs("/admin/company/holidays/schedule?month=13")),
+      "/admin/company/holidays/schedule",
+    );
+    await expectRedirect(
+      adminHolidayScheduleLoader(
+        holidaysArgs(
+          "/admin/company/holidays/schedule?office=00000000-0000-4000-8000-000000000000&year=2027",
+        ),
+      ),
+      "/admin/company/holidays/schedule?year=2027",
+    );
+    expect(callsTo("/attendance/holidays/overview")).toBe(1);
+    await expectRedirect(
+      adminHolidayScheduleLoader(
+        holidaysArgs("/admin/company/holidays/schedule?office=deleted-office"),
+      ),
+      "/admin/company/holidays/schedule",
+    );
+    expect(callsTo("/attendance/holidays/overview")).toBe(2);
+
+    const valid = await adminHolidayScheduleLoader(
+      holidaysArgs("/admin/company/holidays/schedule?office=o-1&month=03&year=2026"),
+    );
+    expect(valid.state).toBe("ok");
   });
 
   it("an expired session on the schedule page lands on /login", async () => {
@@ -273,7 +328,7 @@ describe("adminHolidayUploadLoader: the popup classifies against EVERY year", ()
     const data = await adminHolidayUploadLoader(holidaysArgs("/admin/company/holidays/upload"));
     expect(data.state).toBe("ok");
     if (data.state === "ok") {
-      expect(data.year).toBe(String(new Date().getFullYear()));
+      expect(data.year).toBe(istToday().slice(0, 4));
       expect(data.existing).toEqual([
         {
           date: "2026-11-28",
@@ -293,6 +348,14 @@ describe("adminHolidayUploadLoader: the popup classifies against EVERY year", ()
     }
     expect(callsTo("/attendance/holidays/overview")).toBe(1);
     expect(callsTo("/attendance/holidays")).toBe(2); // overview + the list
+  });
+
+  it("an invalid upload year redirects to the canonical upload URL", async () => {
+    await expectRedirect(
+      adminHolidayUploadLoader(holidaysArgs("/admin/company/holidays/upload?year=0000")),
+      "/admin/company/holidays/upload",
+    );
+    expect(callsTo("/attendance/holidays/overview")).toBe(0);
   });
 
   it("a dead calendar list fails the page — an expired session lands on /login", async () => {
@@ -396,6 +459,7 @@ describe("adminHolidayAction: the modal's save and remove intents", () => {
       date: "2026-11-28",
       name: "Renamed",
       description: null,
+      officeIds: [],
       scope: "all",
     });
   });

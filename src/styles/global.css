@@ -53,3 +53,7 @@ body {
     transition: none !important;
   }
 }
+
+@page {
+  margin: 12mm;
+}

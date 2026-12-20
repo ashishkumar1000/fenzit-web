@@ -113,6 +113,18 @@ describe("HolidayModal: the date and timing block", () => {
     expect(screen.queryByText("Wednesday")).toBeNull();
   });
 
+  it("puts initial focus on the name field and tracks chip state with aria-pressed", () => {
+    renderModal({ date: "2026-12-16" });
+    expect(document.activeElement).toBe(screen.getByLabelText(/Holiday Name/));
+    const all = screen.getByRole("button", { name: "All Offices" });
+    const head = screen.getByRole("button", { name: /Head Office/ });
+    expect(all).toHaveAttribute("aria-pressed", "true");
+    expect(head).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(head);
+    expect(all).toHaveAttribute("aria-pressed", "false");
+    expect(head).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("does not show the office picker for a single-office tenant", () => {
     renderModal(
       { date: "2026-12-16" },
@@ -144,16 +156,16 @@ describe("HolidayModal: the date and timing block", () => {
     expect(branchChip).toHaveAttribute("data-on", "true");
   });
 
-  it("close and Cancel both dismiss the dialog and notify the page", () => {
+  it("close and Cancel both dismiss the dialog and notify the page exactly once", () => {
     const first = renderModal({ date: "2026-12-16" });
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    expect(first.closedCount()).toBeGreaterThanOrEqual(1);
+    expect(first.closedCount()).toBe(1);
     expect((screen.getByRole("dialog", { hidden: true }) as HTMLDialogElement).open).toBe(false);
     cleanup();
 
     const second = renderModal({ date: "2026-12-16" });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(second.closedCount()).toBeGreaterThanOrEqual(1);
+    expect(second.closedCount()).toBe(1);
     expect((screen.getByRole("dialog", { hidden: true }) as HTMLDialogElement).open).toBe(false);
   });
 });
@@ -225,6 +237,8 @@ describe("HolidayModal: office chips, submission and busy lock", () => {
     expect(alert).toHaveTextContent(
       "A holiday on this date already exists. Pick another date or edit the existing one.",
     );
+    expect(alert).toHaveAttribute("tabindex", "-1");
+    await waitFor(() => expect(document.activeElement).toBe(alert));
     expect(view.closedCount()).toBe(0);
     expect((screen.getByRole("dialog") as HTMLDialogElement).open).toBe(true);
   });

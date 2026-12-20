@@ -98,6 +98,11 @@ export function isMonth(value: string): boolean {
   return /^\d{4}-(?:0[1-9]|1[0-2])$/.test(value);
 }
 
+/** Short month key used by the schedule filters: 01..12. */
+export function isShortMonth(value: string): boolean {
+  return /^(?:0[1-9]|1[0-2])$/.test(value);
+}
+
 function parts(month: string): { year: number; month: number } {
   return { year: Number(month.slice(0, 4)), month: Number(month.slice(5, 7)) };
 }

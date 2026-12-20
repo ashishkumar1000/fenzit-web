@@ -85,6 +85,11 @@ describe("AdminHolidaysPage: empty and single-office years", () => {
       "data-active",
       "true",
     );
+    expect(within(yearNav).getByRole("link", { name: /2026 Current/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(yearNav).getByRole("link", { name: /2027/ })).not.toHaveAttribute("aria-current");
     expect(within(yearNav).getByRole("link", { name: /2027/ })).toHaveAttribute(
       "href",
       "/?year=2027",
@@ -125,7 +130,31 @@ describe("AdminHolidaysPage: empty and single-office years", () => {
     expect(screen.queryByText("LONG WEEKEND BREAKS")).toBeNull();
   });
 
-  it("shows the zero-long-weekends empty copy and a holiday-today banner with zero days", async () => {
+  it("uses singular copy for one employee off and keeps the office name casing", async () => {
+    renderPage(
+      makeData({
+        offices: [{ officeId: "o-1", name: "Head Office", staffCount: 1 }],
+        holidays: [
+          {
+            id: "h-one",
+            date: "2026-08-15",
+            name: "One Person Day",
+            scope: "offices",
+            officeIds: ["o-1"],
+            employeesOff: 1,
+          },
+        ],
+      }),
+    );
+    await screen.findByRole("heading", { level: 1, name: "Hello, Beta Yela" });
+    const upcoming = screen
+      .getByRole("heading", { name: /Upcoming in 2026/ })
+      .closest("section") as HTMLElement;
+    expect(upcoming).toHaveTextContent("Saturday · 1 gets the day off");
+    expect(upcoming).toHaveTextContent("Head Office");
+  });
+
+  it("shows the zero-long-weekends empty copy and a holiday-today banner with TODAY", async () => {
     renderPage(
       makeData({
         offices: [{ officeId: "o-1", name: "Head Office", staffCount: 5 }],
@@ -153,7 +182,8 @@ describe("AdminHolidaysPage: empty and single-office years", () => {
     const banner = screen.getByText("UPCOMING HOLIDAY").closest("section") as HTMLElement;
     expect(banner).toHaveTextContent("Today Day");
     expect(banner).toHaveTextContent("Monday, 15 Jun 2026");
-    expect(banner).toHaveTextContent(/IN\s*0\s*DAYS/);
+    expect(banner).toHaveTextContent("TODAY");
+    expect(banner).not.toHaveTextContent("IN 0 DAYS");
 
     const weekend = screen.getByText("LONG WEEKEND BREAKS").closest("section") as HTMLElement;
     expect(weekend).toHaveTextContent("0 Long Weekends in 2026");

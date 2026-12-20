@@ -13,10 +13,16 @@
   background: var(--color-surface-card);
 }
 
+.dialog:modal {
+  overscroll-behavior: contain;
+}
+
 .dialog::backdrop {
   background: var(--color-scrim);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .form {
@@ -215,6 +221,7 @@
 }
 
 .chip {
+  min-height: var(--touch-min);
   border: 1px solid var(--color-border-default);
   background: var(--color-surface-card);
   color: var(--color-text-body);
@@ -235,6 +242,10 @@
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--color-danger);
+}
+
+.error:focus {
+  outline: none;
 }
 
 .actions {
@@ -305,4 +316,16 @@
 .saveButton:focus-visible {
   outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .chip[data-on="true"] {
+    border: 2px solid Highlight;
+  }
+}
+
+@media print {
+  .dialog[open] {
+    display: none;
+  }
 }

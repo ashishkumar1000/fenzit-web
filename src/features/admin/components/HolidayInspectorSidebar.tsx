@@ -1,6 +1,6 @@
 import { useFetcher } from "react-router";
 // eslint-disable-next-line no-restricted-imports -- the only effect here reacts to the delete fetcher landing by closing the sheet (UI lifecycle, not server data in an effect).
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { HolidayImpact, HolidayOverview, HolidayRow } from "../companyApi";
 import type { HolidayActionResult } from "../holidayLoaders";
 import { fmtDayLong } from "../format";
@@ -30,6 +30,9 @@ export function HolidayInspectorSidebar({
   onEdit: (holiday: HolidayRow) => void;
 }) {
   const fetcher = useFetcher<HolidayActionResult>();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closingRef = useRef(false);
+  const closedAfterRemove = useRef(false);
   const [dismissedError, setDismissedError] = useState<HolidayActionResult | undefined>(undefined);
   const removing = fetcher.state !== "idle" && fetcher.formData?.get("intent") === "remove";
   const removeError =
@@ -39,10 +42,38 @@ export function HolidayInspectorSidebar({
       ? fetcher.data.message
       : null;
   const [confirming, setConfirming] = useState(false);
-  // A landed remove revalidates with ?inspect still set — the sheet would
-  // re-open as "Plain Working Day" on the date just deleted. Close it.
+
+  const requestClose = () => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    dialogRef.current?.close();
+    onClose();
+  };
+
+  // Mounted as native modal dialog: showModal() gives focus containment, an
+  // inert background and Esc dismissal; the guarded call tolerates
+  // StrictMode's double mount effect.
   useEffect(() => {
-    if (fetcher.data?.kind === "remove" && fetcher.data.state === "done") onClose();
+    const dialog = dialogRef.current;
+    if (dialog !== null && !dialog.open) dialog.showModal();
+  }, []);
+
+  // A landed remove revalidates with ?inspect still set — the sheet would
+  // re-open as "Plain Working Day" on the date just deleted. Close it once;
+  // onClose's identity changes per render, so a one-shot ref prevents the
+  // navigation effect from firing a loop while the route reloads.
+  useEffect(() => {
+    if (
+      fetcher.data?.kind === "remove" &&
+      fetcher.data.state === "done" &&
+      !closedAfterRemove.current
+    ) {
+      closedAfterRemove.current = true;
+      if (closingRef.current) return;
+      closingRef.current = true;
+      dialogRef.current?.close();
+      onClose();
+    }
   }, [fetcher.data, onClose]);
   const holiday = inspect.holiday;
   const officeNames = new Map(overview.offices.map((o) => [o.officeId, o.name]));
@@ -69,20 +100,38 @@ export function HolidayInspectorSidebar({
     holiday !== null && (holiday.scope ?? "all") === "all" && inspect.unassignedCount > 0;
 
   return (
-    <aside className={styles.sidebar} aria-label="Holiday inspector">
+    <dialog
+      ref={dialogRef}
+      className={styles.sidebar}
+      aria-label="Holiday inspector"
+      onCancel={(event) => {
+        if (removing) event.preventDefault();
+      }}
+      onClose={() => {
+        if (closingRef.current) return;
+        closingRef.current = true;
+        onClose();
+      }}
+    >
       <header className={styles.top}>
         <p className={styles.eyebrow}>{holiday ? "● Official Holiday" : "● Plain Working Day"}</p>
         <div className={styles.topActions}>
           {holiday ? (
-            <button type="button" className={styles.editDate} onClick={() => onEdit(holiday)}>
+            <button
+              type="button"
+              className={styles.editDate}
+              onClick={() => onEdit(holiday)}
+              disabled={removing}
+            >
               <Pencil size={13} className={styles.icon} aria-hidden="true" /> Edit
             </button>
           ) : null}
           <button
             type="button"
             className={styles.close}
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close inspector"
+            disabled={removing}
           >
             ×
           </button>
@@ -94,7 +143,8 @@ export function HolidayInspectorSidebar({
         <p className={styles.dateLine}>
           <span className={styles.holidayDot}>● {holiday.name}</span>
           <span className={styles.muted}>
-            Day off for {officeLabel(holiday, officeNames).toLowerCase()}
+            Day off for{" "}
+            {(holiday.scope ?? "all") === "all" ? "all offices" : officeLabel(holiday, officeNames)}
           </span>
         </p>
       ) : (
@@ -228,11 +278,11 @@ export function HolidayInspectorSidebar({
             </div>
           )
         ) : (
-          <button type="button" className={styles.primaryButton} onClick={onClose}>
+          <button type="button" className={styles.primaryButton} onClick={requestClose}>
             Close
           </button>
         )}
       </footer>
-    </aside>
+    </dialog>
   );
 }

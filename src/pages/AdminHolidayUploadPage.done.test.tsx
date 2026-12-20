@@ -97,12 +97,48 @@ describe("AdminHolidayUploadPage: upload confirmation and done card", () => {
     expect(done).toHaveTextContent("Christmas");
     expect(done).not.toHaveTextContent("Christmas → Christmas");
     expect(done).toHaveTextContent("Open the calendar →");
+    expect(screen.getByRole("link", { name: "Open the calendar →" })).toHaveAttribute(
+      "href",
+      "/admin/company/holidays?year=2026",
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Upload another sheet" }));
     expect(screen.queryByRole("status")).toBeNull();
     expect(
       await screen.findByText(/Drag and drop your completed Excel sheet here/, {}, PAGE_WAIT),
     ).toBeInTheDocument();
+  });
+
+  it("preserves the uploaded year in the done card's calendar link", async () => {
+    answerBulk(() =>
+      jsonResponse({
+        created: 1,
+        updated: 0,
+        skipped: 0,
+        holidays: [
+          {
+            id: "h-1",
+            date: "2029-12-25",
+            name: "Christmas 2029",
+            description: null,
+            scope: "all",
+            officeIds: [],
+          },
+        ],
+        updates: [],
+      }),
+    );
+    renderUploadPage(uploadData([], { year: "2029" }));
+    await screen.findByText("Add Many Holidays at Once", {}, PAGE_WAIT);
+    await pickRows([["2029-12-25", "Christmas 2029", null, null]]);
+    await screen.findByRole("heading", { name: "Add 1 holiday to the calendar?" }, PAGE_WAIT);
+    fireEvent.click(screen.getByRole("button", { name: "Add 1 holiday" }));
+    const done = await screen.findByRole("status", {}, PAGE_WAIT);
+    expect(done).toHaveTextContent("Added 1 holiday");
+    expect(screen.getByRole("link", { name: "Open the calendar →" })).toHaveAttribute(
+      "href",
+      "/admin/company/holidays?year=2029",
+    );
   });
 
   it("Escape cancels the confirm popup without uploading", async () => {

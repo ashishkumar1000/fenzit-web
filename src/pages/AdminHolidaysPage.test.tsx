@@ -211,12 +211,18 @@ describe("AdminHolidaysPage: the loaded year", () => {
     expect(region).toHaveAttribute("tabindex", "0");
     expect(within(region).getByText("SUN")).toBeInTheDocument();
     expect(within(region).getByText("SAT")).toBeInTheDocument();
-    const todayCell = within(region).getByRole("button", { name: "15" });
+    const todayCell = within(region).getByRole("button", { name: "15 June 2026, today" });
     expect(todayCell).toHaveAttribute("data-today", "true");
     expect(todayCell).toHaveAttribute("data-off", "false");
-    expect(within(region).getByRole("button", { name: "7" })).toHaveAttribute("data-off", "true");
+    expect(todayCell).toHaveAttribute("aria-current", "date");
+    expect(within(region).getByRole("button", { name: "7 June 2026, weekly off" })).toHaveAttribute(
+      "data-off",
+      "true",
+    );
 
-    const holidayCell = within(region).getByRole("button", { name: "18 ● Founders Day" });
+    const holidayCell = within(region).getByRole("button", {
+      name: "18 June 2026, holiday: Founders Day",
+    });
     expect(holidayCell).toHaveAttribute("data-holiday", "true");
     expect(within(holidayCell).getByTitle("Founders Day")).toBeInTheDocument();
     fireEvent.click(holidayCell);
@@ -225,7 +231,7 @@ describe("AdminHolidaysPage: the loaded year", () => {
     expect(screen.getByLabelText(/Holiday Name/)).toHaveValue("Founders Day");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-    fireEvent.click(within(region).getByRole("button", { name: "17" }));
+    fireEvent.click(within(region).getByRole("button", { name: "17 June 2026" }));
     expect(await screen.findByRole("heading", { name: "Add New Holiday" })).toBeInTheDocument();
     expect(screen.getByLabelText(/Select Date/)).toHaveValue("2026-06-17");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));

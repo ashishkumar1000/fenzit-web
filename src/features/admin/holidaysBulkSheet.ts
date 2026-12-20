@@ -26,6 +26,8 @@ export interface HolidaySheetRow {
   scope: "all" | "offices";
   /** The office names as written in the cell — empty for every office. */
   officeNames: string[];
+  /** Raw Offices cell text (null when blank) — preserves blank vs "All Offices". */
+  officesRaw?: string | null;
 }
 
 export interface HolidaySheetProblem {
@@ -70,6 +72,7 @@ export function classifyHolidayRows(
   officeIdByName: Map<string, string>,
 ): ClassifiedHolidayRow[] {
   const byDate = new Map(existing.map((h) => [h.date, h] as const));
+  const activeOfficeIds = new Set(officeIdByName.values());
   return rows.map((row) => {
     const stored = byDate.get(row.date);
     if (stored === undefined) return { ...row, status: "new" as const };
@@ -81,10 +84,27 @@ export function classifyHolidayRows(
             .map((n) => officeIdByName.get(n.toLowerCase()))
             .filter((id): id is string => id !== undefined)
         : [];
+    const storedActiveIds =
+      stored.scope === "offices" ? stored.officeIds.filter((id) => activeOfficeIds.has(id)) : [];
+    const storedHasInactive =
+      stored.scope === "offices" && stored.officeIds.some((id) => !activeOfficeIds.has(id));
+    // The template pre-fills only active office names; a legacy holiday on a
+    // now-archived office matches its active-only cell (or a BLANK cell when
+    // every covered office is archived) and must stay "same". An explicit
+    // "All Offices" cell is a real scope change, not a template match.
+    const blankOfficesCell = row.officesRaw === null || row.officesRaw === undefined;
+    const preservedArchivedScope =
+      storedHasInactive &&
+      (storedActiveIds.length === 0
+        ? row.scope === "all" && blankOfficesCell
+        : row.scope === "offices" &&
+          rowOfficeIds.length === storedActiveIds.length &&
+          rowOfficeIds.every((id) => storedActiveIds.includes(id)));
     const sameOffices =
-      stored.scope === row.scope &&
-      (row.scope === "all" ||
-        [...rowOfficeIds].sort().join(",") === [...stored.officeIds].sort().join(","));
+      preservedArchivedScope ||
+      (stored.scope === row.scope &&
+        (row.scope === "all" ||
+          [...rowOfficeIds].sort().join(",") === [...stored.officeIds].sort().join(",")));
     if (sameName && sameDescription && sameOffices) return { ...row, status: "same" as const };
     return { ...row, status: "changed" as const, existingName: stored.name };
   });
@@ -151,7 +171,10 @@ export async function readHolidaySheet(
 
   cells.forEach((rowCells, index) => {
     const rowNumber = index + 1;
-    if (rowNumber === 1) return; // the header
+    const firstCell = rowCells[0] ?? null;
+    if (rowNumber === 1 && firstCell !== null && firstCell.trim().toLowerCase() === "date") {
+      return; // the template header
+    }
     const [dateCell, nameCell, descriptionCell, officesCell] = [
       rowCells[0] ?? null,
       rowCells[1] ?? null,
@@ -271,7 +294,15 @@ export async function readHolidaySheet(
     }
 
     seenDates.set(date, rowNumber);
-    rows.push({ row: rowNumber, date, name, description, scope, officeNames: resolvedOffices });
+    rows.push({
+      row: rowNumber,
+      date,
+      name,
+      description,
+      scope,
+      officeNames: resolvedOffices,
+      officesRaw,
+    });
   });
 
   return { rows, problems, generatedOn: extractGeneratedOn(cells[0] ?? []) };
@@ -302,12 +333,14 @@ function extractGeneratedOn(headerRow: string[]): string | null {
 async function readFirstSheet(buffer: ArrayBuffer): Promise<string[][]> {
   const entries = await unzip(buffer);
   const shared = readSharedStrings(entries.get("xl/sharedStrings.xml"));
-  // The first sheet in WORKBOOK order, not the lowest part number — Excel
-  // keeps part names stable when tabs are reordered, so "sheet1.xml" can be
-  // second in the tab strip. workbook.xml lists the sheets in order; its
-  // r:id resolves to the part through the rels file.
+  // Prefer the worksheet named "Holidays" (mirrors the backend's
+  // workbook.getWorksheet('Holidays')), resolving every workbook <sheet>
+  // through its relationship. Fall back to the first sheet in workbook order
+  // (not the lowest part number — Excel keeps part names stable when tabs are
+  // reordered), then to the lowest-numbered part when workbook/rels are
+  // missing or unresolvable.
   const sheetName =
-    firstSheetPartByWorkbookOrder(entries) ??
+    sheetPartByWorkbookOrder(entries) ??
     [...entries.keys()]
       .filter((name) => /^xl\/worksheets\/sheet\d+\.xml$/.test(name))
       .sort((a, b) => {
@@ -338,29 +371,36 @@ async function readFirstSheet(buffer: ArrayBuffer): Promise<string[][]> {
 }
 
 /**
- * The part name of the FIRST sheet in workbook order (workbook.xml → rels →
- * target), or null when either file is missing so the caller can fall back
- * to the lowest-numbered part.
+ * The part name of the preferred "Holidays" sheet, else the FIRST sheet in
+ * workbook order (workbook.xml → rels → target). Returns null when workbook
+ * or rels are missing/unresolvable so the caller can fall back to the
+ * lowest-numbered part.
  */
-function firstSheetPartByWorkbookOrder(entries: Map<string, Uint8Array>): string | null {
+function sheetPartByWorkbookOrder(entries: Map<string, Uint8Array>): string | null {
   const workbook = entries.get("xl/workbook.xml");
   const rels = entries.get("xl/_rels/workbook.xml.rels");
   if (workbook === undefined || rels === undefined) return null;
-  const sheetEntry = /<sheet\s[^>]*>/i.exec(decodeUtf8(workbook));
-  if (sheetEntry === null) return null;
-  const rid = /\br:id="([^"]+)"/i.exec(sheetEntry[0])?.[1];
-  if (rid === undefined) return null;
-  const relsText = decodeUtf8(rels);
-  for (const rel of relsText.matchAll(/<Relationship[^>]*>/gi)) {
+  const targets = new Map<string, string>();
+  for (const rel of decodeUtf8(rels).matchAll(/<Relationship[^>]*>/gi)) {
     const relId = /\bId="([^"]*)"/i.exec(rel[0])?.[1];
-    if (relId !== rid) continue;
     const target = /\bTarget="([^"]*)"/i.exec(rel[0])?.[1];
-    if (target === undefined) return null;
+    if (relId === undefined || target === undefined) continue;
     // Targets are relative to xl/ ("worksheets/sheet1.xml").
     const part = `xl/${target.replace(/^\//, "").replace(/^\.\.\//, "")}`;
-    return entries.has(part) ? part : null;
+    if (entries.has(part)) targets.set(relId, part);
   }
-  return null;
+  let firstPart: string | null = null;
+  const workbookText = decodeUtf8(workbook);
+  for (const sheet of workbookText.matchAll(/<sheet\b[^>]*>/gi)) {
+    const rid = /\br:id="([^"]+)"/i.exec(sheet[0])?.[1];
+    if (rid === undefined) continue;
+    const part = targets.get(rid);
+    if (part === undefined) continue;
+    if (firstPart === null) firstPart = part;
+    const rawName = /\bname="([^"]*)"/i.exec(sheet[0])?.[1];
+    if (rawName !== undefined && xmlDecode(rawName) === "Holidays") return part;
+  }
+  return firstPart;
 }
 
 /** Shared strings: every <si> is one entry; rich text <r><t> parts concatenate.

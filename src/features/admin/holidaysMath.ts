@@ -307,6 +307,7 @@ export function icsFor(holidays: HolidayRow[], stamp: Date): string {
 
 function escapeIcs(text: string): string {
   return text
+    .replace(/\r\n?/g, "\n")
     .replace(/\\/g, "\\\\")
     .replace(/;/g, "\\;")
     .replace(/,/g, "\\,")

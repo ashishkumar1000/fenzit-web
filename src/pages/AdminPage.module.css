@@ -359,7 +359,7 @@
    including its 960px stack-over point). */
 .navColumns {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: var(--space-3);
   align-items: start;
 }
@@ -1110,6 +1110,27 @@
     width: 100%;
     max-width: 340px;
     margin-top: var(--space-2);
+  }
+}
+
+@media print {
+  .skipLink,
+  .sidebar {
+    display: none !important;
+  }
+
+  .page {
+    display: block;
+    min-height: 0;
+  }
+
+  .content,
+  .contentWide {
+    padding: 0;
+  }
+
+  .main {
+    gap: 0;
   }
 }
 

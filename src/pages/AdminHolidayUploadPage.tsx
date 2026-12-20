@@ -89,7 +89,7 @@ export function AdminHolidayUploadPage() {
     return <HolidaysUnavailable tab="upload" message="The bulk upload could not load." />;
   }
 
-  const { overview, existing, selfName } = data;
+  const { overview, existing, selfName, year } = data;
   const officeLine = holidaysOfficeLine(overview.offices);
 
   return (
@@ -124,7 +124,7 @@ export function AdminHolidayUploadPage() {
 
       <Tabs basePath="/admin/company/holidays" tabs={[...HOLIDAY_TABS]} current="upload" />
 
-      <UploadPanel offices={overview.offices} existing={existing} />
+      <UploadPanel offices={overview.offices} existing={existing} year={year} />
     </div>
   );
 }
@@ -134,9 +134,11 @@ export function AdminHolidayUploadPage() {
 function UploadPanel({
   offices,
   existing,
+  year,
 }: {
   offices: { officeId: string; name: string }[];
   existing: ExistingHolidayRow[];
+  year: string;
 }) {
   const [state, setState] = useState<UploadState>({ phase: "idle" });
   const [dragOver, setDragOver] = useState(false);
@@ -409,6 +411,7 @@ function UploadPanel({
           skippedCount={state.skippedCount}
           holidays={state.holidays}
           updates={state.updates}
+          year={year}
           onAgain={() => setState({ phase: "idle" })}
         />
       ) : state.phase === "rowErrors" ? (
@@ -732,6 +735,7 @@ function DoneCard({
   skippedCount,
   holidays,
   updates,
+  year,
   onAgain,
 }: {
   created: number;
@@ -739,6 +743,7 @@ function DoneCard({
   skippedCount: number;
   holidays: HolidayRow[];
   updates: Array<{ date: string; oldName: string; newName: string }>;
+  year: string;
   onAgain: () => void;
 }) {
   return (
@@ -790,7 +795,7 @@ function DoneCard({
         The calendar and every employee's day statuses update on their own. Bulk uploads stay silent
         — no per-holiday notifications go out.
       </p>
-      <Link to="/admin/company/holidays" className={styles.doneLink}>
+      <Link to={`/admin/company/holidays?year=${year}`} className={styles.doneLink}>
         Open the calendar →
       </Link>
       <button type="button" className={styles.againButton} onClick={onAgain}>

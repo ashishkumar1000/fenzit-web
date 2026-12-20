@@ -168,6 +168,63 @@ describe("readHolidaySheet: the reader's edge paths", () => {
     expect(result.rows.map((r) => r.name)).toEqual(["Only Tab"]);
   });
 
+  it("prefers a sheet named Holidays over the first tab", async () => {
+    const instructions = `<sheets><sheet name="Instructions" sheetId="1" r:id="rId1"/><sheet name="Holidays" sheetId="2" r:id="rId2"/></sheets>`;
+    const firstSheet = dataRow(1, "Date", "Holiday Name") + dataRow(2, "2026-08-15", "Wrong Tab");
+    const dataSheet = dataRow(1, "Date", "Holiday Name") + dataRow(2, "2026-09-05", "Right Tab");
+    const zip = storeZip([
+      ["[Content_Types].xml", XLSX_CONTENT_TYPES],
+      [
+        "xl/workbook.xml",
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${instructions}</workbook>`,
+      ],
+      [
+        "xl/_rels/workbook.xml.rels",
+        relsXml(rel("rId1", "worksheets/sheet1.xml") + rel("rId2", "worksheets/sheet2.xml")),
+      ],
+      ["xl/worksheets/sheet1.xml", sheetXml(firstSheet)],
+      ["xl/worksheets/sheet2.xml", sheetXml(dataSheet)],
+    ]);
+    const result = await readHolidaySheet(new File([zip], "named.xlsx"), OFFICES);
+    expect(result.problems).toEqual([]);
+    expect(result.rows.map((r) => r.name)).toEqual(["Right Tab"]);
+  });
+
+  it("keeps row 1 as data when A1 is not the Date header (matches the backend)", async () => {
+    const rows =
+      dataRow(1, "2026-01-26", "Republic Day") + dataRow(2, "2026-08-15", "Independence Day");
+    const zip = storeZip([
+      ["[Content_Types].xml", XLSX_CONTENT_TYPES],
+      ["xl/workbook.xml", workbookXml("rId1")],
+      ["xl/_rels/workbook.xml.rels", relsXml(rel("rId1", "worksheets/sheet1.xml"))],
+      ["xl/worksheets/sheet1.xml", sheetXml(rows)],
+    ]);
+    const result = await readHolidaySheet(new File([zip], "headerless.xlsx"), OFFICES);
+    expect(result.problems).toEqual([]);
+    expect(result.rows.map((r) => [r.row, r.date, r.name])).toEqual([
+      [1, "2026-01-26", "Republic Day"],
+      [2, "2026-08-15", "Independence Day"],
+    ]);
+  });
+
+  it("preserves explicit All Offices versus a blank cell in the reader output", async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("Holidays");
+    ws.addRow(["Date", "Holiday Name", "Description (optional)", "Offices (optional)"]);
+    ws.addRow(["2026-08-15", "Independence Day", null, "All Offices"]);
+    ws.addRow(["2026-08-16", "Blank Cell", null, null]);
+    const result = await readHolidaySheet(
+      new File([await wb.xlsx.writeBuffer()], "all-vs-blank.xlsx"),
+      OFFICES,
+    );
+    expect(result.problems).toEqual([]);
+    expect(result.rows.map((r) => [r.name, r.scope, r.officesRaw])).toEqual([
+      ["Independence Day", "all", "All Offices"],
+      ["Blank Cell", "all", null],
+    ]);
+  });
+
   it("keeps shared-string indexes aligned across a mid-list <si/> and reads inline <t/> parts", async () => {
     const sharedStrings = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="4" uniqueCount="4">

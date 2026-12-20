@@ -71,6 +71,7 @@ describe("readHolidaySheet (the browser's pre-validation)", () => {
         description: null,
         scope: "all",
         officeNames: [],
+        officesRaw: null,
       },
     ]);
     expect(problems.map((p) => [p.row, p.message])).toEqual([
@@ -117,6 +118,7 @@ describe("readHolidaySheet (the browser's pre-validation)", () => {
         description: "National holiday",
         scope: "all",
         officeNames: [],
+        officesRaw: null,
       },
     ]);
   });
@@ -245,7 +247,8 @@ describe("classifyHolidayRows (the popup's New / Changed / already-there split)"
     description: string | null = null,
     scope: "all" | "offices" = "all",
     officeNames: string[] = [],
-  ) => ({ row: 2, date, name, description, scope, officeNames });
+    officesRaw: string | null | undefined = undefined,
+  ) => ({ row: 2, date, name, description, scope, officeNames, officesRaw });
 
   it("splits new, changed, and identical rows exactly like the backend lands them", () => {
     const classified = classifyHolidayRows(
@@ -266,5 +269,64 @@ describe("classifyHolidayRows (the popup's New / Changed / already-there split)"
       ["Independence Day", "same", undefined],
       ["Independence Day", "changed", "Independence Day"],
     ]);
+  });
+
+  it("treats a legacy archived-office holiday's active-only or blank template cell as same", () => {
+    const archivedOnly: ExistingHolidayRow[] = [
+      {
+        date: "2026-10-02",
+        name: "Gandhi Jayanti",
+        description: null,
+        scope: "offices",
+        officeIds: ["archived-office"],
+      },
+    ];
+    const archivedMixed: ExistingHolidayRow[] = [
+      ...archivedOnly,
+      {
+        date: "2026-08-15",
+        name: "Independence Day",
+        description: null,
+        scope: "offices",
+        officeIds: ["o1", "archived-office"],
+      },
+    ];
+    const classified = classifyHolidayRows(
+      [
+        // all-archived holiday: template cell is blank
+        row("2026-10-02", "Gandhi Jayanti"),
+        // mixed holiday: template cell shows the active office only
+        row("2026-08-15", "Independence Day", null, "offices", ["Head Office"]),
+        // choosing a different active office is a real change
+        row("2026-08-15", "Independence Day", null, "offices", ["Test Branch"]),
+      ],
+      archivedMixed,
+      officeIdByName,
+    );
+    expect(classified.map((r) => r.status)).toEqual(["same", "same", "changed"]);
+    // all-archived holiday where the row is scoped to an active office is changed
+    expect(
+      classifyHolidayRows(
+        [row("2026-10-02", "Gandhi Jayanti", null, "offices", ["Head Office"])],
+        archivedOnly,
+        officeIdByName,
+      )[0].status,
+    ).toBe("changed");
+    // An explicit "All Offices" cell is a real scope change; only a blank cell
+    // matches the template's active-only prefill.
+    expect(
+      classifyHolidayRows(
+        [row("2026-10-02", "Gandhi Jayanti", null, "all", [], "All Offices")],
+        archivedOnly,
+        officeIdByName,
+      )[0].status,
+    ).toBe("changed");
+    expect(
+      classifyHolidayRows(
+        [row("2026-10-02", "Gandhi Jayanti", null, "all", [], null)],
+        archivedOnly,
+        officeIdByName,
+      )[0].status,
+    ).toBe("same");
   });
 });

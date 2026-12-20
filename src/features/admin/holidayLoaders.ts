@@ -2,6 +2,8 @@ import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from "reac
 import { clearSession } from "../../services/session";
 import { ApiError } from "../../services/api";
 import { isAuthError, requireConsoleRole } from "./adminLoader";
+import { istToday } from "./format";
+import { isMonth, isShortMonth } from "./leaveDateMath";
 import {
   createHoliday,
   fetchHolidayImpact,
@@ -24,9 +26,59 @@ import type { ExistingHolidayRow } from "./holidaysBulkSheet";
  * sidebar's real-data facts, one extra call only when a row is opened.
  */
 
+const HOLIDAY_YEAR = /^\d{4}$/;
+
+function isValidHolidayYear(value: string): boolean {
+  return HOLIDAY_YEAR.test(value) && value !== "0000";
+}
+
 function validYear(url: URL): string {
   const asked = url.searchParams.get("year") ?? "";
-  return /^\d{4}$/.test(asked) ? asked : String(new Date().getFullYear());
+  return isValidHolidayYear(asked) ? asked : istToday().slice(0, 4);
+}
+
+const REAL_ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isRealIsoDate(value: string): boolean {
+  if (!REAL_ISO_DATE.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  return (
+    probe.getUTCFullYear() === year &&
+    probe.getUTCMonth() === month - 1 &&
+    probe.getUTCDate() === day
+  );
+}
+
+/**
+ * Drops parameters that cannot describe the page (invalid year/month/inspect)
+ * and returns the canonical address, or null when the URL is already coherent.
+ */
+function canonicalHolidayUrl(url: URL, kind: "calendar" | "schedule" | "upload"): string | null {
+  const params = new URLSearchParams(url.searchParams);
+  const rawYear = params.get("year");
+  if (rawYear !== null && !isValidHolidayYear(rawYear)) {
+    params.delete("year");
+  }
+  const year = params.get("year") ?? istToday().slice(0, 4);
+  if (kind === "calendar") {
+    const month = params.get("month");
+    if (month !== null && (!isMonth(month) || !month.startsWith(`${year}-`))) {
+      params.delete("month");
+    }
+  } else if (kind === "schedule") {
+    const month = params.get("month");
+    if (month !== null && !isShortMonth(month)) {
+      params.delete("month");
+    }
+    const inspect = params.get("inspect");
+    if (inspect !== null && !isRealIsoDate(inspect)) {
+      params.delete("inspect");
+    }
+  }
+  const canonical = params.toString();
+  if (canonical === url.searchParams.toString()) return null;
+  return `${url.pathname}${canonical === "" ? "" : `?${canonical}`}`;
 }
 
 export type HolidaysPageData =
@@ -58,26 +110,28 @@ export type HolidayUploadData =
     }
   | { state: "failed" };
 
-async function overviewOfYear(request: LoaderFunctionArgs["request"], year: string) {
+type HolidayPageKind = "calendar" | "schedule" | "upload";
+
+async function loadHolidayContext(request: Request, kind: HolidayPageKind) {
   // requireConsoleRole already reads /users/me — the name rides along, no
   // second fetch (the console's double-/users/me rule). The token rides too:
   // consumers that need one more authed call reuse it instead of calling
   // requireConsoleRole again.
   const { token, me } = await requireConsoleRole(request, ["owner"]);
-  return {
-    token,
-    overview: await fetchHolidayOverview(token, year, request.signal),
-    selfName: me.name,
-  };
+  const url = new URL(request.url);
+  const canonical = canonicalHolidayUrl(url, kind);
+  if (canonical !== null) throw redirect(canonical);
+  const year = validYear(url);
+  const overview = await fetchHolidayOverview(token, year, request.signal);
+  return { url, token, me, year, overview };
 }
 
 export async function adminHolidaysLoader({
   request,
 }: LoaderFunctionArgs): Promise<HolidaysPageData> {
   try {
-    const year = validYear(new URL(request.url));
-    const { overview, selfName } = await overviewOfYear(request, year);
-    return { state: "ok", year, overview, selfName };
+    const { year, overview, me } = await loadHolidayContext(request, "calendar");
+    return { state: "ok", year, overview, selfName: me.name };
   } catch (error) {
     if (error instanceof Response) throw error;
     if (isAuthError(error)) {
@@ -93,11 +147,7 @@ export async function adminHolidayUploadLoader({
   request,
 }: LoaderFunctionArgs): Promise<HolidayUploadData> {
   try {
-    const year = validYear(new URL(request.url));
-    // One requireConsoleRole — the /users/me the console shell needs anyway
-    // carries the token and the greeting name (the double-fetch rule).
-    const { token, me } = await requireConsoleRole(request, ["owner"]);
-    const overview = await fetchHolidayOverview(token, year, request.signal);
+    const { token, me, year, overview } = await loadHolidayContext(request, "upload");
     // The whole calendar, every year: the popup's New / Already-there split
     // must be true for a 2028 sheet uploaded from a 2026 view.
     const all = await fetchHolidays(token, request.signal);
@@ -129,15 +179,24 @@ export async function adminHolidayScheduleLoader({
   request,
 }: LoaderFunctionArgs): Promise<HolidayScheduleData> {
   try {
-    const url = new URL(request.url);
-    const year = validYear(url);
-    const { token, overview, selfName } = await overviewOfYear(request, year);
+    const { url, token, me, year, overview } = await loadHolidayContext(request, "schedule");
+    const rawOffice = url.searchParams.get("office");
+    if (
+      rawOffice !== null &&
+      rawOffice !== "all" &&
+      !overview.offices.some((office) => office.officeId === rawOffice)
+    ) {
+      const next = new URLSearchParams(url.searchParams);
+      next.delete("office");
+      const search = next.toString();
+      throw redirect(`${url.pathname}${search === "" ? "" : `?${search}`}`);
+    }
     // The inspector's facts ride the same navigation: opening a row sets
     // ?inspect=<date>, closing it clears the param — the sidebar always
     // shows what the URL says is open, never stale sheet state.
     const inspectDate = url.searchParams.get("inspect");
     const inspect =
-      inspectDate !== null && /^\d{4}-\d{2}-\d{2}$/.test(inspectDate)
+      inspectDate !== null && isRealIsoDate(inspectDate)
         ? await (async () => {
             try {
               return await fetchHolidayImpact(token, inspectDate, request.signal);
@@ -152,7 +211,7 @@ export async function adminHolidayScheduleLoader({
             }
           })()
         : null;
-    return { state: "ok", year, overview, inspect, selfName };
+    return { state: "ok", year, overview, inspect, selfName: me.name };
   } catch (error) {
     if (error instanceof Response) throw error;
     if (isAuthError(error)) {

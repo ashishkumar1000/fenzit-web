@@ -1,9 +1,22 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { useState } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import type { HolidayImpact, HolidayOverview, HolidayRow } from "../companyApi";
 import type { HolidayActionResult } from "../holidayLoaders";
 import { HolidayInspectorSidebar } from "./HolidayInspectorSidebar";
+
+let restoreShowModal = (): void => undefined;
+
+beforeEach(() => {
+  const original = HTMLDialogElement.prototype.showModal;
+  HTMLDialogElement.prototype.showModal = function showModal() {
+    this.setAttribute("open", "");
+  };
+  restoreShowModal = () => {
+    HTMLDialogElement.prototype.showModal = original;
+  };
+});
 
 /**
  * The schedule page's inspector sidebar: the pieces that must never silently
@@ -116,13 +129,15 @@ function renderInspector({
 }
 
 afterEach(() => {
+  restoreShowModal();
   cleanup();
 });
 
 describe("HolidayInspectorSidebar: a holiday's facts and actions", () => {
   it("reads the holiday, leave overlap, closed offices and next break; wires Edit and Close", () => {
     const { closes, edits } = renderInspector();
-    expect(screen.getByRole("complementary", { name: "Holiday inspector" })).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "Holiday inspector" });
+    expect(dialog).toHaveAttribute("open");
     expect(screen.getByText("● Official Holiday")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 2, name: "Friday, 25 Dec 2026" }),
@@ -161,6 +176,15 @@ describe("HolidayInspectorSidebar: a holiday's facts and actions", () => {
     expect(closes).toHaveLength(1);
   });
 
+  it("closes once on a native close event (Esc) without double-firing", () => {
+    const { closes } = renderInspector();
+    const dialog = screen.getByRole("dialog", { name: "Holiday inspector" });
+    fireEvent(dialog, new Event("close"));
+    expect(closes).toHaveLength(1);
+    fireEvent(dialog, new Event("close"));
+    expect(closes).toHaveLength(1);
+  });
+
   it("keeps unassigned staff working on a scoped holiday and allows an empty closed list", () => {
     const scoped: HolidayRow = {
       id: "h-3",
@@ -184,7 +208,7 @@ describe("HolidayInspectorSidebar: a holiday's facts and actions", () => {
       overview: { ...OVERVIEW, holidays: [scoped] },
     });
 
-    expect(screen.getByText("Day off for branch office")).toBeInTheDocument();
+    expect(screen.getByText("Day off for Branch Office")).toBeInTheDocument();
     expect(screen.getByText(/Thursday, 24 Dec 2026 — Branch Office/)).toBeInTheDocument();
     expect(screen.getByText("All offices open.")).toBeInTheDocument();
     expect(screen.queryByText(/Work from Home staff/)).toBeNull();
@@ -271,12 +295,61 @@ describe("HolidayInspectorSidebar: the inline delete confirmation", () => {
     const deleting = await screen.findByRole("button", { name: "Deleting…" });
     expect(deleting).toBeDisabled();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Close inspector" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Edit" })).toBeDisabled();
+    const dialog = screen.getByRole("dialog", { name: "Holiday inspector" });
+    const cancelEvent = new Event("cancel", { cancelable: true });
+    fireEvent(dialog, cancelEvent);
+    expect(cancelEvent.defaultPrevented).toBe(true);
     expect(closes).toHaveLength(0);
     await waitFor(() => expect(forms).toEqual([{ intent: "remove", id: "h-1" }]));
     expect(methods).toEqual(["POST"]);
 
     resolveAction({ kind: "remove", state: "done" });
     await waitFor(() => expect(closes).toHaveLength(1));
+  });
+
+  it("closes exactly once after delete even when the parent re-renders with a new onClose", async () => {
+    let resolveAction: (result: HolidayActionResult) => void = () => undefined;
+    const pending = new Promise<HolidayActionResult>((resolve) => {
+      resolveAction = resolve;
+    });
+    function Harness() {
+      const [closes, setCloses] = useState(0);
+      return (
+        <>
+          <span data-testid="close-count">{closes}</span>
+          <HolidayInspectorSidebar
+            inspect={HOLIDAY_IMPACT}
+            overview={OVERVIEW}
+            onClose={() => setCloses((count) => count + 1)}
+            onEdit={() => undefined}
+          />
+        </>
+      );
+    }
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/",
+          element: <Harness />,
+          action: async ({ request }) => {
+            await request.formData();
+            return pending;
+          },
+        },
+      ],
+      { initialEntries: ["/"] },
+    );
+    render(<RouterProvider router={router} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete Holiday" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, delete" }));
+    await screen.findByRole("button", { name: "Deleting…" });
+    resolveAction({ kind: "remove", state: "done" });
+    await waitFor(() => expect(screen.getByTestId("close-count")).toHaveTextContent("1"));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByTestId("close-count")).toHaveTextContent("1");
   });
 
   it("keeps the confirmation open, stops the spinner and shows the refusal alert on error", async () => {

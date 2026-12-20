@@ -83,7 +83,9 @@ describe("AdminHolidaysPage: month, year and Today navigation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
     await waitFor(() => expect(router.state.location.search).toBe("?year=2025&month=2025-12"));
     expect(await screen.findByRole("heading", { name: "December 2025" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "25 ● Christmas" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "25 December 2025, holiday: Christmas" }),
+    ).toBeInTheDocument();
     expect(
       within(screen.getByRole("navigation", { name: "Calendar year" })).getByRole("link", {
         name: /2025/,
@@ -130,7 +132,7 @@ describe("AdminHolidaysPage: focused calendar cell reveal", () => {
     renderPage(() => okData("2026"), "/");
     await screen.findByRole("heading", { name: "June 2026" });
     const grid = screen.getByRole("region", { name: "Holiday calendar, June 2026" });
-    const cell = within(grid).getByRole("button", { name: "15" });
+    const cell = within(grid).getByRole("button", { name: "15 June 2026, today" });
 
     const rect = (left: number, top: number, right: number, bottom: number): DOMRect =>
       ({

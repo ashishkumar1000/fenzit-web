@@ -79,43 +79,46 @@ describe("HolidaysSchedulePage: inspector navigation and edit", () => {
 
     fireEvent.click(rowForChristmas());
     await waitFor(() => expect(router.state.location.search).toBe("?inspect=2026-12-25"));
-    const aside = await screen.findByRole("complementary", { name: "Holiday inspector" });
-    expect(within(aside).getByRole("heading", { name: "Friday, 25 Dec 2026" })).toBeInTheDocument();
-    expect(within(aside).getByText("● Christmas")).toBeInTheDocument();
+    const inspector = await screen.findByRole("dialog", { name: "Holiday inspector" });
+    expect(
+      within(inspector).getByRole("heading", { name: "Friday, 25 Dec 2026" }),
+    ).toBeInTheDocument();
+    expect(within(inspector).getByText("● Christmas")).toBeInTheDocument();
 
-    fireEvent.click(within(aside).getByRole("button", { name: "Close inspector" }));
+    fireEvent.click(within(inspector).getByRole("button", { name: "Close inspector" }));
     await waitFor(() => expect(router.state.location.search).toBe(""));
     await waitFor(() =>
-      expect(screen.queryByRole("complementary", { name: "Holiday inspector" })).toBeNull(),
+      expect(screen.queryByRole("dialog", { name: "Holiday inspector" })).toBeNull(),
     );
+    await waitFor(() => expect(document.activeElement).toBe(rowForChristmas()));
 
     expect(fireEvent.keyDown(rowForChristmas(), { key: "Tab" })).toBe(true);
     expect(router.state.location.search).toBe("");
     expect(fireEvent.keyDown(rowForChristmas(), { key: "Enter" })).toBe(false);
     await waitFor(() => expect(router.state.location.search).toBe("?inspect=2026-12-25"));
-    await screen.findByRole("complementary", { name: "Holiday inspector" });
+    await screen.findByRole("dialog", { name: "Holiday inspector" });
     fireEvent.click(screen.getByRole("button", { name: "Close inspector" }));
     await waitFor(() => expect(router.state.location.search).toBe(""));
 
     expect(fireEvent.keyDown(rowForChristmas(), { key: " " })).toBe(false);
     await waitFor(() => expect(router.state.location.search).toBe("?inspect=2026-12-25"));
-    await screen.findByRole("complementary", { name: "Holiday inspector" });
+    await screen.findByRole("dialog", { name: "Holiday inspector" });
     fireEvent.click(screen.getByRole("button", { name: "Close inspector" }));
     await waitFor(() => expect(router.state.location.search).toBe(""));
   });
 
   it("the inspector's Edit Holiday Details opens the prefilled modal and keeps ?inspect", async () => {
     const { router } = renderSchedule(urlLoader(makeData()), "/?inspect=2026-12-25");
-    const aside = await screen.findByRole("complementary", { name: "Holiday inspector" });
+    const inspector = await screen.findByRole("dialog", { name: "Holiday inspector" });
 
-    fireEvent.click(within(aside).getByRole("button", { name: "Edit Holiday Details" }));
+    fireEvent.click(within(inspector).getByRole("button", { name: "Edit Holiday Details" }));
     expect(await screen.findByRole("heading", { name: "Edit Holiday" })).toBeInTheDocument();
     expect(screen.getByLabelText(/Holiday Name/)).toHaveValue("Christmas");
     expect(router.state.location.search).toBe("?inspect=2026-12-25");
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("heading", { name: "Edit Holiday" })).toBeNull();
-    expect(screen.getByRole("complementary", { name: "Holiday inspector" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Holiday inspector" })).toBeInTheDocument();
   });
 
   it("the row's Edit button opens the modal without opening the inspector", async () => {
@@ -126,7 +129,7 @@ describe("HolidaysSchedulePage: inspector navigation and edit", () => {
     expect(await screen.findByRole("heading", { name: "Edit Holiday" })).toBeInTheDocument();
     expect(screen.getByLabelText(/Holiday Name/)).toHaveValue("Christmas");
     expect(router.state.location.search).toBe("");
-    expect(screen.queryByRole("complementary", { name: "Holiday inspector" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Holiday inspector" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("heading", { name: "Edit Holiday" })).toBeNull();

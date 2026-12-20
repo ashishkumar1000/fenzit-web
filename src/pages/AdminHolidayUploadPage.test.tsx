@@ -243,7 +243,7 @@ describe("AdminHolidayUploadPage: the confirm popup's guard rails", () => {
     expect(
       screen.getByText("1 new holiday will be added · 1 row will stay unchanged."),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Add 1 holiday" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add 1 holiday" }, PAGE_WAIT));
     expect(await screen.findByText("Added 1 holiday", {}, PAGE_WAIT)).toBeInTheDocument();
     expect(screen.getByText(/1 row left unchanged/)).toBeInTheDocument();
   });
