@@ -481,7 +481,11 @@ function DetailsCard({
         </ul>
       ) : null}
 
-      <AllowanceSection request={request} balances={balances} balancesFailed={balances === null} />
+      <AllowanceSection
+        request={request}
+        balances={balances ?? []}
+        balancesFailed={balances === null}
+      />
 
       {coverage === null ? (
         <p className={styles.coverageWarn} role="status">
@@ -575,7 +579,7 @@ function AllowanceSection({
   balancesFailed,
 }: {
   request: LeaveRow;
-  balances: LeaveBalanceRow[] | null;
+  balances: LeaveBalanceRow[];
   balancesFailed: boolean;
 }) {
   if (balancesFailed) {
@@ -585,12 +589,9 @@ function AllowanceSection({
       </p>
     );
   }
-  const subject =
-    balances === null
-      ? null
-      : request.leaveTypeCode
-        ? (balances.find((balance) => balance.code === request.leaveTypeCode) ?? null)
-        : null;
+  const subject = request.leaveTypeCode
+    ? (balances.find((balance) => balance.code === request.leaveTypeCode) ?? null)
+    : null;
   const explains = request.leaveTypeName
     ? subject === null
       ? `No balance recorded for ${request.leaveTypeName}.`
@@ -598,11 +599,7 @@ function AllowanceSection({
     : "No leave type set — this request reads as paid.";
   // The request's own type leads; the rest follow in the wire's order.
   const ordered =
-    balances === null
-      ? []
-      : subject === null
-        ? balances
-        : [subject, ...balances.filter((balance) => balance !== subject)];
+    subject === null ? balances : [subject, ...balances.filter((balance) => balance !== subject)];
   if (ordered.length === 0 && explains === null) return null;
   return (
     <section className={styles.allowances} aria-label="Leave balances">

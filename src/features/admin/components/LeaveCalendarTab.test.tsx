@@ -390,6 +390,41 @@ describe("LeaveCalendarTab: the controls and the rail", () => {
     expect(screen.getByRole("status").textContent).toContain("1 of 2 shown");
   });
 
+  it("shows the half-day part in the day modal's duration line", () => {
+    const first = leaveFixture({
+      id: "r-half-first",
+      employeeId: "u-half-first",
+      employeeName: "Asha V",
+      part: "first_half",
+      startDate: "2026-12-23",
+      endDate: "2026-12-23",
+      workingDays: 1,
+      totalDays: 1,
+    });
+    const second = leaveFixture({
+      id: "r-half-second",
+      employeeId: "u-half-second",
+      employeeName: "Bunty R",
+      employeeCode: "EMP-002",
+      part: "second_half",
+      startDate: "2026-12-23",
+      endDate: "2026-12-23",
+      workingDays: 1,
+      totalDays: 1,
+    });
+    render(
+      <LeaveDayModal
+        date="2026-12-23"
+        byDate={new Map([["2026-12-23", [first, second]]])}
+        today="2026-12-20"
+        close={() => {}}
+        weeklyOffDefaults={[]}
+      />,
+    );
+    expect(screen.getByText(/\(1 day · First half\)/)).toBeInTheDocument();
+    expect(screen.getByText(/\(1 day · Second half\)/)).toBeInTheDocument();
+  });
+
   it("uses an office-scoped holiday's scope label instead of claiming All Offices", () => {
     renderTab({
       holidays: [

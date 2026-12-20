@@ -221,6 +221,20 @@ describe("adminLeaveLoader: canonical URLs", () => {
     expect(sentRequests().some((request) => request.url.includes("/balances"))).toBe(false);
   });
 
+  it("keeps a non-cursor page failure as a failed tab instead of redirecting", async () => {
+    setRespond((url) => {
+      const { pathname, search } = new URL(url);
+      if (pathname.endsWith("/attendance/leave") && !search.includes("from=")) {
+        return jsonResponse({ error_code: "VALIDATION_ERROR", message: "bad" }, 400);
+      }
+      return respondDefault(url);
+    });
+    expect(await adminLeaveLoader(leaveArgs("/admin/company/leave?tab=requests"))).toEqual({
+      state: "failed",
+      tab: "requests",
+    });
+  });
+
   it("redirects a backend-rejected cursor back to the cursor-less address", async () => {
     setRespond((url) => {
       if (url.includes("/attendance/leave") && url.includes("cursor=bad")) {
@@ -328,5 +342,48 @@ describe("adminLeaveLoader: calendar tenant calendar reads", () => {
     if (partial.state === "ok" && partial.tab === "calendar") {
       expect(partial.weeklyOffDefaults).toEqual([{ valid: "[2026-06-01,)", days: [1, 7] }]);
     }
+  });
+});
+
+describe("adminLeaveLoader: summary degrade boundaries", () => {
+  it("keeps the requests tab with null counts when the summary read fails", async () => {
+    setRespond((url) => {
+      if (url.endsWith("/attendance/leave/summary")) {
+        return jsonResponse({ message: "boom" }, 500);
+      }
+      return respondDefault(url);
+    });
+    const data = await adminLeaveLoader(leaveArgs("/admin/company/leave?tab=requests"));
+    expect(data.state).toBe("ok");
+    if (data.state === "ok" && data.tab === "requests") expect(data.counts).toBeNull();
+  });
+
+  it("redirects to login when the summary read loses auth", async () => {
+    setRespond((url) => {
+      if (url.endsWith("/attendance/leave/summary")) {
+        return jsonResponse({ error_code: "UNAUTHORIZED" }, 401);
+      }
+      return respondDefault(url);
+    });
+    expect(
+      await redirectLocation(adminLeaveLoader(leaveArgs("/admin/company/leave?tab=requests"))),
+    ).toBe("/login");
+  });
+
+  it("rethrows a failed summary read when the navigation is already aborted", async () => {
+    setRespond((url) => {
+      if (url.endsWith("/attendance/leave/summary")) {
+        return jsonResponse({ message: "boom" }, 500);
+      }
+      return respondDefault(url);
+    });
+    const controller = new AbortController();
+    controller.abort();
+    const request = new Request("https://console.test/admin/company/leave?tab=requests", {
+      signal: controller.signal,
+    });
+    await expect(
+      adminLeaveLoader({ request, params: {}, context: {} } as unknown as LoaderFunctionArgs),
+    ).rejects.toBeDefined();
   });
 });
