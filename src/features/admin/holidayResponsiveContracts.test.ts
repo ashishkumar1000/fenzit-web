@@ -49,6 +49,7 @@ describe("Holiday layout and print contracts", () => {
         ),
       );
     }
+    expect(schedule).toMatch(/\.pill\s*\{[^}]*min-width:\s*var\(--touch-min\)/);
     const inspector = css("features/admin/components/HolidayInspectorSidebar.module.css");
     for (const selector of [".editDate", ".close", ".deleteButton", ".primaryButton"]) {
       expect(inspector).toMatch(
