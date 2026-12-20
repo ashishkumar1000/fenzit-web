@@ -377,10 +377,18 @@ function DetailsCard({
     if (shouldFocus) card.focus();
   }, [request.status]);
   useCardLayoutEffect(() => {
+    // While the shared fetcher is revalidating after an action result, the
+    // note is still disabled — focus() on a disabled input is a no-op. Wait
+    // for idle, and reset so a retried failure with the same message still
+    // brings focus back to the note.
+    if (busy) {
+      if (error !== null) previousError.current = null;
+      return;
+    }
     if (previousError.current === error) return;
     previousError.current = error;
     if (error !== null) noteRef.current?.focus();
-  }, [error]);
+  }, [busy, error]);
   const name = request.employeeName ?? request.employeeCode ?? "Unknown";
 
   const place =

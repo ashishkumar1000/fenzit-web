@@ -49,6 +49,36 @@ function renderRouteWithAction(ui: ReactElement, action: () => Promise<LeaveActi
   render(<RouterProvider router={router} />);
 }
 
+/** A route whose first loader read settles immediately, then holds the
+ *  post-action revalidation open — the real window where an error result is
+ *  already on screen while the shared fetcher is still busy. */
+function renderRouteWithHeldRevalidation(ui: ReactElement, result: LeaveActionResult) {
+  let release: () => void = () => {};
+  let reads = 0;
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/",
+        element: ui,
+        loader: () => {
+          reads += 1;
+          if (reads === 1) return null;
+          return new Promise<null>((resolve) => {
+            release = () => resolve(null);
+          });
+        },
+        action: async () => result,
+      },
+    ],
+    { initialEntries: ["/"] },
+  );
+  render(<RouterProvider router={router} />);
+  return {
+    releaseRevalidation: () => release(),
+    loaderReads: () => reads,
+  };
+}
+
 const balance = (overrides: Partial<LeaveBalanceRow> = {}): LeaveBalanceRow => ({
   typeId: "t-earned",
   code: "earned",
@@ -264,6 +294,37 @@ describe("LeaveRequestsTab: empty, legacy and half-day states", () => {
       "The employee sees this note with your decision. That request is no longer waiting for a decision. The list has been refreshed.",
     );
     expect(note.getAttribute("aria-describedby")?.split(" ")).toContain(alert.id);
+  });
+
+  it("focuses the decision note once a failed action's revalidation settles", async () => {
+    const pending = row({ id: "r-slow-pending", startDate: "2026-11-17", endDate: "2026-11-17" });
+    const route = renderRouteWithHeldRevalidation(
+      <LeaveRequestsTab
+        {...baseProps}
+        page={{ data: [pending], nextCursor: null, hasMore: false }}
+        selection={{ request: pending, balances: [balance()], coverage: coverage() }}
+      />,
+      {
+        kind: "approve",
+        state: "error",
+        message: "Something went wrong. Please try again in a few moments.",
+      },
+    );
+
+    const note = await screen.findByRole("textbox", { name: "Decision note (optional)" });
+    fireEvent.click(screen.getByRole("button", { name: "Approve Request" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Something went wrong. Please try again in a few moments.",
+    );
+    // The result is already on screen, but the note is still disabled while
+    // the shared fetcher revalidates — a focus attempt now would be ignored.
+    expect(route.loaderReads()).toBe(2);
+    expect(note).toBeDisabled();
+    expect(document.activeElement).not.toBe(note);
+    route.releaseRevalidation();
+    await waitFor(() => expect(note).toBeEnabled());
+    await waitFor(() => expect(document.activeElement).toBe(note));
+    expect(note.getAttribute("aria-invalid")).toBe("true");
   });
 });
 
