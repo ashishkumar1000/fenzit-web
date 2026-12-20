@@ -61,8 +61,12 @@ function memberProfile(): Record<string, unknown> {
     status: state.member.status,
     createdAt: "2026-01-01T00:00:00Z",
     avatarUrl: null,
-    canCreateJobs: true,
-    jobApprovalRequired: true,
+    canCreateJobs:
+      state.member.canCreateJobs === undefined ? true : state.member.canCreateJobs === true,
+    jobApprovalRequired:
+      state.member.jobApprovalRequired === undefined
+        ? true
+        : state.member.jobApprovalRequired === true,
     managerId: null,
     managerName: null,
     chain: [],
@@ -146,8 +150,9 @@ function route(url: string): Response {
   if (path.endsWith(`/members/${state.member.userId}/employment`))
     return jsonResponse(employmentRow());
   if (path.endsWith(`/members/${state.member.userId}/active`)) {
-    const patch = sentRequests().find((r) => r.url.endsWith("/members/u-a/active"));
-    const patchBody = patch?.body as Record<string, unknown> | undefined;
+    const activeRequests = sentRequests().filter((r) => r.url.endsWith("/members/u-a/active"));
+    const patchBody = activeRequests[activeRequests.length - 1]?.body as
+      Record<string, unknown> | undefined;
     state.member.status = patchBody?.["active"] === true ? "active" : "deactivated";
     return jsonResponse({ userId: state.member.userId, status: state.member.status });
   }
@@ -473,6 +478,35 @@ describe("Employee profile: the tabs fetch only their own section", () => {
     expect(sentRequests().some((r) => r.url.includes("/attendance/punches"))).toBe(false);
   });
 
+  it("does not point an ineligible profile's empty Jobs tab at a hidden Assign Job button", async () => {
+    state.member = { userId: "u-a", status: "active", role: "viewer" };
+    const empty = {
+      ...jobsPage(),
+      data: [],
+      total: 0,
+      pages: 1,
+      stats: {
+        total: 0,
+        scheduled: 0,
+        inProgress: 0,
+        pendingApproval: 0,
+        completed: 0,
+        cancelled: 0,
+        rejected: 0,
+        completed30d: 0,
+      },
+    };
+    setRespond((url) => {
+      const parsed = new URL(url, "http://localhost");
+      if (parsed.pathname.endsWith("/jobs/page")) return jsonResponse(empty);
+      return route(url);
+    });
+    renderAt("/admin/company/employees/u-a?tab=jobs");
+    expect(await screen.findByText("No jobs assigned yet.")).toBeInTheDocument();
+    expect(screen.queryByText(/Assign Job button/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Assign Job" })).toBeNull();
+  });
+
   it("an unknown tab value falls back to Profile", async () => {
     renderAt("/admin/company/employees/u-a?tab=nonsense");
     await screen.findByText("Date of Birth");
@@ -647,6 +681,19 @@ describe("Employee profile: deactivate / reinstate", () => {
     await screen.findByRole("heading", { level: 1, name: "Asha V" });
     expect(screen.queryByRole("button", { name: "Deactivate" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Activate Again" })).toBeNull();
+  });
+
+  it("resets the confirmation after reactivation so Deactivate needs a fresh click", async () => {
+    renderAt("/admin/company/employees/u-a");
+    await screen.findByText("Date of Birth");
+    fireEvent.click(screen.getByRole("button", { name: "Deactivate" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm Deactivation" }));
+    await screen.findByText("Deactivated");
+    fireEvent.click(screen.getByRole("button", { name: "Activate Again" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Deactivate" })).toBeInTheDocument(),
+    );
+    expect(screen.queryByRole("button", { name: "Confirm Deactivation" })).toBeNull();
   });
 });
 
@@ -837,6 +884,57 @@ describe("Employee profile: the Attendance tab", () => {
     });
     renderAt("/admin/company/employees/u-a?tab=attendance");
     await screen.findByText("Attendance is not set up for this employee yet.");
+    expect(
+      screen.getByText(
+        "No work timings have been set because this employee is not enrolled for attendance.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Attendance is not set up for Asha V yet, so there is no attendance history to show.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("treats an attendanceAccess:none roster row as not set up, not a failed read", async () => {
+    installFetchMock();
+    state.member = { userId: "u-a", status: "active" };
+    setRespond((url) => {
+      const path = new URL(url, "http://localhost").pathname;
+      if (path.endsWith("/users/me")) return jsonResponse(OWNER);
+      if (path.endsWith("/members/u-a")) return jsonResponse(memberProfile());
+      if (path.endsWith("/attendance/enrolments"))
+        return jsonResponse([
+          {
+            employeeId: "u-a",
+            memberStatus: "active",
+            attendanceEnabled: true,
+            attendanceAccess: "none",
+            attendanceStartDate: null,
+            officeId: null,
+            officeName: null,
+          },
+        ]);
+      if (path.endsWith("/attendance/punches"))
+        return jsonResponse({
+          employeeId: "u-a",
+          from: "2026-11-01",
+          to: "2026-11-30",
+          today: "2026-11-21",
+          punches: [],
+        });
+      return jsonResponse({});
+    });
+    renderAt("/admin/company/employees/u-a?tab=attendance");
+    await screen.findByText("Attendance is not set up for this employee yet.");
+    expect(
+      screen.getByText(
+        "No work timings have been set because this employee is not enrolled for attendance.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText("Assignment date not available.")).toBeNull();
+    expect(screen.queryByText("We could not load the work timings.")).toBeNull();
+    expect(sentRequests().some((r) => r.url.includes("/attendance/offices/"))).toBe(false);
   });
 
   it("does not call a failed enrolment read 'not enrolled'", async () => {
@@ -1331,5 +1429,74 @@ describe("Employee profile: the role badge", () => {
     await screen.findByText("Date of Birth");
     expect(screen.getByText("Admin")).toBeTruthy();
     expect(screen.queryByText("Owner")).toBeNull();
+  });
+
+  it("shows the approval badge and Assign Job only for an eligible employee", async () => {
+    state.member = {
+      userId: "u-a",
+      status: "active",
+      role: "employee",
+      canCreateJobs: true,
+      jobApprovalRequired: true,
+    };
+    renderAt("/admin/company/employees/u-a");
+    await screen.findByText("Date of Birth");
+    expect(screen.getByText("Can Create Jobs")).toBeTruthy();
+    expect(screen.getByText("Needs Approval for Jobs")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Assign Job" })).toHaveAttribute(
+      "href",
+      "/admin/company/jobs/new?technician=u-a",
+    );
+  });
+
+  it.each([
+    [
+      "an active viewer with the company create-jobs module on",
+      {
+        userId: "u-a",
+        status: "active",
+        role: "viewer",
+        canCreateJobs: true,
+        jobApprovalRequired: true,
+      },
+    ],
+    [
+      "the owner with the company create-jobs module on",
+      {
+        userId: "u-a",
+        status: "active",
+        role: "company_admin",
+        isOwner: true,
+        canCreateJobs: true,
+        jobApprovalRequired: true,
+      },
+    ],
+    [
+      "an invited employee with stored job settings",
+      {
+        userId: "u-a",
+        status: "invited",
+        role: "employee",
+        canCreateJobs: true,
+        jobApprovalRequired: true,
+      },
+    ],
+    [
+      "a deactivated employee with stored job settings",
+      {
+        userId: "u-a",
+        status: "deactivated",
+        role: "employee",
+        canCreateJobs: true,
+        jobApprovalRequired: true,
+      },
+    ],
+  ])("hides job badges and Assign Job for %s", async (_label, member) => {
+    state.member = member;
+    renderAt("/admin/company/employees/u-a");
+    await screen.findByText("Date of Birth");
+    expect(screen.queryByText("Can Create Jobs")).toBeNull();
+    expect(screen.queryByText("Needs Approval for Jobs")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Assign Job" })).toBeNull();
   });
 });

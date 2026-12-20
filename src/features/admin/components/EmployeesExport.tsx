@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { fetchMembers } from "../companyApi";
 import { humanize } from "../status";
-import { ROLE_WORDS } from "../employeesLabels";
+import { roleWord } from "../memberHierarchy";
 import { readSession } from "../../../services/session";
 import { Spinner } from "../../../components/ui/Spinner";
 import { DownloadIcon } from "../../../components/ui/consoleIcons";
@@ -45,7 +45,7 @@ async function downloadEmployeesCsv(): Promise<void> {
         quote(guardFormula(m.email ?? "")),
         quote(`${m.countryCode} ${m.phoneNumber}`),
         quote(guardFormula(m.employeeCode)),
-        quote(ROLE_WORDS[m.role] ?? humanize(m.role)),
+        quote(roleWord(m.role, m.isOwner === true)),
         quote(humanize(m.status)),
         quote(formatDateForCsv(m.createdAt)),
       ].join(","),

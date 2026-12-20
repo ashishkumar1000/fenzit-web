@@ -116,7 +116,7 @@ describe("Payroll: the ESI file download", () => {
     });
     renderPayrollAt("/admin/company/payroll?tab=runs");
 
-    expect(await screen.findByText(/That page is for Fenzit staff only/)).toBeInTheDocument();
+    expect(await screen.findByText(/That page is for company admins/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Download ESI file" })).toBeNull();
     expect(exportRequests()).toHaveLength(0);
   });

@@ -14,7 +14,15 @@ import { LoadFailed } from "../LoadFailed";
  * Jobs page keeps the dispatch surface, the profile only reads.
  */
 
-export function ProfileJobsPanel({ jobs }: { jobs: Slice<JobsPageResult> }) {
+export function ProfileJobsPanel({
+  jobs,
+  canAssignJob,
+}: {
+  jobs: Slice<JobsPageResult>;
+  /** Whether the profile header offers Assign Job for this person — a
+   *  required prop so no future caller silently points at a hidden button. */
+  canAssignJob: boolean;
+}) {
   if (!jobs.ok) {
     return (
       <div className={styles.card}>
@@ -56,7 +64,11 @@ export function ProfileJobsPanel({ jobs }: { jobs: Slice<JobsPageResult> }) {
         <DataTable
           columns={["Job", "Work Type", "Location", "Date", "Status"]}
           rows={rows}
-          empty="No jobs assigned yet. Use the Assign Job button above to assign the first job."
+          empty={
+            canAssignJob
+              ? "No jobs assigned yet. Use the Assign Job button above to assign the first job."
+              : "No jobs assigned yet."
+          }
         />
         {data.total > data.data.length ? (
           <p className={styles.more}>

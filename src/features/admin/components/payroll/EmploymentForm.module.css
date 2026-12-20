@@ -63,6 +63,20 @@
   text-align: center;
 }
 
+/* A section with a field the last save attempt refused carries the same
+   small chip, in the danger tone, so an error off-screen stays findable. */
+.tabError {
+  min-width: 20px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-danger) 14%, transparent);
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-normal);
+  text-align: center;
+}
+
 /* Only this row scrolls; the header, rail and footer stay in place. */
 .body {
   overflow-y: auto;

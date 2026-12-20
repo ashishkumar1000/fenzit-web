@@ -139,7 +139,7 @@ export function ManagerPicker({
               <span className={styles.optionText}>
                 <span className={styles.optionName}>{member.name ?? "Team member"}</span>
                 <span className={styles.optionMeta}>
-                  {member.employeeCode} · {roleWord(member.role)}
+                  {member.employeeCode} · {roleWord(member.role, member.isOwner === true)}
                 </span>
               </span>
             </label>

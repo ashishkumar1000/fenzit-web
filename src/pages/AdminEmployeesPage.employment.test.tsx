@@ -202,13 +202,130 @@ describe("Employees: the employment dialog", () => {
     expect((screen.getByLabelText("PAN") as HTMLInputElement).value).toBe("ABCPE1234F");
   });
 
-  it("shows the BE's refusal verbatim — exit before join", async () => {
+  it("marks an invalid IFSC in place, switches to its section and focuses it", async () => {
+    await openDialog();
+    openSection("Bank");
+    fireEvent.change(screen.getByLabelText("IFSC"), { target: { value: "BAD" } });
+    // Move away so the save has to bring the invalid field's section back.
+    openSection("Job");
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: /^Bank/ })).toHaveAttribute("aria-selected", "true"),
+    );
+    const ifsc = screen.getByLabelText("IFSC") as HTMLInputElement;
+    expect(ifsc).toHaveAttribute("aria-invalid", "true");
+    expect(ifsc.getAttribute("aria-describedby")).toContain("-error");
+    expect(
+      screen.getByText(
+        "IFSC must be 4 letters followed by 7 letters or digits (like HDFC0001234).",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Bank.*field needs fixing/ })).toBeTruthy();
+    expect(screen.getByText("Check the highlighted fields and try again.")).toBeTruthy();
+    const save = within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Save",
+    }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    const reason = save.getAttribute("aria-describedby");
+    expect(reason).toBeTruthy();
+    expect(document.getElementById(reason ?? "")?.textContent).toBe(
+      "Check the highlighted fields and try again.",
+    );
+    await waitFor(() => expect(document.activeElement).toBe(ifsc));
+    expect(sentRequests().some((r) => r.method === "PATCH")).toBe(false);
+
+    // Editing the field clears its error and the save summary, and reopens Save.
+    fireEvent.change(ifsc, { target: { value: "HDFC0001234" } });
+    expect(screen.queryByText("Check the highlighted fields and try again.")).toBeNull();
+    expect(ifsc).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByRole("tab", { name: /^Bank/ }).getAttribute("aria-label")).not.toContain(
+      "field needs fixing",
+    );
+    expect(save.disabled).toBe(false);
+    const note = save.getAttribute("aria-describedby");
+    expect(note).toBeTruthy();
+    expect(document.getElementById(note ?? "")?.textContent).toContain("ready.");
+  });
+
+  it("blocks a leaving date before the joining date without posting", async () => {
+    await openDialog();
+    fireEvent.change(screen.getByLabelText("Joining date"), { target: { value: "2026-10-10" } });
+    fireEvent.change(screen.getByLabelText("Leaving date"), { target: { value: "2026-10-01" } });
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+
+    const exit = screen.getByLabelText("Leaving date");
+    expect(exit).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("The leaving date cannot be before the joining date.")).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(exit));
+    expect(sentRequests().some((r) => r.method === "PATCH")).toBe(false);
+
+    // Fixing the joining side of the pair clears the shared error and lets Save post.
+    fireEvent.change(screen.getByLabelText("Joining date"), {
+      target: { value: "2026-09-20" },
+    });
+    expect(screen.queryByText("The leaving date cannot be before the joining date.")).toBeNull();
+    expect(exit).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByText("Check the highlighted fields and try again.")).toBeNull();
+    expect(screen.getByRole("tab", { name: /^Job/ }).getAttribute("aria-label")).not.toContain(
+      "field needs fixing",
+    );
+    const save = within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Save",
+    }) as HTMLButtonElement;
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    await screen.findByText(/Saved\. The profile now shows/);
+    expect(lastSent("/members/u-a/employment", "PATCH").body).toEqual({
+      joinDate: "2026-09-20",
+      exitDate: "2026-10-01",
+    });
+  });
+
+  it("blocks an under-14 date of birth on the personal field", async () => {
+    await openDialog();
+    openSection("Personal");
+    fireEvent.change(screen.getByLabelText("Date of birth"), {
+      target: { value: "2020-01-01" },
+    });
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+
+    const dob = screen.getByLabelText("Date of birth");
+    expect(dob).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("The employee must be at least 14 years old.")).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(dob));
+    expect(sentRequests().some((r) => r.method === "PATCH")).toBe(false);
+  });
+
+  it("shows the BE's refusal verbatim when the server refuses a save", async () => {
     refuseEmploymentPatch();
     await openDialog();
     fireEvent.change(screen.getByLabelText("Leaving date"), { target: { value: "2026-12-01" } });
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
     await screen.findByText(/needs a joining date first/);
     expect(screen.getByRole("alert")).toBeTruthy();
+  });
+
+  it("clears a stale server refusal when a later edit fails client validation", async () => {
+    refuseEmploymentPatch();
+    await openDialog();
+    fireEvent.change(screen.getByLabelText("Leaving date"), { target: { value: "2026-12-01" } });
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+    await screen.findByText(/needs a joining date first/);
+
+    openSection("Bank");
+    fireEvent.change(screen.getByLabelText("IFSC"), { target: { value: "BAD" } });
+    // The old server answer belonged to the previous values; an edit retires it.
+    expect(screen.queryByText(/needs a joining date first/)).toBeNull();
+
+    const patchesBefore = sentRequests().filter((r) => r.method === "PATCH").length;
+    openSection("Job");
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(screen.getByText("Check the highlighted fields and try again.")).toBeTruthy(),
+    );
+    expect(screen.queryByText(/needs a joining date first/)).toBeNull();
+    expect(sentRequests().filter((r) => r.method === "PATCH").length).toBe(patchesBefore);
   });
 
   it("keeps Save closed until a field changes, then counts the change on its tab", async () => {

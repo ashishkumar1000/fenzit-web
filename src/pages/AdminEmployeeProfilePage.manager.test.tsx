@@ -43,6 +43,7 @@ type Person = {
   name: string;
   role: string;
   status: string;
+  employeeCode?: string;
   managerId: string | null;
   managerName: string | null;
   chain: Array<{ userId: string; name: string }>;
@@ -67,7 +68,13 @@ function person(overrides: Partial<Person> & Pick<Person, "userId" | "name">): P
 
 function baseRoster(): Person[] {
   return [
-    person({ userId: OWNER_ID, name: "Ravi Kumar", role: "company_admin", isOwner: true }),
+    person({
+      userId: OWNER_ID,
+      name: "Ravi Kumar",
+      role: "company_admin",
+      employeeCode: "EMP-001",
+      isOwner: true,
+    }),
     person({
       userId: MEMBER_ID,
       name: "Asha V",
@@ -265,6 +272,8 @@ describe("Employee profile: the Reporting-manager dialog", () => {
     renderProfile();
     await screen.findByText("Reports to");
     const dialog = openDialog();
+    // The real owner reads Owner in the picker, matching the profile pill.
+    expect(within(dialog).getByText("EMP-001 · Owner")).toBeInTheDocument();
     expect(within(dialog).queryByLabelText(/Asha V/)).toBeNull();
     expect(within(dialog).queryByLabelText(/Meena Joshi/)).toBeNull();
     expect(within(dialog).queryByLabelText(/Kiran Das/)).toBeNull();

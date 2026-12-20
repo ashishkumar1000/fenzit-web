@@ -626,12 +626,54 @@ describe("Console: the refused-page banner", () => {
     expect(await screen.findByText(/That page is for employees\./)).toBeInTheDocument();
   });
 
+  it("tells a staff account that company pages are for company admins", async () => {
+    writeSession({ token: "tok-1", name: "Ravi" });
+    meAnswers.push(me({ role: null, platformAdmin: true }));
+    renderAdmin("/admin/help?denied=%2Fadmin%2Fcompany%2Fattendance");
+
+    expect(await screen.findByText(/That page is for company admins\./)).toBeInTheDocument();
+  });
+
   it("keeps the staff wording for a staff-only page", async () => {
     writeSession({ token: "tok-1", name: "Ravi" });
     meAnswers.push(me({ role: "company_admin" }));
-    renderAdmin("/admin/help?denied=%2Fadmin%2Fcompany%2Fattendance");
+    renderAdmin("/admin/help?denied=%2Fadmin%2Finspect");
 
     expect(await screen.findByText(/That page is for Fenzit staff only\./)).toBeInTheDocument();
+  });
+
+  it("keeps the permission message on the employee's own console after a refused owner page", async () => {
+    writeSession({ token: "tok-1", name: "Ravi" });
+    meAnswers.push(me({ role: "employee" }));
+    renderAdmin("/admin?denied=%2Fadmin%2Fcompany%2Femployees");
+
+    expect(
+      await screen.findByText(/You do not have permission to open that page\./),
+    ).toBeInTheDocument();
+    // AdminHome forwards the employee to Me, preserving the refusal query so
+    // the message stays on screen instead of flashing once and vanishing.
+    expect(await screen.findByRole("heading", { name: "Hello, Ravi Kumar" })).toBeInTheDocument();
+    expect(screen.getByText(/You do not have permission to open that page\./)).toBeInTheDocument();
+  });
+
+  it("uses permission wording for a member refused a non-company owner path", async () => {
+    writeSession({ token: "tok-1", name: "Ravi" });
+    meAnswers.push(me({ role: "employee" }));
+    renderAdmin("/admin?denied=%2Fadmin%2Fsettings");
+
+    expect(
+      await screen.findByText(/You do not have permission to open that page\./),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Fenzit staff only/)).toBeNull();
+  });
+
+  it("still tells a member that a Fenzit staff page is staff-only", async () => {
+    writeSession({ token: "tok-1", name: "Ravi" });
+    meAnswers.push(me({ role: "employee" }));
+    renderAdmin("/admin?denied=%2Fadmin%2Finspect");
+
+    expect(await screen.findByText(/That page is for Fenzit staff only\./)).toBeInTheDocument();
+    expect(screen.queryByText(/You do not have permission/)).toBeNull();
   });
 });
 

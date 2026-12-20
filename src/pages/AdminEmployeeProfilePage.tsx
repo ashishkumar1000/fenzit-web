@@ -39,6 +39,7 @@ import {
 } from "../features/admin/components/RegionSkeleton";
 import { SkeletonSlot } from "../components/ui/Skeleton";
 import { EMPLOYEE_PROFILE_TABS } from "../features/admin/employeeProfileLabels";
+import { isJobEligible } from "../features/admin/memberHierarchy";
 import { fmtIstDay, fmtPhone } from "../features/admin/format";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import styles from "./AdminEmployeeProfilePage.module.css";
@@ -74,6 +75,15 @@ export function AdminEmployeeProfilePage() {
   // them.
   const location = useLocation();
   const navigation = useNavigation();
+  const memberStateKey = data.state === "ok" ? `${data.member.userId}:${data.member.status}` : "";
+  const [confirmForKey, setConfirmForKey] = useState(memberStateKey);
+  if (confirmForKey !== memberStateKey) {
+    // A reload can change the person or their status underneath the header
+    // (deactivate then reinstate): a pre-armed confirmation must never carry
+    // over to the next state of the record.
+    setConfirmForKey(memberStateKey);
+    setConfirmDeactivate(false);
+  }
   const tabLabel =
     data.state === "failed" || data.state === "not-found"
       ? "Employee"
@@ -139,6 +149,8 @@ export function AdminEmployeeProfilePage() {
     activate.data?.kind === "activate" && activate.data.state === "error"
       ? activate.data.message
       : null;
+  const jobEligible = isJobEligible(member);
+  const showJobBadges = jobEligible && member.canCreateJobs;
   // The panel region's load: the route refetches only when the addressed
   // tab or month moved (the route's shouldRevalidate serves everything
   // else), so only those moves stand the panel below the tab strip in —
@@ -208,10 +220,10 @@ export function AdminEmployeeProfilePage() {
                 }}
               />
               <div className={styles.badges}>
-                {member.canCreateJobs ? (
+                {showJobBadges ? (
                   <Badge label="Can Create Jobs" tone="primary" className={styles.profileBadge} />
                 ) : null}
-                {member.jobApprovalRequired ? (
+                {showJobBadges && member.jobApprovalRequired ? (
                   <Badge
                     label="Needs Approval for Jobs"
                     tone="scheduled"
@@ -232,14 +244,16 @@ export function AdminEmployeeProfilePage() {
               </div>
             </div>
             <div className={styles.actions}>
-              <LinkButton
-                to={`/admin/company/jobs/new?technician=${member.userId}`}
-                variant="primary"
-                className={styles.headerAction}
-              >
-                <Plus className={styles.actionIcon} aria-hidden="true" />
-                Assign Job
-              </LinkButton>
+              {jobEligible ? (
+                <LinkButton
+                  to={`/admin/company/jobs/new?technician=${member.userId}`}
+                  variant="primary"
+                  className={styles.headerAction}
+                >
+                  <Plus className={styles.actionIcon} aria-hidden="true" />
+                  Assign Job
+                </LinkButton>
+              ) : null}
               <Button
                 variant="secondary"
                 className={styles.headerAction}
@@ -331,7 +345,9 @@ export function AdminEmployeeProfilePage() {
             openEmployment={openEmployment}
           />
         ) : null}
-        {data.tab === "jobs" ? <ProfileJobsPanel jobs={data.jobs} /> : null}
+        {data.tab === "jobs" ? (
+          <ProfileJobsPanel jobs={data.jobs} canAssignJob={jobEligible} />
+        ) : null}
         {data.tab === "attendance" && member.isOwner === true ? (
           <p className={styles.note}>Not tracked: the owner is not on attendance.</p>
         ) : null}
@@ -363,7 +379,11 @@ export function AdminEmployeeProfilePage() {
           />
         ) : null}
         {data.tab === "app-access" ? (
-          <ProfileAppAccessPanel access={data.access} memberName={member.name ?? "this person"} />
+          <ProfileAppAccessPanel
+            access={data.access}
+            memberName={member.name ?? "this person"}
+            isOwner={member.isOwner === true}
+          />
         ) : null}
       </SkeletonSlot>
       <dialog

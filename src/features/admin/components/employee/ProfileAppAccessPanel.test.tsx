@@ -14,11 +14,11 @@ import {
   setRespond,
   useApiBase,
 } from "../../../../testing/fetchMock";
-// The profile's App access tab: a failed read retries, a company admin is
-// read-only, an inactive person keeps the rows with a notice, each row shows
-// the company default and last change, and an override change asks first,
-// posts the exact value to the member endpoint, and reports saving/saved/error
-// in place.
+// The profile's App access tab: a failed read retries, the owner is read-only
+// while a non-owner company admin keeps the per-person controls, an inactive
+// person keeps the rows with a notice, each row shows the company default and
+// last change, and an override change asks first, posts the exact value to
+// the member endpoint, and reports saving/saved/error in place.
 beforeAll(() => useApiBase());
 afterAll(() => clearApiBase());
 let putRespond: () => Response | Promise<Response>;
@@ -97,14 +97,18 @@ function accessDetail(overrides: Partial<AppModuleMemberDetail> = {}): AppModule
 }
 function renderPanel(
   access: Parameters<typeof ProfileAppAccessPanel>[0]["access"],
-  options: { memberName?: string; loader?: () => null | Promise<null> } = {},
+  options: { memberName?: string; isOwner?: boolean; loader?: () => null | Promise<null> } = {},
 ) {
   const router = createMemoryRouter(
     [
       {
         path: "/admin/company/employees/:userId",
         element: (
-          <ProfileAppAccessPanel access={access} memberName={options.memberName ?? "Asha V"} />
+          <ProfileAppAccessPanel
+            access={access}
+            memberName={options.memberName ?? "Asha V"}
+            isOwner={options.isOwner ?? false}
+          />
         ),
         action: employeeProfileAction,
         loader: options.loader,
@@ -184,16 +188,27 @@ describe("ProfileAppAccessPanel: header and read states", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled());
     expect(calls).toBeGreaterThanOrEqual(2);
   });
-  it("makes a company admin read-only and falls back to the route's member name", () => {
+  it("makes the real owner read-only and falls back to the route's member name", () => {
     renderPanel(
       { ok: true, data: accessDetail({ name: null, role: "company_admin" }) },
-      { memberName: "Route Name" },
+      { memberName: "Route Name", isOwner: true },
     );
     expect(
-      screen.getByText("Route Name is a company admin. Their app access cannot be changed here."),
+      screen.getByText("Route Name is the company owner. Their app access cannot be changed here."),
     ).toBeInTheDocument();
     expect(screen.queryByRole("listitem")).toBeNull();
     expect(screen.queryByRole("button", { name: "On" })).toBeNull();
+  });
+
+  it("keeps the per-person controls for a non-owner company admin", () => {
+    renderPanel(
+      { ok: true, data: accessDetail({ name: null, role: "company_admin" }) },
+      { memberName: "Route Name", isOwner: false },
+    );
+    expect(screen.queryByText(/cannot be changed here/)).toBeNull();
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    expect(screen.getAllByRole("group", { name: /for this person/ })).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: "On" }).length).toBeGreaterThan(0);
   });
 
   it("keeps the rows usable for an inactive person with a notice", () => {

@@ -181,8 +181,15 @@ export async function employeeProfileLoader({
         }
         const enrolment = await settle(async (): Promise<EnrolmentRow | null> => {
           const roster = await fetchEnrolments(token, request.signal);
-          return roster.find((row) => row.employeeId === userId) ?? null;
+          const row = roster.find((item) => item.employeeId === userId);
+          if (row === undefined) return null;
+          // A roster row with `attendanceAccess: "none"` is normally someone
+          // not enrolled. The company kill switch forces `none` on enrolled
+          // people too and still returns their office; only a row with neither
+          // a live state nor an office is genuinely "not set up".
+          return row.attendanceAccess === "none" && row.officeId === null ? null : row;
         });
+        const unenrolled = enrolment.ok && enrolment.data === null;
         // The office detail only makes sense with an assigned office; a
         // not-enrolled employee's rules card has nothing honest to show.
         const officeId =
@@ -191,7 +198,15 @@ export async function employeeProfileLoader({
           officeId !== null
             ? settle(() => fetchOffice(token, officeId, request.signal))
             : Promise.resolve({ ok: true, data: null } as Slice<OfficeDetail | null>),
-          settle(() => fetchPunches(token, userId, from, to, request.signal)),
+          // Nobody with no enrolment has punches to show; skip the read so a
+          // failed history call cannot turn the honest "not set up" state into
+          // a load error.
+          unenrolled
+            ? Promise.resolve({
+                ok: true,
+                data: { punches: [] },
+              } as Slice<{ punches: PunchRow[] }>)
+            : settle(() => fetchPunches(token, userId, from, to, request.signal)),
         ]);
         const punches: Slice<PunchRow[]> = punchesResult.ok
           ? { ok: true, data: punchesResult.data.punches }

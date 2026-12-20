@@ -120,9 +120,12 @@ describe("Employees: Download list", () => {
   }
 
   it("writes a UTF-8 byte-order mark, the header, and escaped, formula-safe cells", async () => {
+    const owner = row("u-1", '=HYPERLINK("x")', "company_admin", "active", false, false, "a@b.co");
+    owner.isOwner = true;
     team.rows = [
-      row("u-1", '=HYPERLINK("x")', "company_admin", "active", false, false, "a@b.co"),
+      owner,
       row("u-2", 'Meera "Mee" K', "employee", "invited"),
+      row("u-3", "Priya Admin", "company_admin", "active"),
     ];
     const blobs = captureBlobs();
     renderAt("/admin/company/employees");
@@ -131,15 +134,17 @@ describe("Employees: Download list", () => {
     await waitFor(() => expect(blobs.length).toBe(1));
     const text = await blobs[0].text();
     expect(text.charCodeAt(0)).toBe(0xfeff);
-    const [header, first, second] = text.slice(1).split("\n");
+    const [header, first, second, third] = text.slice(1).split("\n");
     expect(header).toBe("Name,Email,Phone,Employee Code,Role,Status,Joined On");
     expect(first).toContain(`"'=HYPERLINK(""x"")"`);
-    // 28-5: the role column words an admin by what they are; the owner pill is
-    // the only place "Owner" appears.
-    expect(first).toContain(`"Admin"`);
+    // 28-5 D10: the real owner reads Owner; a second admin still reads Admin.
+    expect(first).toContain(`"Owner"`);
     expect(second).toContain(`"Meera ""Mee"" K"`);
+    expect(second).toContain(`"Employee"`);
     expect(second).toContain(`"Invited"`);
     expect(second).toContain(`"Jan 01, 2026"`);
+    expect(third).toContain(`"Admin"`);
+    expect(third).not.toContain(`"Owner"`);
   });
 
   it("shows an error, not a silent no-op, when the team cannot be fetched", async () => {

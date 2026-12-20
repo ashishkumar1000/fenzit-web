@@ -52,6 +52,7 @@ import { fetchReportHistory, type ReportHistoryRow, type RosterPerson } from "./
 import type { ApprovalQueueItem } from "./approvalApi";
 import { fetchSkillOptions, type PickOption } from "./approvalApi";
 import { istEndOfLastMonth, istFirstOfMonth, istShifted, istToday, fmtPhone } from "./format";
+import { employeesUrl } from "./employeesUrl";
 import { settle, type Slice } from "./slice";
 
 /**
@@ -760,6 +761,13 @@ export async function adminEmployeesLoader({
       // the jobs counts (audit F-007). Settled: a failed read shows "—".
       settle(() => fetchJobsPage(token, { page: 1, pageSize: 1 }, request.signal)),
     ]);
+    const clampedPage = Number(result.page);
+    if (Number.isInteger(clampedPage) && clampedPage >= 1 && clampedPage !== filters.page) {
+      // The backend clamps an out-of-range page (e.g. `?page=99` on a
+      // one-page team). Keep the address honest so refresh/share shows the
+      // page actually on screen.
+      throw redirect(employeesUrl(filters, { page: clampedPage }));
+    }
     return {
       state: "ok",
       result,

@@ -20,6 +20,7 @@ import {
 import dialogStyles from "../JobSettingsDialog.module.css";
 import styles from "./EmploymentForm.module.css";
 import { EsiNumberField, esiNumberError } from "./EsiNumberField";
+import { validateEmployment, type EmploymentErrors } from "./employmentValidation";
 
 /**
  * The employment dialog's body: four sections behind a tab rail, the same
@@ -38,6 +39,27 @@ const SECTION_ICONS = {
 } as const;
 
 const asText = (value: string | null): string => value ?? "";
+
+/** DOM id suffix each field renders under (`baseId` + this), used to move
+ *  focus to the first invalid field after a submit switches its section. */
+const FIELD_INPUT_SUFFIX: Record<EmploymentField, string> = {
+  employeeCode: "code",
+  joinDate: "join",
+  exitDate: "exit",
+  designation: "designation",
+  department: "department",
+  dateOfBirth: "dob",
+  fatherName: "father",
+  motherName: "mother",
+  spouseName: "spouse",
+  pan: "pan",
+  uanNumber: "uan",
+  esiNumber: "esi",
+  pfAccountNumber: "pf",
+  bankAccountNumber: "account",
+  ifscCode: "ifsc",
+  bankName: "bank",
+};
 
 function seedValues(employment: EmploymentView): Record<EmploymentField, string> {
   const seed = {} as Record<EmploymentField, string>;
@@ -70,6 +92,11 @@ export function EmploymentForm({
     seedValues(employment),
   );
   const [section, setSection] = useState<EmploymentSection>(initialSection);
+  const [errors, setErrors] = useState<EmploymentErrors>({});
+  // A server refusal belongs to the values that were sent. Editing clears it
+  // by remembering which answer was dismissed, without touching the fetcher.
+  const [clearedSaveData, setClearedSaveData] = useState<unknown>(undefined);
+  const [focusField, setFocusField] = useState<EmploymentField | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const keepEditingRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -78,7 +105,8 @@ export function EmploymentForm({
 
   const busy = save.state !== "idle";
   const done = save.data?.state === "done";
-  const error = save.data?.state === "error" ? save.data.message : null;
+  const error =
+    save.data !== clearedSaveData && save.data?.state === "error" ? save.data.message : null;
   const notFound = save.data?.state === "not-found";
 
   const dirtyFields = EMPLOYMENT_FIELDS.filter(
@@ -94,6 +122,19 @@ export function EmploymentForm({
   // Only warn when the change is real: an employee who never had a joining
   // date is not being taken out of payroll by this edit.
   const joinDateCleared = asText(employment.joinDate) !== "" && values.joinDate.trim() === "";
+  const visibleErrors: EmploymentErrors = { ...errors };
+  if (codeCleared) visibleErrors.employeeCode = "The employee code cannot be cleared.";
+  const errorCountFor = (key: EmploymentSection): number =>
+    SECTION_FIELDS[key].filter((field) => visibleErrors[field] !== undefined).length;
+  const errorCount = EMPLOYMENT_FIELDS.filter((field) => visibleErrors[field] !== undefined).length;
+
+  useEffect(() => {
+    if (focusField === null || !SECTION_FIELDS[section].includes(focusField)) return;
+    const input = document.getElementById(`${baseId}-${FIELD_INPUT_SUFFIX[focusField]}`);
+    if (input === null) return;
+    input.focus();
+    setFocusField(null);
+  }, [focusField, section, baseId]);
 
   // The host dialog holds its backdrop/Esc while a save posts or edits are
   // unsaved — a dismiss must never silently drop a change.
@@ -128,6 +169,16 @@ export function EmploymentForm({
 
   const set = (field: EmploymentField, value: string): void => {
     setValues((current) => ({ ...current, [field]: value }));
+    setClearedSaveData(save.data);
+    // Cross-field errors clear when either side of the pair changes.
+    const related: EmploymentField[] =
+      field === "joinDate" || field === "exitDate" ? ["joinDate", "exitDate"] : [field];
+    setErrors((current) => {
+      if (!related.some((key) => current[key] !== undefined)) return current;
+      const next = { ...current };
+      for (const key of related) delete next[key];
+      return next;
+    });
   };
 
   const requestClose = (): void => {
@@ -165,6 +216,22 @@ export function EmploymentForm({
   };
 
   const submit = (): void => {
+    const found = validateEmployment(values, employment);
+    const firstSection = EMPLOYMENT_SECTIONS.find((key) =>
+      SECTION_FIELDS[key].some((field) => found[field] !== undefined),
+    );
+    if (firstSection !== undefined) {
+      // Point at the first bad field, switch to its section and focus it;
+      // the other invalid sections carry their own marker on the rail.
+      const firstField =
+        SECTION_FIELDS[firstSection].find((field) => found[field] !== undefined) ?? null;
+      setClearedSaveData(save.data);
+      setErrors(found);
+      setSection(firstSection);
+      setFocusField(firstField);
+      return;
+    }
+    setErrors({});
     const body = new FormData();
     body.set("userId", employment.userId);
     for (const field of EMPLOYMENT_FIELDS) {
@@ -184,8 +251,16 @@ export function EmploymentForm({
         // Saved values are the baseline now; the counts speak for pending
         // edits only, so they clear the moment the save lands.
         const count = done ? 0 : dirtyFor(key);
+        const errorsHere = errorCountFor(key);
         const label = SECTION_LABELS[key];
         const selected = section === key;
+        const ariaLabel = [label];
+        if (count > 0) ariaLabel.push(`${count} unsaved ${count === 1 ? "change" : "changes"}`);
+        if (errorsHere > 0) {
+          ariaLabel.push(
+            `${errorsHere} ${errorsHere === 1 ? "field needs" : "fields need"} fixing`,
+          );
+        }
         return (
           <button
             key={key}
@@ -201,12 +276,15 @@ export function EmploymentForm({
             className={styles.tab}
             onClick={() => setSection(key)}
             onKeyDown={(event) => onTabKeyDown(event, key)}
-            aria-label={
-              count > 0 ? `${label}, ${count} unsaved ${count === 1 ? "change" : "changes"}` : label
-            }
+            aria-label={ariaLabel.join(", ")}
           >
             <Icon className={styles.tabIcon} size={16} strokeWidth={2} aria-hidden="true" />
             {label}
+            {errorsHere > 0 ? (
+              <span className={styles.tabError} aria-hidden="true">
+                !
+              </span>
+            ) : null}
             {count > 0 ? (
               <span className={styles.tabCount} aria-hidden="true">
                 {count}
@@ -303,6 +381,10 @@ export function EmploymentForm({
                 <p id={`${baseId}-save-problem`} className={styles.footerNote}>
                   Finish the ESI number to save.
                 </p>
+              ) : errorCount > 0 ? (
+                <p id={`${baseId}-save-problem`} className={styles.footerProblem} role="alert">
+                  Check the highlighted fields and try again.
+                </p>
               ) : (
                 <p
                   id={`${baseId}-save-note`}
@@ -328,10 +410,12 @@ export function EmploymentForm({
                   type="button"
                   className={`${dialogStyles.saveButton} ${styles.footerButton}`}
                   onClick={submit}
-                  disabled={busy || codeCleared || esiError !== null || dirtyTotal === 0}
+                  disabled={
+                    busy || codeCleared || esiError !== null || dirtyTotal === 0 || errorCount > 0
+                  }
                   aria-busy={busy ? true : undefined}
                   aria-describedby={
-                    error !== null || codeCleared || esiError !== null
+                    error !== null || codeCleared || esiError !== null || errorCount > 0
                       ? `${baseId}-save-problem`
                       : `${baseId}-save-note`
                   }
@@ -359,7 +443,7 @@ export function EmploymentForm({
               value={values.employeeCode}
               onChange={(value) => set("employeeCode", value)}
               maxLength={EMPLOYMENT_FIELD_RULES.employeeCode.maxLength}
-              error={codeCleared ? "The employee code cannot be cleared." : undefined}
+              error={visibleErrors.employeeCode}
             />
             <TextInput
               id={`${baseId}-join`}
@@ -368,6 +452,7 @@ export function EmploymentForm({
               type={fieldType("joinDate")}
               value={values.joinDate}
               onChange={(value) => set("joinDate", value)}
+              error={visibleErrors.joinDate}
               hint={joinDateCleared ? "This employee will be left out of salary runs." : undefined}
             />
             <TextInput
@@ -377,6 +462,7 @@ export function EmploymentForm({
               type={fieldType("exitDate")}
               value={values.exitDate}
               onChange={(value) => set("exitDate", value)}
+              error={visibleErrors.exitDate}
             />
             <TextInput
               id={`${baseId}-designation`}
@@ -385,6 +471,7 @@ export function EmploymentForm({
               value={values.designation}
               onChange={(value) => set("designation", value)}
               maxLength={EMPLOYMENT_FIELD_RULES.designation.maxLength}
+              error={visibleErrors.designation}
             />
             <div className={styles.fieldWide}>
               <TextInput
@@ -394,6 +481,7 @@ export function EmploymentForm({
                 value={values.department}
                 onChange={(value) => set("department", value)}
                 maxLength={EMPLOYMENT_FIELD_RULES.department.maxLength}
+                error={visibleErrors.department}
               />
             </div>
           </>
@@ -408,6 +496,7 @@ export function EmploymentForm({
               type={fieldType("dateOfBirth")}
               value={values.dateOfBirth}
               onChange={(value) => set("dateOfBirth", value)}
+              error={visibleErrors.dateOfBirth}
             />
             <TextInput
               id={`${baseId}-father`}
@@ -416,6 +505,7 @@ export function EmploymentForm({
               value={values.fatherName}
               onChange={(value) => set("fatherName", value)}
               maxLength={EMPLOYMENT_FIELD_RULES.fatherName.maxLength}
+              error={visibleErrors.fatherName}
             />
             <TextInput
               id={`${baseId}-mother`}
@@ -424,6 +514,7 @@ export function EmploymentForm({
               value={values.motherName}
               onChange={(value) => set("motherName", value)}
               maxLength={EMPLOYMENT_FIELD_RULES.motherName.maxLength}
+              error={visibleErrors.motherName}
             />
             <TextInput
               id={`${baseId}-spouse`}
@@ -432,6 +523,7 @@ export function EmploymentForm({
               value={values.spouseName}
               onChange={(value) => set("spouseName", value)}
               maxLength={EMPLOYMENT_FIELD_RULES.spouseName.maxLength}
+              error={visibleErrors.spouseName}
             />
           </>
         );
@@ -446,6 +538,7 @@ export function EmploymentForm({
               onChange={(value) => set("pan", value.toUpperCase())}
               maxLength={EMPLOYMENT_FIELD_RULES.pan.maxLength}
               hint="Ten characters, like ABCPE1234F."
+              error={visibleErrors.pan}
             />
             <TextInput
               id={`${baseId}-uan`}
@@ -455,6 +548,7 @@ export function EmploymentForm({
               onChange={(value) => set("uanNumber", value)}
               maxLength={EMPLOYMENT_FIELD_RULES.uanNumber.maxLength}
               hint="PF is deducted only when the PF account number is filled in too."
+              error={visibleErrors.uanNumber}
             />
             <EsiNumberField
               id={`${baseId}-esi`}
@@ -470,6 +564,7 @@ export function EmploymentForm({
                 onChange={(value) => set("pfAccountNumber", value)}
                 maxLength={EMPLOYMENT_FIELD_RULES.pfAccountNumber.maxLength}
                 hint="Like PY/ABC/12345/000. PF needs the UAN as well."
+                error={visibleErrors.pfAccountNumber}
               />
             </div>
           </>
@@ -485,6 +580,7 @@ export function EmploymentForm({
                 value={values.bankAccountNumber}
                 onChange={(value) => set("bankAccountNumber", value)}
                 maxLength={EMPLOYMENT_FIELD_RULES.bankAccountNumber.maxLength}
+                error={visibleErrors.bankAccountNumber}
               />
             </div>
             <TextInput
@@ -495,6 +591,7 @@ export function EmploymentForm({
               onChange={(value) => set("ifscCode", value.toUpperCase())}
               maxLength={EMPLOYMENT_FIELD_RULES.ifscCode.maxLength}
               hint="Eleven characters, like HDFC0001234."
+              error={visibleErrors.ifscCode}
             />
             <TextInput
               id={`${baseId}-bank`}
@@ -503,6 +600,7 @@ export function EmploymentForm({
               value={values.bankName}
               onChange={(value) => set("bankName", value)}
               maxLength={EMPLOYMENT_FIELD_RULES.bankName.maxLength}
+              error={visibleErrors.bankName}
             />
           </>
         );

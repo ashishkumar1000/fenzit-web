@@ -100,6 +100,15 @@ function args(path: string): LoaderArgs {
   } as unknown as LoaderArgs;
 }
 
+type EmployeeArgs = Parameters<typeof adminEmployeesLoader>[0];
+
+function employeeArgs(path: string): EmployeeArgs {
+  return {
+    request: new Request(`https://console.test${path}`),
+    params: {},
+  } as unknown as EmployeeArgs;
+}
+
 describe("adminJobsLoader: the member's last-month report window", () => {
   it("uses the whole previous IST month, first day to last day", async () => {
     role = "member";
@@ -162,7 +171,68 @@ describe("adminJobsLoader: non-owner approval access", () => {
   });
 });
 
-describe("adminEmployeesLoader: session loss", () => {
+describe("adminEmployeesLoader: canonical page and session loss", () => {
+  it("redirects an out-of-range page to the backend's clamped page, keeping the other filters", async () => {
+    setRespond((url) => {
+      if (url.includes("/members/page")) {
+        return jsonResponse({
+          data: [],
+          total: 0,
+          page: 1,
+          pageSize: 25,
+          pages: 1,
+          stats: {
+            total: 0,
+            active: 0,
+            invited: 0,
+            deactivated: 0,
+            byRole: { all: 0, company_admin: 0, employee: 0, viewer: 0 },
+            withJobSettings: { off: 0, create_only: 0, approval: 0 },
+          },
+        });
+      }
+      return respondDefault(url);
+    });
+    let thrown: unknown = null;
+    try {
+      await adminEmployeesLoader(
+        employeeArgs("/admin/company/employees?q=asha&status=active&page=99&pageSize=25"),
+      );
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(Response);
+    expect((thrown as Response).status).toBe(302);
+    expect((thrown as Response).headers.get("Location")).toBe(
+      "/admin/company/employees?q=asha&status=active&pageSize=25",
+    );
+  });
+
+  it("does not redirect when a backend sends the page as a numeric string", async () => {
+    setRespond((url) => {
+      if (url.includes("/members/page")) {
+        return jsonResponse({
+          data: [],
+          total: 0,
+          page: "1",
+          pageSize: 10,
+          pages: 1,
+          stats: {
+            total: 0,
+            active: 0,
+            invited: 0,
+            deactivated: 0,
+            byRole: { all: 0, company_admin: 0, employee: 0, viewer: 0 },
+            withJobSettings: { off: 0, create_only: 0, approval: 0 },
+          },
+        });
+      }
+      return respondDefault(url);
+    });
+    const result = await adminEmployeesLoader(args("/admin/company/employees"));
+    expect(result).toMatchObject({ state: "ok", result: { page: "1" } });
+  });
+
   it("clears the session and redirects to login on a 401", async () => {
     setRespond((url) => (url.endsWith("/users/me") ? jsonResponse({}, 401) : respondDefault(url)));
     let thrown: unknown = null;

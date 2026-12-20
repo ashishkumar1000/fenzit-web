@@ -198,10 +198,11 @@ describe("memberHierarchy: the D13 viewer note", () => {
 });
 
 describe("memberHierarchy: role words", () => {
-  it("never prints a database slug", () => {
-    // Story 28-5 — the plain role word no longer claims ownership; the pill
-    // shows "Owner" only from the real `isOwner` flag.
+  it("never prints a database slug and says Owner only for the real owner", () => {
+    // Story 28-5 D10 — the real owner is Owner, a second admin is Admin.
     expect(roleWord("company_admin")).toBe("Admin");
+    expect(roleWord("company_admin", false)).toBe("Admin");
+    expect(roleWord("company_admin", true)).toBe("Owner");
     expect(roleWord("employee")).toBe("Employee");
     expect(roleWord("viewer")).toBe("Viewer");
     expect(roleWord("technician")).toBe("Team member");

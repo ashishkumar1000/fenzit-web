@@ -119,9 +119,37 @@ type Config = {
   jobs?: () => Response | Promise<Response>;
   appAccess?: () => Response;
   patchActive?: () => Response;
+  member?: Record<string, unknown>;
 };
 
 let config: Config = {};
+
+function memberForRoute(): Record<string, unknown> {
+  return { ...memberProfile(), ...config.member };
+}
+
+function companyAdminAccess(): Record<string, unknown> {
+  return {
+    membershipId: "m-a",
+    userId: "u-a",
+    name: "Asha V",
+    employeeCode: "EMP-002",
+    role: "company_admin",
+    status: "active",
+    modules: [
+      {
+        key: "payslips",
+        label: "Payslips",
+        companyEnabled: true,
+        overrideEnabled: null,
+        effective: true,
+        updatedAt: null,
+        updatedBy: null,
+        updatedByName: null,
+      },
+    ],
+  };
+}
 
 function route(url: string): Response | Promise<Response> {
   const parsed = new URL(url, "http://localhost");
@@ -133,7 +161,7 @@ function route(url: string): Response | Promise<Response> {
       counts: { pending: 0, approved: 0, revoked: 0, cancelled: 0, rejected: 0 },
     });
   }
-  if (path.endsWith("/members")) return jsonResponse([memberProfile()]);
+  if (path.endsWith("/members")) return jsonResponse([memberForRoute()]);
   if (path.endsWith("/members/u-a/employment")) return jsonResponse(employmentRow());
   if (path.endsWith("/members/u-a/active")) return config.patchActive?.() ?? jsonResponse({});
   if (path.endsWith("/jobs/page")) return config.jobs?.() ?? jsonResponse(jobsPage());
@@ -161,7 +189,7 @@ function route(url: string): Response | Promise<Response> {
           ],
         });
   }
-  if (path.endsWith("/members/u-a")) return jsonResponse(memberProfile());
+  if (path.endsWith("/members/u-a")) return jsonResponse(memberForRoute());
   return jsonResponse({ error_code: "RESOURCE_NOT_FOUND", message: "not mocked" }, 404);
 }
 
@@ -205,6 +233,28 @@ describe("Employee profile: the App access tab", () => {
       await screen.findByText("We could not load this employee's app settings."),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Asha V");
+  });
+
+  it("wires the member's owner flag so the real owner's app access is read-only on the page", async () => {
+    config.member = { role: "company_admin", isOwner: true };
+    config.appAccess = () => jsonResponse(companyAdminAccess());
+    renderAt("/admin/company/employees/u-a?tab=app-access");
+    expect(
+      await screen.findByText(
+        "Asha V is the company owner. Their app access cannot be changed here.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("listitem")).toBeNull();
+    expect(screen.queryByRole("button", { name: "On" })).toBeNull();
+  });
+
+  it("keeps the module controls on the page for a non-owner company admin", async () => {
+    config.member = { role: "company_admin", isOwner: false };
+    config.appAccess = () => jsonResponse(companyAdminAccess());
+    renderAt("/admin/company/employees/u-a?tab=app-access");
+    expect(await screen.findByText("Payslips")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.queryByText(/cannot be changed here/)).toBeNull();
   });
 });
 

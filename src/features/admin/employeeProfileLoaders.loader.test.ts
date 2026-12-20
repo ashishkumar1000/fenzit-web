@@ -128,6 +128,92 @@ describe("employeeProfileLoader: app-access tab", () => {
 });
 
 describe("employeeProfileLoader: attendance slices", () => {
+  it("treats an attendanceAccess:none roster row as not enrolled", async () => {
+    serve({
+      "/attendance/enrolments": () =>
+        jsonResponse([
+          {
+            employeeId: "u-a",
+            memberStatus: "active",
+            attendanceEnabled: true,
+            attendanceAccess: "none",
+            attendanceStartDate: null,
+            officeId: null,
+            officeName: null,
+          },
+        ]),
+      "/attendance/punches": () =>
+        jsonResponse({
+          employeeId: "u-a",
+          from: "2026-12-01",
+          to: "2026-12-31",
+          today: "2026-12-20",
+          punches: [],
+        }),
+    });
+
+    const result = await employeeProfileLoader(
+      args("http://localhost/admin/company/employees/u-a?tab=attendance"),
+    );
+
+    expect(result).toMatchObject({
+      state: "ok",
+      tab: "attendance",
+      enrolment: { ok: true, data: null },
+      office: { ok: true, data: null },
+    });
+    expect(sentRequests().some((r) => r.url.includes("/attendance/offices/"))).toBe(false);
+    expect(sentRequests().some((r) => r.url.includes("/attendance/punches"))).toBe(false);
+  });
+
+  it("keeps an enrolled employee's row when the company attendance switch forces none", async () => {
+    serve({
+      "/attendance/enrolments": () =>
+        jsonResponse([
+          {
+            employeeId: "u-a",
+            memberStatus: "active",
+            attendanceEnabled: false,
+            attendanceAccess: "none",
+            attendanceStartDate: null,
+            officeId: "o-1",
+            officeName: "Mumbai office",
+          },
+        ]),
+      "/attendance/offices/o-1": () =>
+        jsonResponse({
+          id: "o-1",
+          name: "Mumbai office",
+          radiusM: 200,
+          formattedAddress: null,
+          rules: [],
+        }),
+      "/attendance/punches": () =>
+        jsonResponse({
+          employeeId: "u-a",
+          from: "2026-12-01",
+          to: "2026-12-31",
+          today: "2026-12-20",
+          punches: [],
+        }),
+    });
+
+    const result = await employeeProfileLoader(
+      args("http://localhost/admin/company/employees/u-a?tab=attendance"),
+    );
+
+    expect(result).toMatchObject({
+      state: "ok",
+      tab: "attendance",
+      enrolment: {
+        ok: true,
+        data: { attendanceAccess: "none", officeId: "o-1", officeName: "Mumbai office" },
+      },
+      office: { ok: true, data: { id: "o-1" } },
+    });
+    expect(sentRequests().some((r) => r.url.includes("/attendance/offices/o-1"))).toBe(true);
+  });
+
   it("a failed punches read blanks only the punches slice", async () => {
     serve({
       "/attendance/enrolments": () =>

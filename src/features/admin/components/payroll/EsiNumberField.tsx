@@ -30,6 +30,7 @@ export function EsiNumberField({
   // The red line waits until the field is left: typing "1" on the way to
   // ten digits is not a mistake yet.
   const [touched, setTouched] = useState(false);
+  const shownError = touched ? (esiNumberError(value) ?? undefined) : undefined;
   return (
     <div className={styles.field}>
       <TextInput
@@ -40,7 +41,7 @@ export function EsiNumberField({
         value={value}
         onChange={onChange}
         onBlur={() => setTouched(true)}
-        error={touched ? (esiNumberError(value) ?? undefined) : undefined}
+        error={shownError}
         hint="ESI is deducted only when the employee has an ESI number and is covered."
       />
     </div>

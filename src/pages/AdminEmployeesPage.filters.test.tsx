@@ -49,27 +49,41 @@ describe("Employees: the query sent to the backend", () => {
 });
 
 describe("Employees: pages and the pager", () => {
-  it("keeps the pager on a page past the last one, so the owner can get back", async () => {
+  it("redirects ?page=99 to the page the backend actually served", async () => {
     setRespond((url) => {
       const parsed = new URL(url, "http://localhost");
       if (parsed.pathname.endsWith("/members/page")) {
-        return jsonResponse({
-          ...pageOf(parsed.searchParams, team.rows),
-          data: [],
-          page: 9,
-          pages: 2,
-        });
+        return jsonResponse({ ...pageOf(new URLSearchParams(), team.rows), page: 1, pages: 1 });
       }
       return standard(url);
     });
-    renderAt("/admin/company/employees?page=9");
-    expect(
-      await screen.findByText("No employees found. Try changing your filters or search."),
-    ).toBeInTheDocument();
-    const nav = screen.getByRole("navigation", { name: "Pages" });
-    const back = within(nav).getByRole("link", { name: "1" });
-    expect(back.getAttribute("href")).toBe("/admin/company/employees");
-    expect(screen.getByRole("heading", { name: "Nothing matched" })).toBeInTheDocument();
+    const router = renderAt("/admin/company/employees?page=99");
+    await waitFor(() => expect(router.state.location.search).toBe(""));
+    expect(await screen.findByText("Asha V")).toBeInTheDocument();
+  });
+
+  it("redirects a page past the last one to the last page the backend served", async () => {
+    team.rows = Array.from({ length: 15 }, (_, i) =>
+      row(`u-${i}`, `Person ${String(i).padStart(2, "0")}`, "employee", "active"),
+    );
+    setRespond((url) => {
+      const parsed = new URL(url, "http://localhost");
+      if (parsed.pathname.endsWith("/members/page")) {
+        const requested = Number(parsed.searchParams.get("page") ?? "1");
+        const pages = Math.ceil(
+          team.rows.length / Number(parsed.searchParams.get("pageSize") ?? "10"),
+        );
+        const page = Math.min(requested, pages);
+        const clamped = new URLSearchParams(parsed.searchParams);
+        clamped.set("page", String(page));
+        return jsonResponse({ ...pageOf(clamped, team.rows), page, pages });
+      }
+      return standard(url);
+    });
+    const router = renderAt("/admin/company/employees?page=9");
+    await waitFor(() => expect(router.state.location.search).toBe("?page=2"));
+    expect(await screen.findByText("Person 10")).toBeInTheDocument();
+    expect(router.state.location.search).not.toContain("page=9");
   });
 
   it("names a filter that matches nothing before it names the team's first employee", async () => {

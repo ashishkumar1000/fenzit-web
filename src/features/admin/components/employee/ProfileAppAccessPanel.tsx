@@ -98,9 +98,13 @@ function AccessRow({
 export function ProfileAppAccessPanel({
   access,
   memberName,
+  isOwner = false,
 }: {
   access: Slice<AppModuleMemberDetail>;
   memberName: string;
+  /** The member record's real owner flag — the backend's write guard reads
+   *  `memberships.is_owner`, not the app-module detail's role. */
+  isOwner?: boolean;
 }) {
   return (
     <div className={styles.stack}>
@@ -117,10 +121,10 @@ export function ProfileAppAccessPanel({
           <LoadFailed retryLabel="Try again">
             We could not load this employee's app settings.
           </LoadFailed>
-        ) : access.data.role === "company_admin" ? (
+        ) : isOwner ? (
           <p className={styles.note}>
-            {access.data.name ?? memberName} is a company admin. Their app access cannot be changed
-            here.
+            {access.data.name ?? memberName} is the company owner. Their app access cannot be
+            changed here.
           </p>
         ) : (
           <>

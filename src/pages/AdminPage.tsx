@@ -331,6 +331,37 @@ function NavLinks({
   );
 }
 
+/** Whether a refused address is the path itself or something beneath it —
+ *  `/admin/companyfoo` is not inside `/admin/company`. */
+function isPathOrUnder(path: string, base: string): boolean {
+  return path === base || path.startsWith(`${base}/`);
+}
+
+const STAFF_ONLY_PATHS = [
+  "/admin/inspect",
+  "/admin/account",
+  "/admin/reports",
+  "/admin/deletion-requests",
+  "/admin/config",
+];
+
+function deniedMessageFor(denied: string, role: ConsoleRole | null): string {
+  if (isPathOrUnder(denied, "/admin/me")) return "That page is for employees.";
+  if (isPathOrUnder(denied, "/admin/company")) {
+    return role === "member"
+      ? "You do not have permission to open that page."
+      : "That page is for company admins.";
+  }
+  if (STAFF_ONLY_PATHS.some((path) => isPathOrUnder(denied, path))) {
+    return "That page is for Fenzit staff only.";
+  }
+  // Unknown refused paths for a member still read as a permission denial,
+  // never as if their own console were Fenzit-staff-only.
+  return role === "member"
+    ? "You do not have permission to open that page."
+    : "That page is for Fenzit staff only.";
+}
+
 /** The console layout: the brand, this role's sections in a sidebar on wide
  *  screens (top tabs on phones), then the section itself. */
 export function AdminLayout() {
@@ -374,8 +405,8 @@ export function AdminLayout() {
   // owner is told why instead of landing on the overview unexplained.
   const [searchParams] = useSearchParams();
   const denied = searchParams.get("denied");
-  // /admin/me is the employee/member view, not an internal staff page (audit F-015).
-  const deniedIsMember = denied?.startsWith("/admin/me") ?? false;
+  const deniedMessage =
+    denied === null ? null : deniedMessageFor(denied, data.status === "ok" ? data.role : null);
   // A trailing slash is the same page, so it gets the same header rule. The
   // employee profile's param'd address draws its own header too.
   const ownHeader = pageHasOwnHeader(location.pathname);
@@ -617,11 +648,9 @@ export function AdminLayout() {
       </aside>
       <div className={wide ? styles.contentWide : styles.content}>
         <main id="console-content" tabIndex={-1} className={styles.main}>
-          {denied !== null ? (
+          {denied !== null && deniedMessage !== null ? (
             <p className={styles.denied} role="status">
-              {deniedIsMember
-                ? "That page is for employees. "
-                : "That page is for Fenzit staff only. "}
+              {deniedMessage}{" "}
               <Link to="/admin" className={styles.deniedLink}>
                 Dismiss
               </Link>
@@ -861,7 +890,9 @@ export function AdminHome() {
   }
 
   if (data.role === "member") {
-    return <Navigate to="/admin/me" replace />;
+    // Keep the refusal (and any other query) so the Me page shows why the
+    // refused route was not theirs instead of dropping the banner silently.
+    return <Navigate to={`/admin/me${location.search}`} replace />;
   }
 
   if (data.role === "owner") {

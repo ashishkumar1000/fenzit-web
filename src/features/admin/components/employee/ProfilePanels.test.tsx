@@ -39,8 +39,26 @@ function renderElement(element: ReactElement, action?: () => Promise<unknown>) {
 }
 
 describe("ProfileJobsPanel: failed and paged job history", () => {
+  const emptyJobs: JobsPageResult = {
+    data: [],
+    total: 0,
+    page: 1,
+    pageSize: 50,
+    pages: 1,
+    stats: {
+      total: 0,
+      scheduled: 0,
+      inProgress: 0,
+      pendingApproval: 0,
+      completed: 0,
+      cancelled: 0,
+      rejected: 0,
+      completed30d: 0,
+    },
+  };
+
   it("renders the load-failed card when the jobs read failed", () => {
-    renderElement(<ProfileJobsPanel jobs={{ ok: false }} />);
+    renderElement(<ProfileJobsPanel jobs={{ ok: false }} canAssignJob={false} />);
     expect(screen.getByText("We could not load the employee's job history.")).toBeTruthy();
   });
 
@@ -81,9 +99,24 @@ describe("ProfileJobsPanel: failed and paged job history", () => {
         completed30d: 0,
       },
     };
-    renderElement(<ProfileJobsPanel jobs={{ ok: true, data: jobs }} />);
+    renderElement(<ProfileJobsPanel jobs={{ ok: true, data: jobs }} canAssignJob />);
     expect(screen.getByText(/Showing the latest 1 jobs out of 5/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open the Jobs page" })).toBeTruthy();
+  });
+
+  it("points at the Assign Job button when the profile can assign jobs", () => {
+    renderElement(<ProfileJobsPanel jobs={{ ok: true, data: emptyJobs }} canAssignJob />);
+    expect(
+      screen.getByText(
+        "No jobs assigned yet. Use the Assign Job button above to assign the first job.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("omits the Assign Job instruction when the profile cannot assign jobs", () => {
+    renderElement(<ProfileJobsPanel jobs={{ ok: true, data: emptyJobs }} canAssignJob={false} />);
+    expect(screen.getByText("No jobs assigned yet.")).toBeTruthy();
+    expect(screen.queryByText(/Assign Job button/)).toBeNull();
   });
 });
 
@@ -168,6 +201,54 @@ describe("ProfileAttendancePanel: missing assignment date and failed punches", (
       />,
     );
     expect(screen.getByText("We could not load the attendance history.")).toBeTruthy();
+  });
+
+  it("does not promise future check-ins when the enrolment read failed and punches are empty", () => {
+    renderElement(
+      <ProfileAttendancePanel
+        memberName="Asha V"
+        basePath="/admin/company/employees/u-a"
+        month="2026-11"
+        enrolment={{ ok: false }}
+        office={{ ok: true, data: null }}
+        punches={{ ok: true, data: [] }}
+      />,
+    );
+    expect(screen.getByText("We could not load the attendance history.")).toBeTruthy();
+    expect(screen.queryByText(/once Asha V checks in/)).toBeNull();
+  });
+
+  it("explains ended access for a history-only employee with no punches this month", () => {
+    renderElement(
+      <ProfileAttendancePanel
+        memberName="Asha V"
+        basePath="/admin/company/employees/u-a"
+        month="2026-11"
+        enrolment={{
+          ok: true,
+          data: {
+            ...enrolment,
+            attendanceAccess: "history_only",
+            attendanceStartDate: null,
+            attendanceEndedOn: "2026-08-31",
+          },
+        }}
+        office={{ ok: true, data: null }}
+        punches={{ ok: true, data: [] }}
+      />,
+    );
+    expect(screen.getByText("Attendance access ended on 31 Aug 2026.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "No work timings are shown because this employee's attendance access has ended.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Attendance access for Asha V ended on 31 Aug 2026, so there is no attendance history for this month.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/once Asha V checks in/)).toBeNull();
   });
 });
 

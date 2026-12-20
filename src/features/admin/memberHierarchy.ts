@@ -72,11 +72,18 @@ export function headcountLine(headcount: number): string | null {
   return headcount === 1 ? "1 person reports to them" : `${headcount} people report to them`;
 }
 
-/** "Admin" / "Employee" / "Viewer", never "Technician" or "Owner" (the pill
- *  takes `isOwner` for that word); unknown roles fall back to a neutral noun
- *  rather than printing a DB slug. */
-export function roleWord(role: string): string {
+/** "Admin" / "Employee" / "Viewer", never "Technician", and "Owner" only for
+ *  the real owner flag; unknown roles fall back to a neutral noun rather than
+ *  printing a DB slug. */
+export function roleWord(role: string, isOwner = false): string {
+  if (isOwner) return "Owner";
   return ROLE_WORDS[role] ?? "Team member";
+}
+
+/** Only an active employee can be assigned jobs or carry job settings — the
+ *  same gate the team table's Job Settings cell and the backend write use. */
+export function isJobEligible(member: { role: string; status: string }): boolean {
+  return member.role === "employee" && member.status === "active";
 }
 
 /**

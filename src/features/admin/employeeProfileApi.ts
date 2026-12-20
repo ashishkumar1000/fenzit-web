@@ -69,6 +69,8 @@ export interface EnrolmentRow {
   attendanceAccess: "none" | "upcoming" | "active" | "history_only";
   /** `YYYY-MM-DD` — the enrolment's start, "Assigned since …". */
   attendanceStartDate: string | null;
+  /** `YYYY-MM-DD` — the last tracked day when access has ended. */
+  attendanceEndedOn?: string | null;
   officeId: string | null;
   officeName: string | null;
 }

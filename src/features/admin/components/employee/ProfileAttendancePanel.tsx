@@ -43,6 +43,8 @@ export function ProfileAttendancePanel({
   punches: Slice<PunchRow[]>;
 }) {
   const assigned = enrolment.ok ? enrolment.data : null;
+  const endedOn =
+    assigned?.attendanceAccess === "history_only" ? (assigned.attendanceEndedOn ?? null) : null;
   const rules = office.ok && office.data !== null ? currentRule(office.data) : null;
   const ruleRevisions = office.ok && office.data !== null ? office.data.rules : null;
   return (
@@ -67,9 +69,11 @@ export function ProfileAttendancePanel({
                 </>
               ) : null}
               <p className={styles.since}>
-                {assigned.attendanceStartDate !== null
-                  ? `Assigned From: ${fmtDay(assigned.attendanceStartDate)}`
-                  : "Assignment date not available."}
+                {endedOn !== null
+                  ? `Attendance access ended on ${fmtDay(endedOn)}.`
+                  : assigned.attendanceStartDate !== null
+                    ? `Assigned From: ${fmtDay(assigned.attendanceStartDate)}`
+                    : "Assignment date not available."}
               </p>
             </>
           )}
@@ -102,9 +106,11 @@ export function ProfileAttendancePanel({
             <p className={styles.empty}>
               {/* Only a settled not-enrolled enrolment says "not set up" —
                   a failed fetch is this card's failure line. */}
-              {enrolment.ok && enrolment.data === null
+              {enrolment.ok && assigned === null
                 ? "No work timings have been set because this employee is not enrolled for attendance."
-                : "We could not load the work timings."}
+                : assigned?.attendanceAccess === "history_only" && office.ok
+                  ? "No work timings are shown because this employee's attendance access has ended."
+                  : "We could not load the work timings."}
             </p>
           )}
         </SectionCard>
@@ -146,7 +152,15 @@ export function ProfileAttendancePanel({
               ruleRevisions,
               office.ok && office.data !== null ? office.data.id : null,
             )}
-            empty={`Attendance details will appear here once ${memberName} checks in${assigned?.officeName != null ? ` at ${assigned.officeName}` : ""}.`}
+            empty={
+              !enrolment.ok
+                ? "We could not load the attendance history."
+                : assigned === null
+                  ? `Attendance is not set up for ${memberName} yet, so there is no attendance history to show.`
+                  : endedOn !== null
+                    ? `Attendance access for ${memberName} ended on ${fmtDay(endedOn)}, so there is no attendance history for this month.`
+                    : `Attendance details will appear here once ${memberName} checks in${assigned.officeName != null ? ` at ${assigned.officeName}` : ""}.`
+            }
           />
         )}
       </SectionCard>
