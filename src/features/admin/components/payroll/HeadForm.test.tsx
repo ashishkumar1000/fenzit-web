@@ -68,6 +68,16 @@ describe("HeadForm: amount validation", () => {
     expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("shows an empty-amount error after blur for both kinds", () => {
+    renderRouted(<HeadForm close={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Deduction name"), { target: { value: "QA Tax" } });
+    const flat = screen.getByRole("textbox", { name: "Amount per month" });
+    fireEvent.blur(flat);
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter an amount.");
+    fireEvent.change(screen.getByLabelText("Deduction type"), { target: { value: "percent" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a percentage from 0 to 100.");
+  });
+
   it("waits for blur before showing an amount error", () => {
     renderRouted(<HeadForm close={() => {}} />);
     fireEvent.change(screen.getByLabelText("Deduction name"), { target: { value: "QA Tax" } });
