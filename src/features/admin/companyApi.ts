@@ -753,6 +753,7 @@ export function fetchLeaveSummary(token: string, signal?: AbortSignal): Promise<
 export interface MonthlyEmployeeRow {
   employeeId: string;
   employeeName: string;
+  avatarUrl?: string | null;
   officeName: string | null;
   summary: {
     daysWorked: number;

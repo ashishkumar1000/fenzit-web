@@ -202,6 +202,67 @@ describe("ReportExportCard: history row actions", () => {
     expect(retryHistory).toBe(1);
   });
 
+  it("disables Download Report while a history row action is in flight", async () => {
+    let resolveStatus!: (value: Response) => void;
+    const statusGate = new Promise<Response>((resolve) => {
+      resolveStatus = resolve;
+    });
+    setRespond((url) => {
+      if (url.endsWith("/api/v1/reports/r-1")) return statusGate;
+      throw new TypeError(`offline: ${url}`);
+    });
+    renderCard({ ok: true, data: [historyRow()] });
+    fireEvent.click(screen.getByRole("button", { name: /Download the 16 Oct 2026/ }));
+    await settle();
+    expect(screen.getByRole("button", { name: "Download Report" })).toBeDisabled();
+    expect(
+      sentRequests().filter((r) => r.method === "POST" && r.url.endsWith("/api/v1/reports")),
+    ).toHaveLength(0);
+    await act(async () => {
+      resolveStatus(jsonResponse({ id: "r-1", status: "generating" }));
+    });
+    await settle();
+    expect(screen.getByRole("button", { name: "Download Report" })).toBeEnabled();
+  });
+
+  it("maps a failed retry status error code into the alert copy", async () => {
+    setRespond((url) => {
+      if (url.endsWith("/api/v1/reports/r-1/retry")) return new Response(null, { status: 204 });
+      if (url.endsWith("/api/v1/reports/r-1")) {
+        return jsonResponse({
+          id: "r-1",
+          status: "failed",
+          error: { code: "REPORT_PRESIGN_FAILED" },
+        });
+      }
+      throw new TypeError(`offline: ${url}`);
+    });
+    renderCard({ ok: true, data: [historyRow({ id: "r-1", status: "failed" })] });
+    fireEvent.click(screen.getByRole("button", { name: /Retry the 16 Oct 2026/ }));
+    await settle();
+    await settle(2000);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The report file is not available right now. Please try again in a moment.",
+    );
+  });
+
+  it("uses the fallback retry failure copy when the failed status carries no code", async () => {
+    setRespond((url) => {
+      if (url.endsWith("/api/v1/reports/r-1/retry")) return new Response(null, { status: 204 });
+      if (url.endsWith("/api/v1/reports/r-1")) {
+        return jsonResponse({ id: "r-1", status: "failed" });
+      }
+      throw new TypeError(`offline: ${url}`);
+    });
+    renderCard({ ok: true, data: [historyRow({ id: "r-1", status: "failed" })] });
+    fireEvent.click(screen.getByRole("button", { name: /Retry the 16 Oct 2026/ }));
+    await settle();
+    await settle(2000);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "We could not create the report. Please try again.",
+    );
+  });
+
   it("reports a retry whose file save is refused without claiming a download", async () => {
     setRespond((url) => {
       if (url.endsWith("/api/v1/reports/r-1/retry")) return new Response(null, { status: 204 });

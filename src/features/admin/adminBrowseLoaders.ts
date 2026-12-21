@@ -48,7 +48,13 @@ import {
   type OwnerPipeline,
 } from "./jobReportsApi";
 import { fetchNotifications, type NotificationRow } from "./notificationsApi";
-import { fetchReportHistory, type ReportHistoryRow, type RosterPerson } from "./jobExportApi";
+import {
+  fetchReportHistory,
+  type ReportHistoryRow,
+  type ReportOfficeOption,
+  type RosterPerson,
+} from "./jobExportApi";
+import { fetchAttendanceOffices, fetchEnrolments } from "./employeeProfileApi";
 import type { ApprovalQueueItem } from "./approvalApi";
 import { fetchSkillOptions, type PickOption } from "./approvalApi";
 import { istEndOfLastMonth, istFirstOfMonth, istShifted, istToday, fmtPhone } from "./format";
@@ -540,11 +546,11 @@ export async function adminJobsLoader({ request }: LoaderFunctionArgs): Promise<
       case "report": {
         if (role === "owner") {
           const [history, employees, pipeline] = await Promise.all([
-            settle(() => fetchReportHistory(token, request.signal)),
+            settle(() => fetchReportHistory(token, request.signal, "technician_job_activity")),
             settle(async () => {
               const roster = await fetchMembers(token, request.signal);
               return roster
-                .filter((m) => m.status === "active" && m.name !== null)
+                .filter((m) => m.status === "active" && m.name !== null && m.role === "employee")
                 .map((m): RosterPerson => ({
                   id: m.userId,
                   name: m.name ?? "",
@@ -983,6 +989,9 @@ export type AttendanceData =
       selfName: string | null;
       /** The attendance card's report history (this page's own type). */
       history: Slice<ReportHistoryRow[]>;
+      /** Scope picker data: offices (archived included) and enrolled employees. */
+      offices: Slice<ReportOfficeOption[]>;
+      employees: Slice<RosterPerson[]>;
     };
 
 /** The month table's chip/office/sort/pager state. The roster arrives whole
@@ -1037,8 +1046,29 @@ export async function adminAttendanceLoader({
   try {
     const { token, me } = await requireConsoleRole(request, ["owner"]);
     if (tab === "report") {
-      const history = await settle(() => fetchReportHistory(token, request.signal));
-      return { state: "ok", tab, selfName: me.name, history };
+      const [history, offices, employees] = await Promise.all([
+        settle(() => fetchReportHistory(token, request.signal, "attendance_report")),
+        settle(async () =>
+          (await fetchAttendanceOffices(token, request.signal)).map(
+            (office): ReportOfficeOption => ({
+              id: office.id,
+              name: office.name,
+              archived: office.archivedAt !== null,
+            }),
+          ),
+        ),
+        settle(async () =>
+          (await fetchEnrolments(token, request.signal, true))
+            .filter((row) => row.attendanceStartDate !== null)
+            .map((row): RosterPerson => ({
+              id: row.employeeId,
+              name: row.employeeName ?? row.employeeId,
+              phone: row.phone ?? "",
+              employeeCode: row.employeeCode ?? "",
+            })),
+        ),
+      ]);
+      return { state: "ok", tab, selfName: me.name, history, offices, employees };
     }
     // The window runs on IST days — the house istToday (a plain en-CA
     // locale date follows the MACHINE's timezone, so between 00:00 and
@@ -1055,8 +1085,11 @@ export async function adminAttendanceLoader({
     if (month.employees.length === 0) {
       const members = await settle(() => fetchMembers(token, request.signal));
       headcount = members.ok
-        ? members.data.filter((member) => member.isOwner !== true && member.status !== "removed")
-            .length
+        ? members.data.filter(
+            (member) =>
+              member.isOwner !== true &&
+              (member.status === "active" || member.status === "invited"),
+          ).length
         : null;
     }
     return {

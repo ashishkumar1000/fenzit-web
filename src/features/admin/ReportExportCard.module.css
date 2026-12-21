@@ -139,3 +139,11 @@
   outline: 2px solid var(--color-border-focus);
   outline-offset: 1px;
 }
+
+@media (any-pointer: coarse) {
+  .link,
+  .retry,
+  .control {
+    min-height: var(--touch-min);
+  }
+}

@@ -64,6 +64,12 @@ export function setMemberActive(
  *  the profile's office-assignment card picks this employee out of it. */
 export interface EnrolmentRow {
   employeeId: string;
+  /** Display identity fields returned by the roster read (used by the
+   *  attendance-report employee picker; optional for older fixtures). */
+  employeeName?: string;
+  employeeCode?: string | null;
+  phone?: string;
+  avatarUrl?: string | null;
   memberStatus: "invited" | "active" | "deactivated";
   attendanceEnabled: boolean;
   attendanceAccess: "none" | "upcoming" | "active" | "history_only";
@@ -75,8 +81,31 @@ export interface EnrolmentRow {
   officeName: string | null;
 }
 
-export function fetchEnrolments(token: string, signal?: AbortSignal): Promise<EnrolmentRow[]> {
-  return apiFetch<EnrolmentRow[]>("/api/v1/attendance/enrolments", {
+export function fetchEnrolments(
+  token: string,
+  signal?: AbortSignal,
+  includeHistory = false,
+): Promise<EnrolmentRow[]> {
+  const query = includeHistory ? "?includeHistory=true" : "";
+  return apiFetch<EnrolmentRow[]>(`/api/v1/attendance/enrolments${query}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal,
+  });
+}
+
+/** One office choice for the attendance report scope picker. */
+export interface AttendanceOfficeOption {
+  id: string;
+  name: string;
+  archivedAt: string | null;
+}
+
+/** Offices for report scoping — archived offices stay valid history targets. */
+export function fetchAttendanceOffices(
+  token: string,
+  signal?: AbortSignal,
+): Promise<AttendanceOfficeOption[]> {
+  return apiFetch<AttendanceOfficeOption[]>("/api/v1/attendance/offices?includeArchived=true", {
     headers: { Authorization: `Bearer ${token}` },
     signal,
   });

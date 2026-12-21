@@ -81,3 +81,17 @@
   border-color: var(--color-border-strong);
   color: var(--color-text-strong);
 }
+
+@media (any-pointer: coarse) {
+  .chip,
+  .chipActive,
+  .clearAll {
+    min-height: var(--touch-min);
+  }
+}
+
+@media (forced-colors: active) {
+  .chipActive {
+    border: 2px solid Highlight;
+  }
+}

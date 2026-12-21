@@ -24,6 +24,13 @@ export interface RosterPerson {
   employeeCode: string;
 }
 
+/** One office choice for the attendance report scope picker. */
+export interface ReportOfficeOption {
+  id: string;
+  name: string;
+  archived?: boolean;
+}
+
 const BAD_ACK = "The report service did not acknowledge the request.";
 
 /** The report types the console offers. The backend registry owns the ids;
@@ -45,9 +52,12 @@ export function reportTypeLabel(type: string): string {
 export interface ReportHistoryRow {
   id: string;
   reportType: string;
-  range: { startDate: string; endDate: string };
-  /** Selected technician count; null = the whole company. */
+  /** Null range = a sparse non-range row (payslip PDFs). */
+  range: { startDate: string | null; endDate: string | null };
+  /** Selected technician/employee count; null = the whole company. */
   technicianCount: number | null;
+  /** Selected office count; null = all offices (or not applicable). */
+  officeCount?: number | null;
   status: string;
   errorCode: string | null;
   createdAt: string;
@@ -61,8 +71,12 @@ const BAD_HISTORY = "The report history did not look as expected.";
 export async function fetchReportHistory(
   token: string,
   signal?: AbortSignal,
+  reportType?: ReportTypeChoice,
 ): Promise<ReportHistoryRow[]> {
-  const page = await apiFetch<unknown>("/api/v1/reports?limit=10", {
+  const params = new URLSearchParams();
+  if (reportType) params.set("reportType", reportType);
+  const query = params.toString();
+  const page = await apiFetch<unknown>(`/api/v1/reports${query ? `?${query}` : ""}`, {
     headers: { Authorization: `Bearer ${token}` },
     signal,
   });
@@ -71,25 +85,43 @@ export async function fetchReportHistory(
   }
   const rows = (page as { data: unknown }).data;
   if (!Array.isArray(rows)) throw new Error(BAD_HISTORY);
-  return (rows as unknown[]).filter((row): row is ReportHistoryRow => {
-    if (row === null || typeof row !== "object") return false;
-    const one = row as Partial<ReportHistoryRow> & Record<string, unknown>;
-    // The range too: the list reads row.range.startDate for its label, so a
-    // row without one must be dropped here, not crash the card.
-    const range = one.range as unknown;
-    return (
-      typeof one.id === "string" &&
-      one.id !== "" &&
-      typeof one.reportType === "string" &&
-      one.reportType !== "" &&
-      typeof one.createdAt === "string" &&
-      typeof one.status === "string" &&
-      range !== null &&
-      typeof range === "object" &&
-      typeof (range as Record<string, unknown>).startDate === "string" &&
-      typeof (range as Record<string, unknown>).endDate === "string"
-    );
-  });
+  const out: ReportHistoryRow[] = [];
+  for (const row of rows as unknown[]) {
+    if (row === null || typeof row !== "object") continue;
+    const one = row as Record<string, unknown>;
+    const range = one.range;
+    if (range === null || typeof range !== "object") continue;
+    const rangeObj = range as Record<string, unknown>;
+    const dated = typeof rangeObj.startDate === "string" && typeof rangeObj.endDate === "string";
+    const sparse =
+      one.reportType === "payslip" && rangeObj.startDate === null && rangeObj.endDate === null;
+    if (
+      typeof one.id !== "string" ||
+      one.id === "" ||
+      typeof one.reportType !== "string" ||
+      one.reportType === "" ||
+      typeof one.createdAt !== "string" ||
+      typeof one.status !== "string" ||
+      (!dated && !sparse)
+    ) {
+      continue;
+    }
+    out.push({
+      id: one.id,
+      reportType: one.reportType,
+      range: {
+        startDate: rangeObj.startDate as string | null,
+        endDate: rangeObj.endDate as string | null,
+      },
+      technicianCount: typeof one.technicianCount === "number" ? one.technicianCount : null,
+      officeCount: typeof one.officeCount === "number" ? one.officeCount : null,
+      status: one.status,
+      errorCode: typeof one.errorCode === "string" ? one.errorCode : null,
+      createdAt: one.createdAt,
+      completedAt: typeof one.completedAt === "string" ? one.completedAt : null,
+    });
+  }
+  return out;
 }
 
 /** Re-queues one failed report in place — the same row regenerates and the
@@ -110,17 +142,23 @@ export async function retryReport(
 interface ReportStatus {
   id: string;
   status: string;
-  errorCode?: string | null;
+  error?: { code?: string | null } | null;
   file?: { url: string; filename?: string } | null;
 }
 
-/** Queues one report of the chosen type. `technicianIds` scopes the job
- *  report to specific employees ([] or omitted = the whole company); the
- *  attendance report ignores it (it scopes by office, sent empty = all).
- *  Dates are IST `YYYY-MM-DD` days, at most 366 apart (the BE validates). */
+/** Queues one report of the chosen type. `technicianIds` scopes either type
+ *  to specific employees ([] or omitted = all employees); `officeIds` scopes
+ *  the attendance report to specific offices ([] or omitted = all offices).
+ *  Dates are IST `YYYY-MM-DD` days, capped at 92 days inclusive (the BE
+ *  validates calendar dates, length, and no future end date). */
 export async function requestReport(
   type: ReportTypeChoice,
-  params: { startDate: string; endDate: string; technicianIds?: string[] },
+  params: {
+    startDate: string;
+    endDate: string;
+    technicianIds?: string[];
+    officeIds?: string[];
+  },
   signal?: AbortSignal,
 ): Promise<string> {
   const session = readSession();
@@ -135,8 +173,9 @@ export async function requestReport(
       reportType: type,
       startDate: params.startDate,
       endDate: params.endDate,
-      ...(type === "technician_job_activity" && params.technicianIds !== undefined
-        ? { technicianIds: params.technicianIds }
+      ...(params.technicianIds !== undefined ? { technicianIds: params.technicianIds } : {}),
+      ...(type === "attendance_report" && params.officeIds !== undefined
+        ? { officeIds: params.officeIds }
         : {}),
     }),
     signal,

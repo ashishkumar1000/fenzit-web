@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { routes } from "../app/routes";
 import { writeSession } from "../services/session";
@@ -116,9 +116,41 @@ function respondDefault(url: string): Response {
       ],
     });
   }
-  if (url.includes("/reports?limit=")) {
+  if (url.includes("/reports?reportType=")) {
     if (historyFails) return jsonResponse({}, 500);
     return jsonResponse({ data: [], nextCursor: null, hasMore: false });
+  }
+  if (url.includes("/attendance/offices")) {
+    return jsonResponse([
+      { id: "o-1", name: "Andheri", archivedAt: null },
+      { id: "o-2", name: "Old Branch", archivedAt: "2026-01-01T00:00:00Z" },
+    ]);
+  }
+  if (url.includes("/attendance/enrolments")) {
+    return jsonResponse([
+      {
+        employeeId: "u-1",
+        employeeName: "Priya Nair",
+        employeeCode: "EMP-1",
+        phone: "+919876543210",
+        attendanceStartDate: "2026-01-01",
+        memberStatus: "active",
+        attendanceEnabled: true,
+        attendanceAccess: "active",
+        officeId: "o-1",
+        officeName: "Andheri",
+      },
+      {
+        employeeId: "u-2",
+        employeeName: "Not Enrolled",
+        attendanceStartDate: null,
+        memberStatus: "active",
+        attendanceEnabled: false,
+        attendanceAccess: "none",
+        officeId: null,
+        officeName: null,
+      },
+    ]);
   }
   // The report card's own flow: queue, poll, then fetch the file. The file
   // leg is the one the card must be honest about.
@@ -164,6 +196,61 @@ describe("AdminAttendancePage: the month tab", () => {
     expect(within(month).getByText(/1 Nov .*– .*14 Nov/)).toBeInTheDocument();
     // Absence is the one graded status — it carries the status styling.
     expect(within(priya).getByText("3")).toBeInTheDocument();
+  });
+
+  it("shows the employee's avatar when the monthly row carries one, else initials", async () => {
+    setRespond((url) => {
+      if (url.includes("/attendance/monthly")) {
+        return jsonResponse({
+          from: "2026-11-01",
+          to: "2026-11-14",
+          employees: [
+            {
+              employeeId: "u-1",
+              employeeName: "Priya Nair",
+              avatarUrl: "https://img.test/priya.jpg",
+              officeName: "Andheri",
+              summary: {
+                daysWorked: 9,
+                halfDays: 1,
+                lateCount: 2,
+                leave: 1,
+                weeklyOffs: 2,
+                holidays: 1,
+                workedOnHoliday: 0,
+                absent: 3,
+                checkoutMissing: 0,
+              },
+            },
+            {
+              employeeId: "u-2",
+              employeeName: "Amit Sharma",
+              avatarUrl: null,
+              officeName: "Andheri",
+              summary: {
+                daysWorked: 14,
+                halfDays: 0,
+                lateCount: 0,
+                leave: 0,
+                weeklyOffs: 2,
+                holidays: 1,
+                workedOnHoliday: 0,
+                absent: 0,
+                checkoutMissing: 0,
+              },
+            },
+          ],
+        });
+      }
+      return respondDefault(url);
+    });
+    renderAttendance();
+    const month = await card("Attendance this month");
+    const priya = within(month).getByText("Priya Nair").closest("tr") as HTMLElement;
+    expect(priya.querySelector("img")?.getAttribute("src")).toBe("https://img.test/priya.jpg");
+    const amit = within(month).getByText("Amit Sharma").closest("tr") as HTMLElement;
+    expect(amit.querySelector("img")).toBeNull();
+    expect(amit.textContent).toContain("AS");
   });
 
   it("sends the running month's window, not a hand-made range", async () => {
@@ -220,6 +307,87 @@ describe("AdminAttendancePage: the report tab", () => {
     expect(screen.queryByText("Priya Nair")).toBeNull();
     // A tab the user never opened costs nothing.
     expect(sentRequests().some((r) => r.url.includes("/attendance/monthly"))).toBe(false);
+  });
+
+  it("loads office and enrolled-employee pickers and sends the chosen scope", async () => {
+    const realCreate = URL.createObjectURL;
+    const realRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = () => "blob:report";
+    URL.revokeObjectURL = () => {};
+    try {
+      renderAttendance("/admin/company/attendance?tab=report");
+      const report = await card("Attendance report");
+      await waitFor(() => {
+        expect(within(report).getByRole("button", { name: /Offices/ })).toBeInTheDocument();
+      });
+      expect(within(report).getByRole("button", { name: /Employees/ })).toBeInTheDocument();
+
+      fireEvent.click(within(report).getByRole("button", { name: /Offices/ }));
+      fireEvent.click(within(report).getByRole("button", { name: /Andheri/ }));
+      fireEvent.click(within(report).getByRole("button", { name: "Done" }));
+
+      fireEvent.click(within(report).getByRole("button", { name: /Employees/ }));
+      expect(within(report).queryByText("Not Enrolled")).toBeNull();
+      fireEvent.click(within(report).getByRole("button", { name: /Priya Nair/ }));
+      fireEvent.click(within(report).getByRole("button", { name: "Done" }));
+
+      fireEvent.click(within(report).getByRole("button", { name: "Download Report" }));
+      await screen.findByText(/Report downloaded successfully/, {}, { timeout: 6000 });
+      const queued = sentRequests().find(
+        (r) => r.url.endsWith("/api/v1/reports") && r.method === "POST",
+      );
+      expect(queued?.body).toMatchObject({
+        reportType: "attendance_report",
+        officeIds: ["o-1"],
+        technicianIds: ["u-1"],
+      });
+      expect(
+        sentRequests().some((r) => r.url.includes("/attendance/offices?includeArchived=true")),
+      ).toBe(true);
+    } finally {
+      URL.createObjectURL = realCreate;
+      URL.revokeObjectURL = realRevoke;
+    }
+  });
+
+  it("keeps generating all-offices/all-employees when both scope lists fail", async () => {
+    setRespond((url) => {
+      if (url.includes("/attendance/offices") || url.includes("/attendance/enrolments")) {
+        return jsonResponse({}, 500);
+      }
+      return respondDefault(url);
+    });
+    const realCreate = URL.createObjectURL;
+    const realRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = () => "blob:report";
+    URL.revokeObjectURL = () => {};
+    try {
+      renderAttendance("/admin/company/attendance?tab=report");
+      const report = await card("Attendance report");
+      expect(
+        within(report).getByText(
+          /We could not load the office list\. The report will include all offices\./,
+        ),
+      ).toBeInTheDocument();
+      expect(
+        within(report).getByText(
+          /We could not load the employee list\. The report will include all employees\./,
+        ),
+      ).toBeInTheDocument();
+      fireEvent.click(within(report).getByRole("button", { name: "Download Report" }));
+      await screen.findByText(/Report downloaded successfully/, {}, { timeout: 6000 });
+      const queued = sentRequests().find(
+        (r) => r.url.endsWith("/api/v1/reports") && r.method === "POST",
+      );
+      expect(queued?.body).toMatchObject({
+        reportType: "attendance_report",
+        officeIds: [],
+        technicianIds: [],
+      });
+    } finally {
+      URL.createObjectURL = realCreate;
+      URL.revokeObjectURL = realRevoke;
+    }
   });
 
   it("degrades a dead history to its own retry line inside the card", async () => {
@@ -280,6 +448,78 @@ describe("AdminAttendancePage: the report tab", () => {
 });
 
 describe("AdminAttendancePage: the tabs are addresses", () => {
+  it("preserves month filters across a tab round trip", async () => {
+    renderAttendance("/admin/company/attendance?chip=absent&office=Andheri&sort=az&pageSize=25");
+    await card("Attendance this month");
+    expect(screen.getByRole("link", { name: "Report" })).toHaveAttribute(
+      "href",
+      "/admin/company/attendance?chip=absent&office=Andheri&sort=az&pageSize=25&tab=report",
+    );
+    expect(screen.getByRole("link", { name: "This month" })).toHaveAttribute(
+      "href",
+      "/admin/company/attendance?chip=absent&office=Andheri&sort=az&pageSize=25",
+    );
+    renderAt("/admin/company/attendance?tab=report");
+    await card("Attendance report");
+    expect(screen.getByRole("link", { name: "This month" })).toHaveAttribute(
+      "href",
+      "/admin/company/attendance",
+    );
+  });
+
+  it("highlights the destination tab while both directions are loading", async () => {
+    function deferredResponse() {
+      let resolve!: (value: Response) => void;
+      const promise = new Promise<Response>((done) => {
+        resolve = done;
+      });
+      return { promise, resolve };
+    }
+    const reportsGate = deferredResponse();
+    let monthlyGate: ReturnType<typeof deferredResponse> | null = null;
+    setRespond((url) => {
+      if (url.includes("/reports?reportType=")) return reportsGate.promise;
+      if (url.includes("/attendance/monthly")) {
+        if (monthlyGate) return monthlyGate.promise;
+        return respondDefault(url);
+      }
+      return respondDefault(url);
+    });
+    renderAttendance("/admin/company/attendance?chip=absent");
+    await card("Attendance this month");
+    fireEvent.click(screen.getByRole("link", { name: "Report" }));
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: "Report" })).toHaveAttribute("aria-current", "page");
+    });
+    await act(async () => {
+      reportsGate.resolve(jsonResponse({ data: [], nextCursor: null, hasMore: false }));
+    });
+    await card("Attendance report");
+    monthlyGate = deferredResponse();
+    fireEvent.click(screen.getByRole("link", { name: "This month" }));
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: "This month" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+    });
+    expect(screen.getByRole("link", { name: "Report" }).getAttribute("aria-current")).toBeNull();
+    await act(async () => {
+      monthlyGate!.resolve(
+        jsonResponse({
+          from: "2026-11-01",
+          to: "2026-11-14",
+          employees: [],
+        }),
+      );
+    });
+    await card("Attendance this month");
+    expect(screen.getByRole("link", { name: "This month" })).toHaveAttribute(
+      "href",
+      "/admin/company/attendance?chip=absent",
+    );
+  });
+
   it("marks the active tab and rides the tab on the link", async () => {
     renderAttendance();
     await card("Attendance this month");
@@ -350,6 +590,7 @@ describe("AdminAttendancePage: the owner's console shell", () => {
     expect((screen.getByRole("button", { name: "Export CSV" }) as HTMLButtonElement).disabled).toBe(
       false,
     );
+    expect(screen.getByText("Exports all employees")).toBeInTheDocument();
     renderAt("/admin/company/attendance?tab=report");
     await card("Attendance report");
     expect(screen.queryByRole("button", { name: "Export CSV" })).toBeNull();
@@ -382,9 +623,9 @@ describe("AdminAttendancePage: the owner's console shell", () => {
     // Sending this owner to invite people they already have would be wrong;
     // the recovery is attendance set-up.
     expect(screen.queryByRole("link", { name: "Invite your first employee" })).toBeNull();
-    expect((screen.getByRole("button", { name: "Export CSV" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    const exportButton = screen.getByRole("button", { name: "Export CSV" }) as HTMLButtonElement;
+    expect(exportButton.disabled).toBe(true);
+    expect(exportButton).toHaveAttribute("title", "No attendance to export yet");
   });
 
   it("offers the invite only when the company has no team at all", async () => {
@@ -658,10 +899,12 @@ describe("AdminAttendancePage: revalidation follows the address", () => {
   it("a tab change refetches only the new tab's endpoint and swaps the panel", async () => {
     renderAttendance();
     await card("Attendance this month");
-    expect(sentRequests().some((r) => r.url.includes("/reports?limit="))).toBe(false);
+    expect(sentRequests().some((r) => r.url.includes("/reports?reportType="))).toBe(false);
     fireEvent.click(screen.getByRole("link", { name: "Report" }));
     await waitFor(() => {
-      expect(sentRequests().some((r) => r.url.includes("/reports?limit="))).toBe(true);
+      expect(
+        sentRequests().some((r) => r.url.includes("/reports?reportType=attendance_report")),
+      ).toBe(true);
     });
     await card("Attendance report");
     // The month table is gone — and the expensive monthly endpoint did not

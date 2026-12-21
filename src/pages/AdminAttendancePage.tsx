@@ -70,7 +70,9 @@ export function AdminAttendancePage() {
     navigation.location?.pathname === location.pathname &&
     navigation.location?.search !== location.search;
   const pendingTab = regionPending
-    ? new URLSearchParams(navigation.location?.search).get("tab")
+    ? new URLSearchParams(navigation.location?.search ?? "").get("tab") === "report"
+      ? "report"
+      : "month"
     : null;
 
   if (data.state === "failed") {
@@ -78,7 +80,12 @@ export function AdminAttendancePage() {
       <>
         <TopBar />
         <div className={styles.stack}>
-          <Tabs basePath={ATTENDANCE_PATH} tabs={ATTENDANCE_TABS} current={data.tab} />
+          <Tabs
+            basePath={ATTENDANCE_PATH}
+            tabs={ATTENDANCE_TABS}
+            current={data.tab}
+            preserveSearch
+          />
           <SectionCard title="Attendance" headingLevel={2}>
             <LoadFailed art={<SectionUnavailableArt />} retryLabel="Try again">
               This page could not load.
@@ -113,26 +120,28 @@ export function AdminAttendancePage() {
       <Tabs
         basePath={ATTENDANCE_PATH}
         tabs={ATTENDANCE_TABS}
-        current={
-          pendingTab !== null && ATTENDANCE_TABS.some((tab) => tab.value === pendingTab)
-            ? pendingTab
-            : data.tab
-        }
+        current={pendingTab ?? data.tab}
+        preserveSearch
       />
+      <p className={styles.srOnly} role="status" aria-live="polite">
+        {regionPending ? "Loading attendance…" : ""}
+      </p>
       <SkeletonSlot
         show={regionPending}
         className={styles.stack}
         skeleton={
-          pendingTab === "report" ? (
-            // The report tab is a form (from/to dates + the generate button)
-            // with the history beneath — a form-shaped card, not a table.
-            <RegionFormSkeleton fields={3} />
-          ) : (
-            <>
-              <RegionTilesSkeleton />
-              <RegionTableSkeleton rows={8} columns={[2.4, 1.4, 1, 1, 1, 1, 1]} />
-            </>
-          )
+          <>
+            {pendingTab === "report" ? (
+              // The report tab is a form (from/to dates + the generate button)
+              // with the history beneath — a form-shaped card, not a table.
+              <RegionFormSkeleton fields={3} />
+            ) : (
+              <>
+                <RegionTilesSkeleton />
+                <RegionTableSkeleton rows={8} columns={[2.4, 1.4, 1, 1, 1, 1, 1]} />
+              </>
+            )}
+          </>
         }
       >
         {data.state === "ok" && data.tab === "month" ? (
@@ -143,6 +152,8 @@ export function AdminAttendancePage() {
             <ReportExportCard
               reportType="attendance_report"
               history={data.history}
+              offices={data.offices}
+              attendanceEmployees={data.employees}
               onRetryHistory={() => revalidator.revalidate()}
             />
           </SectionCard>
@@ -311,7 +322,7 @@ function MonthPanel({
                   <tr key={e.employeeId}>
                     <td>
                       <div className={styles.employeeCell}>
-                        <Avatar name={e.employeeName} />
+                        <Avatar name={e.employeeName} imageUrl={e.avatarUrl ?? null} />
                         {/* The name opens the employee's profile — the same
                             link-blue affordance the jobs table wears
                             (owner request, 2026-11-28). */}

@@ -719,3 +719,58 @@ describe("ConsoleFilterDropdown: open, apply and dismiss", () => {
     expect(screen.queryByRole("group", { name: "Sort" })).toBeNull();
   });
 });
+
+describe("ConsoleFilterDropdown: keyboard and focus return", () => {
+  it("restores focus to the trigger on Escape and Apply, and closes on backdrop click", () => {
+    let applied = "";
+    renderDropdown((value) => {
+      applied = value;
+    });
+    const trigger = screen.getByRole("button", { name: /Sort/ });
+    fireEvent.click(trigger);
+    const panel = screen.getByRole("group", { name: "Sort" });
+    fireEvent.keyDown(panel, { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "Sort" })).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: /Name \(Z to A\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(applied).toBe("name_za");
+    expect(screen.queryByRole("group", { name: "Sort" })).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+
+    fireEvent.click(trigger);
+    const wrap = trigger.parentElement as HTMLElement;
+    const backdrop = wrap.querySelector(':scope > span[aria-hidden="true"]') as HTMLElement;
+    fireEvent.click(backdrop);
+    expect(screen.queryByRole("group", { name: "Sort" })).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("closes when focus tabs out to another control without stealing focus", () => {
+    render(
+      <>
+        <button type="button">Before</button>
+        <ConsoleFilterDropdown
+          label="Sort"
+          valueLabel="Newest Added"
+          value="created_new"
+          defaultValue="created_new"
+          options={OPTIONS}
+          apply={() => {}}
+          showSearch={false}
+        />
+        <button type="button">After</button>
+      </>,
+    );
+    const trigger = screen.getByRole("button", { name: /Sort/ });
+    fireEvent.click(trigger);
+    expect(screen.getByRole("group", { name: "Sort" })).toBeInTheDocument();
+    const after = screen.getByRole("button", { name: "After" });
+    after.focus();
+    fireEvent.blur(trigger, { relatedTarget: after });
+    expect(screen.queryByRole("group", { name: "Sort" })).toBeNull();
+    expect(document.activeElement).toBe(after);
+  });
+});

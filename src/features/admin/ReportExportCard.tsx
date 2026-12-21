@@ -1,19 +1,23 @@
-import { useState } from "react";
-import { FILE_TIMEOUT_MS } from "../../services/api";
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- unmount lifecycle only (abort polling); no data fetching here
+import { useEffect, useId, useRef, useState } from "react";
+import { ApiError } from "../../services/api";
 import { readSession } from "../../services/session";
 import {
   fetchReportStatus,
   requestReport,
   retryReport,
   type ReportHistoryRow,
+  type ReportOfficeOption,
   type ReportTypeChoice,
   type RosterPerson,
 } from "./jobExportApi";
 import { ReportHistoryList } from "./ReportHistoryList";
+import { AttendanceReportScopeFields } from "./AttendanceReportScopeFields";
 import { Dropdown } from "./components/Dropdown";
 import { toastIfSessionEnded } from "../../components/ui/toastStore";
-import { messageForError } from "../../utils/errorMessages";
+import { messageForError, messageForErrorCode } from "../../utils/errorMessages";
 import { istShifted, istToday } from "./format";
+import { DEFAULT_FILENAME, SAVE_FAILED, downloadLocally, wait } from "./reportExportFile";
 import type { Slice } from "./slice";
 import styles from "./ReportExportCard.module.css";
 
@@ -31,39 +35,8 @@ type ExportState =
 const MAX_POLLS = 20;
 const POLL_MS = 2000;
 const MAX_WAIT_MS = 180_000;
-
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-/** Shown whenever the file did not reach the device, whatever stopped it. */
-const SAVE_FAILED = "Your browser did not save the file. Try the download again.";
-
-/** Saves the PDF to the device through the browser's download. Returns false
- *  when nothing was handed to the browser, so the card never claims a download
- *  that did not happen. It never opens a tab itself: a popup opened after an
- *  awaited fetch has lost the user's gesture, and a refused cross-origin read
- *  is still reachable through the card's own link. */
-async function downloadLocally(url: string, filename: string): Promise<boolean> {
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(FILE_TIMEOUT_MS) });
-    if (!res.ok) return false;
-    const blob = await res.blob();
-    const anchor = document.createElement("a");
-    const objectUrl = URL.createObjectURL(blob);
-    anchor.href = objectUrl;
-    anchor.download = filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-const DEFAULT_FILENAME = "fenzit-report.pdf";
+/** Backend report-range cap, inclusive. */
+const MAX_RANGE_DAYS = 92;
 
 /** One report card: pick the date window (and, for the job report, the
  *  employee) and generate; anything already generated sits in the history
@@ -74,45 +47,143 @@ export function ReportExportCard({
   reportType,
   history,
   employees,
+  offices,
+  attendanceEmployees,
   onRetryHistory,
 }: {
   reportType: ReportTypeChoice;
   history: Slice<ReportHistoryRow[]>;
-  /** The active roster for the employee dropdown; absent on the attendance
-   *  card (that report scopes by office, and all offices is the default). */
+  /** The active employee roster for the job report's dropdown. */
   employees?: Slice<RosterPerson[]>;
+  /** Attendance report scope options (all offices / all enrolled employees
+   *  are the empty-selection defaults). Absent on the job report card. */
+  offices?: Slice<ReportOfficeOption[]>;
+  attendanceEmployees?: Slice<RosterPerson[]>;
   onRetryHistory: () => void;
 }) {
   const [startDate, setStartDate] = useState(() => istShifted(-29));
   const [endDate, setEndDate] = useState(() => istToday());
-  /** "" = every employee; otherwise one employee's id (the dropdown). */
+  /** "" = every employee; otherwise one employee's id (the job dropdown). */
   const [employeeId, setEmployeeId] = useState("");
+  const [selectedOffices, setSelectedOffices] = useState<string[]>([]);
+  const [selectedAttendanceEmployees, setSelectedAttendanceEmployees] = useState<string[]>([]);
+  // Drop cached selections when the source slices arrive anew, so an id
+  // hidden during a failed refresh cannot silently return later.
+  const [shownEmployees, setShownEmployees] = useState(employees);
+  if (shownEmployees !== employees) {
+    setShownEmployees(employees);
+    setEmployeeId("");
+  }
+  const [shownOffices, setShownOffices] = useState(offices);
+  if (shownOffices !== offices) {
+    setShownOffices(offices);
+    setSelectedOffices([]);
+  }
+  const [shownAttendanceEmployees, setShownAttendanceEmployees] = useState(attendanceEmployees);
+  if (shownAttendanceEmployees !== attendanceEmployees) {
+    setShownAttendanceEmployees(attendanceEmployees);
+    setSelectedAttendanceEmployees([]);
+  }
   const [state, setState] = useState<ExportState>({ kind: "idle" });
   const [busyId, setBusyId] = useState<string | null>(null);
   const [busyKind, setBusyKind] = useState<"download" | "retry" | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const dateErrorId = useId();
+  const mountedRef = useRef(true);
+  const abortRef = useRef<AbortController | null>(null);
 
-  // The backend's own limit, checked before a wasted round trip.
-  const datesInverted = startDate > endDate;
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abortRef.current?.abort();
+      abortRef.current = null;
+    };
+  }, []);
+
+  /** Starts one card operation, or null when another is still active. The
+   *  active controller is also the ownership token its finally clears. */
+  const beginOperation = (): AbortController | null => {
+    if (abortRef.current !== null) return null;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    return controller;
+  };
+
+  const finishOperation = (controller: AbortController): void => {
+    if (abortRef.current === controller) abortRef.current = null;
+  };
+
+  const today = istToday();
   // A cleared date input must not reach the wire as an empty string.
   const datesMissing = startDate === "" || endDate === "";
+  const datesInverted = !datesMissing && startDate > endDate;
+  const endInFuture = !datesMissing && endDate > today;
+  const inclusiveDays = datesMissing
+    ? 0
+    : Math.floor((Date.parse(endDate) - Date.parse(startDate)) / 86_400_000) + 1;
+  const rangeTooLong = !datesMissing && !datesInverted && inclusiveDays > MAX_RANGE_DAYS;
+  const dateError = datesMissing
+    ? "Please select both start and end dates to download the report."
+    : datesInverted
+      ? "Start date cannot be after the end date."
+      : endInFuture
+        ? "The end date cannot be after today."
+        : rangeTooLong
+          ? `A report can cover up to ${MAX_RANGE_DAYS} days at a time. Choose a shorter range.`
+          : null;
+  const jobReport = reportType === "technician_job_activity";
+  const rosterReady = jobReport && employees?.ok === true;
+  const selectedEmployee =
+    rosterReady && employees?.ok && employees.data.some((person) => person.id === employeeId)
+      ? employeeId
+      : "";
+  const officeOptions = offices?.ok ? offices.data : [];
+  const selectedOfficeIds = selectedOffices.filter((id) =>
+    officeOptions.some((office) => office.id === id),
+  );
+  const attendanceEmployeeOptions = attendanceEmployees?.ok ? attendanceEmployees.data : [];
+  const selectedAttendanceEmployeeIds = selectedAttendanceEmployees.filter((id) =>
+    attendanceEmployeeOptions.some((person) => person.id === id),
+  );
+  const attendanceScopeHint = `A PDF showing attendance for ${
+    selectedOfficeIds.length === 0 ? "all offices" : "the selected offices"
+  } and ${
+    selectedAttendanceEmployeeIds.length === 0 ? "all employees" : "the selected employees"
+  } during the selected dates.`;
 
   /** Polls one request id to its terminal state — shared by a fresh generate
    *  and a retry of a failed row, so both speak the same statuses. */
   const awaitReady = async (
     id: string,
-  ): Promise<{ ok: true; url: string; filename: string } | { ok: false; slow: boolean }> => {
+    signal: AbortSignal,
+  ): Promise<
+    | { ok: true; url: string; filename: string }
+    | { ok: false; slow: boolean; failureCode?: string | null }
+  > => {
     const deadline = Date.now() + MAX_WAIT_MS;
     for (let attempt = 0; attempt < MAX_POLLS && Date.now() < deadline; attempt += 1) {
-      await wait(POLL_MS);
+      if (signal.aborted) return { ok: false, slow: false };
+      await wait(POLL_MS, signal);
+      if (signal.aborted) return { ok: false, slow: false };
       let status;
       try {
-        status = await fetchReportStatus(id);
-      } catch {
-        // One failed poll is a network blip, not a failed report — keep
-        // polling; a report that never finishes still hits the attempt cap.
+        status = await fetchReportStatus(id, signal);
+      } catch (error) {
+        if (signal.aborted) return { ok: false, slow: false };
+        // One failed network poll is a blip, not a failed report — keep
+        // polling. Timeout (408) and rate-limit (429) are transient too; other
+        // 4xx (dead session, missing report) are terminal and must speak for
+        // themselves instead of masquerading as "taking too long".
+        if (error instanceof ApiError && (error.status === 408 || error.status === 429)) {
+          continue;
+        }
+        if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
+          throw error;
+        }
         continue;
       }
+      if (signal.aborted) return { ok: false, slow: false };
       // The wire status is the DB's: queued → generating → ready|failed.
       if (status.status === "ready" && status.file?.url) {
         return {
@@ -122,55 +193,87 @@ export function ReportExportCard({
         };
       }
       if (status.status === "failed") {
-        return { ok: false, slow: false };
+        return { ok: false, slow: false, failureCode: status.error?.code ?? null };
       }
     }
     return { ok: false, slow: true };
   };
 
   const generate = async (): Promise<void> => {
+    if (dateError !== null || state.kind === "working" || busyId !== null) return;
+    const controller = beginOperation();
+    if (controller === null) return;
+    const signal = controller.signal;
     setState({ kind: "working" });
     setActionError(null);
     try {
-      const id = await requestReport(reportType, {
-        startDate,
-        endDate,
-        technicianIds: employeeId === "" ? [] : [employeeId],
-      });
-      const file = await awaitReady(id);
+      const id = await requestReport(
+        reportType,
+        {
+          startDate,
+          endDate,
+          technicianIds: jobReport
+            ? selectedEmployee === ""
+              ? []
+              : [selectedEmployee]
+            : selectedAttendanceEmployeeIds,
+          ...(jobReport ? {} : { officeIds: selectedOfficeIds }),
+        },
+        signal,
+      );
+      const file = await awaitReady(id, signal);
+      if (!mountedRef.current || signal.aborted) return;
       if (!file.ok) {
         setState({
           kind: "error",
           message: file.slow
             ? "This report is taking longer than expected. Please try again in a minute."
-            : "We could not create the report. Please try again.",
+            : (messageForErrorCode(file.failureCode) ??
+              "We could not create the report. Please try again."),
         });
         return;
       }
-      const saved = await downloadLocally(file.url, file.filename);
+      const saved = await downloadLocally(file.url, file.filename, signal);
+      if (!mountedRef.current || signal.aborted) return;
       setState({ kind: "ready", url: file.url, saved });
       onRetryHistory();
     } catch (error) {
+      if (!mountedRef.current || signal.aborted) return;
       // A dead session, a refused window, a network drop — each speaks for
       // itself, instead of every failure reading as a build problem. The
       // inline line stays; a 401 also toasts, because it alone can end the
       // sign-in the user is mid-way through (§4.8).
       toastIfSessionEnded(error);
-      setState({ kind: "error", message: messageForError(error) });
+      setState({
+        kind: "error",
+        message:
+          error instanceof ApiError && error.errorCode === "VALIDATION_ERROR"
+            ? "Check the selected dates and scope, then try again."
+            : messageForError(error),
+      });
+    } finally {
+      finishOperation(controller);
     }
   };
 
   const download = async (row: ReportHistoryRow): Promise<void> => {
+    if (state.kind === "working" || busyId !== null) return;
+    const controller = beginOperation();
+    if (controller === null) return;
+    const signal = controller.signal;
     setBusyId(row.id);
     setBusyKind("download");
     setActionError(null);
     try {
-      const status = await fetchReportStatus(row.id);
+      const status = await fetchReportStatus(row.id, signal);
+      if (signal.aborted || !mountedRef.current) return;
       if (status.status === "ready" && status.file?.url) {
         const saved = await downloadLocally(
           status.file.url,
           status.file.filename ?? DEFAULT_FILENAME,
+          signal,
         );
+        if (signal.aborted || !mountedRef.current) return;
         if (!saved) {
           setActionError(SAVE_FAILED);
         }
@@ -178,49 +281,65 @@ export function ReportExportCard({
         setActionError("This report is not ready to download. Please create a new report.");
       }
     } catch (error) {
+      if (!mountedRef.current || signal.aborted) return;
       toastIfSessionEnded(error);
       setActionError(messageForError(error));
     } finally {
-      setBusyId(null);
-      setBusyKind(null);
+      if (mountedRef.current) {
+        setBusyId(null);
+        setBusyKind(null);
+      }
+      finishOperation(controller);
     }
   };
 
   /** A failed row regenerates in place (the same history row), then its own
    *  download runs — the row flips to ready without leaving the list. */
   const retry = async (row: ReportHistoryRow): Promise<void> => {
+    if (state.kind === "working" || busyId !== null) return;
+    const controller = beginOperation();
+    if (controller === null) return;
+    const signal = controller.signal;
     setBusyId(row.id);
     setBusyKind("retry");
     setActionError(null);
     try {
-      await retryReport(readSession()?.token ?? "", row.id);
+      await retryReport(readSession()?.token ?? "", row.id, signal);
+      if (signal.aborted || !mountedRef.current) return;
       // The backend re-queued the row the moment the retry was accepted —
       // refresh now, so the row stops reading "failed" while it builds.
       onRetryHistory();
-      const file = await awaitReady(row.id);
+      const file = await awaitReady(row.id, signal);
+      if (!mountedRef.current || signal.aborted) return;
       if (!file.ok) {
         setActionError(
           file.slow
             ? "Your report is still being prepared. Please wait a minute and try again."
-            : "We could not create the report. Please try again.",
+            : (messageForErrorCode(file.failureCode) ??
+                "We could not create the report. Please try again."),
         );
       } else {
-        const saved = await downloadLocally(file.url, file.filename);
+        const saved = await downloadLocally(file.url, file.filename, signal);
+        if (!mountedRef.current || signal.aborted) return;
         if (!saved) {
           setActionError(SAVE_FAILED);
         }
         onRetryHistory();
       }
     } catch (error) {
+      if (!mountedRef.current || signal.aborted) return;
       toastIfSessionEnded(error);
       setActionError(messageForError(error));
     } finally {
-      setBusyId(null);
-      setBusyKind(null);
+      if (mountedRef.current) {
+        setBusyId(null);
+        setBusyKind(null);
+      }
+      finishOperation(controller);
     }
   };
 
-  const jobReport = reportType === "technician_job_activity";
+  const generateDisabled = dateError !== null || state.kind === "working" || busyId !== null;
 
   return (
     <div>
@@ -231,7 +350,9 @@ export function ReportExportCard({
             type="date"
             className={styles.control}
             value={startDate}
-            max={endDate}
+            max={endDate !== "" && endDate < today ? endDate : today}
+            aria-invalid={dateError !== null || undefined}
+            aria-describedby={dateError !== null ? dateErrorId : undefined}
             onChange={(e) => setStartDate(e.target.value)}
           />
         </label>
@@ -241,15 +362,29 @@ export function ReportExportCard({
             type="date"
             className={styles.control}
             value={endDate}
-            min={startDate}
+            min={startDate !== "" ? startDate : undefined}
+            max={today}
+            aria-invalid={dateError !== null || undefined}
+            aria-describedby={dateError !== null ? dateErrorId : undefined}
             onChange={(e) => setEndDate(e.target.value)}
           />
         </label>
+        {!jobReport ? (
+          <AttendanceReportScopeFields
+            offices={offices}
+            attendanceEmployees={attendanceEmployees}
+            selectedOfficeIds={selectedOfficeIds}
+            selectedAttendanceEmployeeIds={selectedAttendanceEmployeeIds}
+            onOfficesChange={setSelectedOffices}
+            onEmployeesChange={setSelectedAttendanceEmployees}
+            onRetryHistory={onRetryHistory}
+          />
+        ) : null}
         {jobReport ? (
           employees?.ok ? (
             <Dropdown
               label="Employee"
-              value={employeeId}
+              value={selectedEmployee}
               onChange={setEmployeeId}
               noMatchText={(query) => `No employee found for “${query}”.`}
               options={[
@@ -281,20 +416,15 @@ export function ReportExportCard({
           type="button"
           className={styles.button}
           onClick={() => void generate()}
-          disabled={datesInverted || datesMissing || state.kind === "working"}
+          disabled={generateDisabled}
           aria-busy={state.kind === "working" ? true : undefined}
         >
           {state.kind === "working" ? "Preparing…" : "Download Report"}
         </button>
       </div>
-      {datesInverted ? (
-        <p className={styles.alert} role="alert">
-          Start date cannot be after the end date.
-        </p>
-      ) : null}
-      {datesMissing ? (
-        <p className={styles.alert} role="alert">
-          Please select both start and end dates to download the report.
+      {dateError !== null ? (
+        <p id={dateErrorId} className={styles.alert} role="alert">
+          {dateError}
         </p>
       ) : null}
 
@@ -320,7 +450,7 @@ export function ReportExportCard({
         <p className={styles.hint}>
           {jobReport
             ? "A PDF showing the work done by the selected employees during the selected dates."
-            : "A PDF showing attendance for all offices during the selected dates."}
+            : attendanceScopeHint}
         </p>
       ) : null}
 
@@ -329,6 +459,7 @@ export function ReportExportCard({
         reportType={reportType}
         busyId={busyId}
         busyKind={busyKind}
+        actionsDisabled={state.kind === "working"}
         error={actionError}
         onDownload={(row) => void download(row)}
         onRetry={(row) => void retry(row)}

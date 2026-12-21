@@ -108,6 +108,31 @@ const MESSAGES_BY_CODE = new Map<string, string>([
   ],
   ["PAYROLL_RUN_IN_PROGRESS", "Salary is being calculated. Try again once it finishes."],
   ["PAYROLL_MONTH_LOCKED", "This month is locked and cannot change."],
+  // Reports and attendance-report refusals/failures (Epic 12/21).
+  ["REPORT_RANGE_TOO_LARGE", "A report can cover up to 92 days at a time. Choose a shorter range."],
+  ["REPORT_TOO_LARGE", "That report is too large. Choose a shorter date range or fewer employees."],
+  ["REPORT_TOO_MANY_TECHNICIANS", "You selected too many employees for one report."],
+  [
+    "REPORT_IN_FLIGHT_LIMIT",
+    "Too many reports are already being prepared. Wait for one to finish, then try again.",
+  ],
+  ["REPORT_GENERATION_FAILED", "We could not create the report. Please try again."],
+  [
+    "REPORT_PRESIGN_FAILED",
+    "The report file is not available right now. Please try again in a moment.",
+  ],
+  [
+    "REPORT_NOT_RETRYABLE",
+    "This report can no longer be retried. Refresh the history and try again.",
+  ],
+  [
+    "ATTENDANCE_NOT_ENABLED",
+    "Attendance is not enabled for your company. Set up attendance before downloading the report.",
+  ],
+  [
+    "ATTENDANCE_INVALID_RANGE",
+    "The selected date range is not allowed. Check the dates and try again.",
+  ],
   [
     "OWNER_PROTECTED",
     "The owner can't be removed or changed. Contact Fenzit support to change the owner.",
@@ -145,6 +170,12 @@ export function refusalMessage(error: unknown): string | null {
   const body = error.body as { message?: unknown } | null | undefined;
   const text = body?.message;
   return typeof text === "string" && text !== "" && !GUARD_MESSAGES.has(text) ? text : null;
+}
+
+/** Plain-English copy for a known BE error code, or null when unmapped. */
+export function messageForErrorCode(code: string | null | undefined): string | null {
+  if (code === null || code === undefined) return null;
+  return MESSAGES_BY_CODE.get(code) ?? null;
 }
 
 export function messageForError(error: unknown): string {

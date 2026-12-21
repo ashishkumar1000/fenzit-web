@@ -62,6 +62,7 @@ export function ConsoleFilterDropdown({
   // trigger and panel related without promising a listbox keyboard contract.
   const panelId = useId();
   const wrapRef = useRef<HTMLSpanElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLSpanElement>(null);
   const searchRowRef = useRef<HTMLSpanElement>(null);
   const footerRef = useRef<HTMLSpanElement>(null);
@@ -189,14 +190,32 @@ export function ConsoleFilterDropdown({
     setOpen(true);
   }
 
+  /** Close and return focus to the trigger only when the dismissal itself
+   *  has no other focus target (Escape / backdrop / Apply). */
+  function closeAndRestoreFocus(): void {
+    triggerRef.current?.focus();
+    setOpen(false);
+  }
+
   function onKeyDown(event: React.KeyboardEvent): void {
-    if (event.key === "Escape") setOpen(false);
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      closeAndRestoreFocus();
+    }
+  }
+
+  function onBlur(event: React.FocusEvent<HTMLSpanElement>): void {
+    const next = event.relatedTarget as Node | null;
+    if (next !== null && !wrapRef.current?.contains(next)) {
+      setOpen(false);
+    }
   }
 
   return (
-    <span className={styles.wrap} onKeyDown={onKeyDown} ref={wrapRef}>
+    <span className={styles.wrap} onKeyDown={onKeyDown} onBlur={onBlur} ref={wrapRef}>
       <button
         type="button"
+        ref={triggerRef}
         className={open ? styles.triggerOpen : styles.trigger}
         onClick={() => (open ? setOpen(false) : openPanel())}
         aria-expanded={open}
@@ -211,7 +230,7 @@ export function ConsoleFilterDropdown({
       </button>
       {open ? (
         <>
-          <span className={styles.backdrop} onClick={() => setOpen(false)} aria-hidden="true" />
+          <span className={styles.backdrop} onClick={closeAndRestoreFocus} aria-hidden="true" />
           <span
             id={panelId}
             ref={panelRef}
@@ -276,7 +295,7 @@ export function ConsoleFilterDropdown({
                 className={styles.apply}
                 onClick={() => {
                   apply(pending);
-                  setOpen(false);
+                  closeAndRestoreFocus();
                 }}
               >
                 Apply

@@ -22,9 +22,15 @@
   white-space: nowrap;
 }
 
-.secondaryButton:hover {
+.secondaryButton:hover:enabled {
   border-color: var(--color-primary);
   color: var(--color-primary);
+}
+
+.secondaryButton:disabled {
+  border-color: var(--color-border-subtle);
+  color: var(--color-text-disabled);
+  cursor: default;
 }
 
 .secondaryButton:focus-visible {
@@ -32,8 +38,19 @@
   outline-offset: 1px;
 }
 
+.exportHint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
 .exportError {
   margin: 0;
   font-size: var(--font-size-xs);
   color: var(--color-danger);
+}
+
+@media (any-pointer: coarse) {
+  .secondaryButton {
+    min-height: var(--touch-min);
+  }
 }

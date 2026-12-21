@@ -1,0 +1,8 @@
+/* Scope picker fallback lines reuse the report card's alert/retry chrome. */
+.alert {
+  composes: alert from "./ReportExportCard.module.css";
+}
+
+.retry {
+  composes: retry from "./ReportExportCard.module.css";
+}

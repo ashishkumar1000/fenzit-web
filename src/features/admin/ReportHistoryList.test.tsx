@@ -21,6 +21,7 @@ function row(overrides: Partial<ReportHistoryRow> = {}): ReportHistoryRow {
     reportType: "attendance_report",
     range: { startDate: "2026-10-16", endDate: "2026-11-14" },
     technicianCount: null,
+    officeCount: null,
     status: "ready",
     errorCode: null,
     createdAt: "2026-11-14T09:30:00Z",
@@ -114,11 +115,86 @@ describe("ReportHistoryList: rows for the chosen report type", () => {
     expect(screen.getByText("4")).toBeInTheDocument();
     expect(container.querySelectorAll("li")).toHaveLength(4);
     expect(screen.getAllByText("16 Oct 2026 – 14 Nov 2026")).toHaveLength(4);
-    expect(screen.getByText(/All Employees · Created:/)).toBeInTheDocument();
-    expect(screen.getByText(/^1 Employee · Created:/)).toBeInTheDocument();
-    expect(screen.getByText(/^3 Employees · Created:/)).toBeInTheDocument();
-    expect(screen.getByText(/^0 Employees · Created:/)).toBeInTheDocument();
+    expect(screen.getByText(/All offices · All employees · Created:/)).toBeInTheDocument();
+    expect(screen.getByText(/^All offices · 1 Employee · Created:/)).toBeInTheDocument();
+    expect(screen.getByText(/^All offices · 3 Employees · Created:/)).toBeInTheDocument();
+    expect(screen.getByText(/^All offices · 0 Employees · Created:/)).toBeInTheDocument();
     expect(screen.queryByText(/Job Activity/)).toBeNull();
+  });
+
+  it("pluralises office scope and keeps the employee scope on attendance rows", () => {
+    renderList({
+      ok: true,
+      data: [
+        row({ id: "r-1", officeCount: 1, technicianCount: 2 }),
+        row({ id: "r-2", officeCount: 3, technicianCount: null }),
+      ],
+    });
+    expect(screen.getByText(/^1 Office · 2 Employees · Created:/)).toBeInTheDocument();
+    expect(screen.getByText(/^3 Offices · All employees · Created:/)).toBeInTheDocument();
+  });
+
+  it("renders the job report's employee scope and a guarded null range", () => {
+    render(
+      <ReportHistoryList
+        history={{
+          ok: true,
+          data: [
+            row({
+              id: "job-1",
+              reportType: "technician_job_activity",
+              technicianCount: 1,
+              range: { startDate: null, endDate: null },
+            }),
+          ],
+        }}
+        reportType="technician_job_activity"
+        busyId={null}
+        busyKind={null}
+        error={null}
+        onDownload={() => {}}
+        onRetry={() => {}}
+        onRetryHistory={() => {}}
+      />,
+    );
+    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.getByText(/^1 Employee · Created:/)).toBeInTheDocument();
+    expect(screen.queryByText(/All offices/)).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Download the undated Job Activity report" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the mapped failure reason on a failed row when the code is known", () => {
+    renderList({
+      ok: true,
+      data: [
+        row({
+          id: "failed-1",
+          status: "failed",
+          errorCode: "REPORT_GENERATION_FAILED",
+        }),
+      ],
+    });
+    expect(
+      screen.getByText("We could not create the report. Please try again."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a fallback failure reason when the row has no known error code", () => {
+    renderList({
+      ok: true,
+      data: [
+        row({
+          id: "failed-2",
+          status: "failed",
+          errorCode: "SOMETHING_NEW",
+        }),
+      ],
+    });
+    expect(
+      screen.getByText("We could not create the report. Please try again."),
+    ).toBeInTheDocument();
   });
 
   it("shows the empty line when only another type's reports exist", () => {

@@ -94,6 +94,11 @@
   color: var(--color-text-muted);
 }
 
+.reason {
+  font-size: var(--font-size-xs);
+  color: var(--color-danger);
+}
+
 .side {
   display: flex;
   align-items: center;
@@ -131,6 +136,10 @@
 
 @media (any-pointer: coarse) {
   .action {
+    min-height: var(--touch-min);
+  }
+
+  .retry {
     min-height: var(--touch-min);
   }
 }

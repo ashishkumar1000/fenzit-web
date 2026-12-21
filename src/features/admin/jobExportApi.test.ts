@@ -70,8 +70,46 @@ describe("fetchReportHistory", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]?.id).toBe("rep-1");
     const sent = sentRequests().at(-1);
-    expect(sent?.url).toContain("/api/v1/reports?limit=10");
+    expect(sent?.url).toContain("/api/v1/reports");
+    expect(sent?.url).not.toContain("limit=");
+    expect(sent?.url).not.toContain("reportType=");
     expect(sent?.headers.get("authorization")).toBe("Bearer tok");
+  });
+
+  it("sends the reportType filter when provided and encodes it", async () => {
+    setRespond(() => jsonResponse({ data: [] }));
+    await fetchReportHistory("tok", undefined, "attendance_report");
+    const sent = sentRequests().at(-1);
+    expect(new URL(sent?.url ?? "").searchParams.get("reportType")).toBe("attendance_report");
+  });
+
+  it("keeps payslip-style null ranges and normalizes missing officeCount to null", async () => {
+    setRespond(() =>
+      jsonResponse({
+        data: [
+          historyRow({
+            reportType: "payslip",
+            range: { startDate: null, endDate: null },
+            technicianCount: null,
+            officeCount: 2,
+          }),
+          historyRow({ id: "bad-mixed", range: { startDate: "2026-10-01", endDate: null } }),
+          historyRow({
+            id: "bad-sparse-attendance",
+            reportType: "attendance_report",
+            range: { startDate: null, endDate: null },
+          }),
+        ],
+      }),
+    );
+    const rows = await fetchReportHistory("tok");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      id: "rep-1",
+      reportType: "payslip",
+      range: { startDate: null, endDate: null },
+      officeCount: 2,
+    });
   });
 });
 
@@ -107,18 +145,52 @@ describe("requestReport", () => {
     });
   });
 
-  it("omits technicianIds for an attendance report even when passed", async () => {
+  it("sends technicianIds and officeIds for an attendance report scope", async () => {
     setRespond(() => jsonResponse({ id: "rep-2" }));
     await requestReport("attendance_report", {
       startDate: "2026-11-01",
       endDate: "2026-11-14",
       technicianIds: ["u-1"],
+      officeIds: ["o-1", "o-2"],
     });
     const sent = sentRequests().at(-1);
     expect(sent?.body).toEqual({
       reportType: "attendance_report",
       startDate: "2026-11-01",
       endDate: "2026-11-14",
+      technicianIds: ["u-1"],
+      officeIds: ["o-1", "o-2"],
+    });
+  });
+
+  it("omits officeIds for an attendance report when not passed", async () => {
+    setRespond(() => jsonResponse({ id: "rep-3" }));
+    await requestReport("attendance_report", {
+      startDate: "2026-11-01",
+      endDate: "2026-11-14",
+      technicianIds: [],
+    });
+    expect(sentRequests().at(-1)?.body).toEqual({
+      reportType: "attendance_report",
+      startDate: "2026-11-01",
+      endDate: "2026-11-14",
+      technicianIds: [],
+    });
+  });
+
+  it("omits officeIds for a job report even when passed", async () => {
+    setRespond(() => jsonResponse({ id: "rep-4" }));
+    await requestReport("technician_job_activity", {
+      startDate: "2026-11-01",
+      endDate: "2026-11-14",
+      technicianIds: [],
+      officeIds: ["o-1"],
+    });
+    expect(sentRequests().at(-1)?.body).toEqual({
+      reportType: "technician_job_activity",
+      startDate: "2026-11-01",
+      endDate: "2026-11-14",
+      technicianIds: [],
     });
   });
 

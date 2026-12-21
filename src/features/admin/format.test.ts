@@ -1,10 +1,15 @@
 import { describe, expect, it } from "bun:test";
+import { fileURLToPath } from "node:url";
 import {
   dayKey,
   fmtDateRange,
+  fmtDay,
   fmtDayHeading,
+  fmtDayLong,
   fmtDayMonth,
+  fmtDayWithWeekday,
   fmtTime,
+  fmtWhen,
   istEndOfLastMonth,
   istFirstOfMonth,
   waitLabel,
@@ -42,6 +47,47 @@ describe("fmtDayMonth: the card pill's literal shape", () => {
   });
   it("reads the raw ISO day when the date is not parseable", () => {
     expect(fmtDayMonth("not-a-date")).toBe("not-a-date");
+  });
+
+  it("rejects shape-only calendar days instead of letting Date roll them over", () => {
+    expect(fmtDay("2026-02-30")).toBe("2026-02-30");
+    expect(fmtDayMonth("2026-02-30")).toBe("2026-02-30");
+    expect(fmtDayWithWeekday("2026-02-30")).toBe("2026-02-30");
+    expect(fmtDayLong("2026-02-30")).toBe("2026-02-30");
+  });
+
+  it("formats a real calendar day in UTC so the reader's timezone cannot shift it", () => {
+    expect(fmtDay("2026-03-01")).toBe("1 Mar 2026");
+    expect(fmtDayWithWeekday("2026-11-23")).toBe("Mon, 23 Nov 2026");
+    expect(fmtDayLong("2026-11-18")).toBe("Wednesday, 18 Nov 2026");
+  });
+});
+
+describe("fmtWhen: timestamps read in India time", () => {
+  it("renders a UTC instant on the IST clock", () => {
+    // 01:25Z is 06:55 IST.
+    expect(fmtWhen("2026-12-21T01:25:00Z")).toMatch(/^21 Dec(?:,| at) 6:55 (am|AM)$/);
+    expect(fmtWhen(null)).toBe("—");
+    expect(fmtWhen("not-a-date")).toBe("—");
+  });
+
+  it("keeps UTC days and IST timestamps in a negative-offset browser timezone", () => {
+    const formatPath = fileURLToPath(new URL("./format.ts", import.meta.url));
+    const script = `import { fmtDay, fmtDayMonth, fmtDayWithWeekday, fmtDayLong, fmtWhen } from ${JSON.stringify(formatPath)}; console.log(JSON.stringify([fmtDay("2026-03-01"), fmtDayMonth("2026-03-01"), fmtDayWithWeekday("2026-11-23"), fmtDayLong("2026-11-18"), fmtWhen("2026-12-21T01:25:00Z")]));`;
+    const result = Bun.spawnSync([process.execPath, "-e", script], {
+      env: { ...process.env, TZ: "America/Los_Angeles" },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(result.exitCode).toBe(0);
+    const output = JSON.parse(result.stdout.toString().trim()) as string[];
+    expect(output.slice(0, 4)).toEqual([
+      "1 Mar 2026",
+      "1 Mar",
+      "Mon, 23 Nov 2026",
+      "Wednesday, 18 Nov 2026",
+    ]);
+    expect(output[4]).toMatch(/^21 Dec(?:,| at) 6:55 (am|AM)$/);
   });
 });
 

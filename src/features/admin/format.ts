@@ -8,12 +8,14 @@ const WHEN = new Intl.DateTimeFormat("en-IN", {
   hour: "numeric",
   minute: "2-digit",
   hour12: true,
+  timeZone: "Asia/Kolkata",
 });
 
 const DAY = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
   month: "short",
   year: "numeric",
+  timeZone: "UTC",
 });
 
 const DAY_WITH_WEEKDAY = new Intl.DateTimeFormat("en-IN", {
@@ -21,6 +23,7 @@ const DAY_WITH_WEEKDAY = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
   month: "short",
   year: "numeric",
+  timeZone: "UTC",
 });
 
 const DAY_LONG = new Intl.DateTimeFormat("en-IN", {
@@ -28,7 +31,23 @@ const DAY_LONG = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
   month: "short",
   year: "numeric",
+  timeZone: "UTC",
 });
+
+/** Parses a real YYYY-MM-DD calendar day at UTC midnight. Shape-only dates
+ *  like 2026-02-30 return null instead of letting Date roll to 2 Mar. */
+function parseCalendarDay(day: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const date = Number(match[3]);
+  const at = new Date(Date.UTC(year, month - 1, date));
+  if (at.getUTCFullYear() !== year || at.getUTCMonth() !== month - 1 || at.getUTCDate() !== date) {
+    return null;
+  }
+  return at;
+}
 
 /** An ISO timestamp as "19 Oct, 3:24 pm". Null-safe: "—" when unknown. */
 export function fmtWhen(iso: string | null): string {
@@ -151,8 +170,8 @@ export function istEndOfLastMonth(): string {
 
 /** A YYYY-MM-DD date as "19 Oct 2026". Anything else passes through. */
 export function fmtDay(day: string): string {
-  const at = new Date(`${day}T00:00:00`);
-  return Number.isNaN(at.getTime()) ? day : DAY.format(at);
+  const at = parseCalendarDay(day);
+  return at === null ? day : DAY.format(at);
 }
 
 /** The chart axis' short tick — "23 Oct", no year (the exec dashboard's
@@ -160,25 +179,26 @@ export function fmtDay(day: string): string {
 const DAY_MONTH = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
   month: "short",
+  timeZone: "UTC",
 });
 
 export function fmtDayMonth(day: string): string {
-  const at = new Date(`${day}T00:00:00`);
-  return Number.isNaN(at.getTime()) ? day : DAY_MONTH.format(at);
+  const at = parseCalendarDay(day);
+  return at === null ? day : DAY_MONTH.format(at);
 }
 
 /** A YYYY-MM-DD date with its weekday — "Mon, 23 Nov 2026", the day
  *  modal's return-date chip. Anything else passes through. */
 export function fmtDayWithWeekday(day: string): string {
-  const at = new Date(`${day}T00:00:00`);
-  return Number.isNaN(at.getTime()) ? day : DAY_WITH_WEEKDAY.format(at);
+  const at = parseCalendarDay(day);
+  return at === null ? day : DAY_WITH_WEEKDAY.format(at);
 }
 
 /** A YYYY-MM-DD date spoken in full — "Wednesday, 18 Nov 2026", the day
  *  modal's title. Anything else passes through. */
 export function fmtDayLong(day: string): string {
-  const at = new Date(`${day}T00:00:00`);
-  return Number.isNaN(at.getTime()) ? day : DAY_LONG.format(at);
+  const at = parseCalendarDay(day);
+  return at === null ? day : DAY_LONG.format(at);
 }
 
 /** A phone in the +91 98765 43210 shape the app shows everywhere. */

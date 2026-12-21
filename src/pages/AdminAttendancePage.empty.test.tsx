@@ -82,7 +82,7 @@ function respondDefault(url: string): Response {
   if (url.endsWith("/attendance/leave/summary")) {
     return jsonResponse({ activeEmployees: 0, counts: { pending: 0 } });
   }
-  if (url.includes("/reports?limit=")) {
+  if (url.includes("/reports?reportType=")) {
     return jsonResponse({ data: [], nextCursor: null, hasMore: false });
   }
   return jsonResponse([]);
@@ -108,6 +108,129 @@ describe("AdminAttendancePage: empty roster boundaries", () => {
     ).toBeInTheDocument();
     expect(within(month).queryByRole("link", { name: "Invite your first employee" })).toBeNull();
     expect(within(month).queryByText(/Your team is here, but nobody is enrolled/)).toBeNull();
+  });
+
+  it("counts only active non-owner members as the team when attendance is empty", async () => {
+    monthlyEmployees = [];
+    setRespond((url) => {
+      if (url.endsWith("/members")) {
+        return jsonResponse([
+          {
+            userId: "u-active",
+            membershipId: "m-1",
+            name: "Active Employee",
+            role: "employee",
+            status: "active",
+            isOwner: false,
+          },
+          {
+            userId: "u-off",
+            membershipId: "m-2",
+            name: "Inactive Employee",
+            role: "employee",
+            status: "deactivated",
+            isOwner: false,
+          },
+          {
+            userId: "u-invited",
+            membershipId: "m-3",
+            name: "Invited Person",
+            role: "employee",
+            status: "invited",
+            isOwner: false,
+          },
+          {
+            userId: "u-owner",
+            membershipId: "m-4",
+            name: "Owner",
+            role: "company_admin",
+            status: "active",
+            isOwner: true,
+          },
+        ]);
+      }
+      return respondDefault(url);
+    });
+    renderAttendance();
+    const heading = await screen.findByRole("heading", { name: "Attendance this month" });
+    const month = heading.closest("section") as HTMLElement;
+    expect(
+      within(month).getByText(/Your team is here, but nobody is enrolled for attendance/),
+    ).toBeInTheDocument();
+  });
+
+  it("treats invited people as a pending team, not a brand-new company", async () => {
+    monthlyEmployees = [];
+    setRespond((url) => {
+      if (url.endsWith("/members")) {
+        return jsonResponse([
+          {
+            userId: "u-invited",
+            membershipId: "m-1",
+            name: "Invited Person",
+            role: "employee",
+            status: "invited",
+            isOwner: false,
+          },
+          {
+            userId: "u-off",
+            membershipId: "m-2",
+            name: "Inactive Employee",
+            role: "employee",
+            status: "deactivated",
+            isOwner: false,
+          },
+          {
+            userId: "u-owner",
+            membershipId: "m-3",
+            name: "Owner",
+            role: "company_admin",
+            status: "active",
+            isOwner: true,
+          },
+        ]);
+      }
+      return respondDefault(url);
+    });
+    renderAttendance();
+    const heading = await screen.findByRole("heading", { name: "Attendance this month" });
+    const month = heading.closest("section") as HTMLElement;
+    expect(
+      within(month).getByText(/Your team is here, but nobody is enrolled for attendance/),
+    ).toBeInTheDocument();
+  });
+
+  it("treats deactivated people and the owner alone as no team yet", async () => {
+    monthlyEmployees = [];
+    setRespond((url) => {
+      if (url.endsWith("/members")) {
+        return jsonResponse([
+          {
+            userId: "u-off",
+            membershipId: "m-1",
+            name: "Inactive Employee",
+            role: "employee",
+            status: "deactivated",
+            isOwner: false,
+          },
+          {
+            userId: "u-owner",
+            membershipId: "m-2",
+            name: "Owner",
+            role: "company_admin",
+            status: "active",
+            isOwner: true,
+          },
+        ]);
+      }
+      return respondDefault(url);
+    });
+    renderAttendance();
+    const heading = await screen.findByRole("heading", { name: "Attendance this month" });
+    const month = heading.closest("section") as HTMLElement;
+    expect(
+      within(month).getByText(/No employees added yet\. Invite your first employee/),
+    ).toBeInTheDocument();
   });
 
   it("breaks equal absences by late count, then by name", async () => {

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { ApiError } from "../services/api";
-import { GENERIC_MESSAGE, SERVER_MESSAGE, messageForError, refusalMessage } from "./errorMessages";
+import {
+  GENERIC_MESSAGE,
+  SERVER_MESSAGE,
+  messageForError,
+  messageForErrorCode,
+  refusalMessage,
+} from "./errorMessages";
 
 describe("messageForError: known codes", () => {
   it.each([
@@ -25,6 +31,16 @@ describe("messageForError: known codes", () => {
     ["PAYROLL_RUN_NOT_APPROVED", /owner needs to approve this month's run/i],
     ["PAYROLL_RUN_STALE", /calculated again.*approve the newest run/i],
     ["OWNER_PROTECTED", /owner can't be removed or changed/i],
+    // Reports / attendance report.
+    ["REPORT_RANGE_TOO_LARGE", /up to 92 days/i],
+    ["REPORT_TOO_LARGE", /report is too large/i],
+    ["REPORT_TOO_MANY_TECHNICIANS", /too many employees/i],
+    ["REPORT_IN_FLIGHT_LIMIT", /already being prepared/i],
+    ["REPORT_GENERATION_FAILED", /could not create the report/i],
+    ["REPORT_PRESIGN_FAILED", /report file is not available/i],
+    ["REPORT_NOT_RETRYABLE", /can no longer be retried/i],
+    ["ATTENDANCE_NOT_ENABLED", /Attendance is not enabled/i],
+    ["ATTENDANCE_INVALID_RANGE", /date range is not allowed/i],
   ])("maps %s to its own copy", (code, expected) => {
     expect(messageForError(new ApiError(400, "technical", code))).toMatch(expected);
   });
@@ -48,6 +64,15 @@ describe("messageForError: no leaked developer text", () => {
 
   it("uses the known code over the status when both are present", () => {
     expect(messageForError(new ApiError(500, "x", "INVALID_OTP"))).toMatch(/code is not right/i);
+  });
+});
+
+describe("messageForErrorCode: raw status codes", () => {
+  it("returns mapped copy for a known code and null otherwise", () => {
+    expect(messageForErrorCode("REPORT_PRESIGN_FAILED")).toMatch(/report file is not available/i);
+    expect(messageForErrorCode("SOMETHING_NEW")).toBeNull();
+    expect(messageForErrorCode(null)).toBeNull();
+    expect(messageForErrorCode(undefined)).toBeNull();
   });
 });
 

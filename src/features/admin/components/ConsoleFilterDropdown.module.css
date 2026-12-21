@@ -251,3 +251,14 @@
 .apply:hover {
   background: var(--color-primary-hover);
 }
+
+@media (any-pointer: coarse) {
+  .trigger,
+  .triggerOpen,
+  .search,
+  .option,
+  .reset,
+  .apply {
+    min-height: var(--touch-min);
+  }
+}

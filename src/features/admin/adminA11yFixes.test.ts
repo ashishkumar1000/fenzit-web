@@ -125,6 +125,83 @@ describe("admin text contrast tokens", () => {
   });
 });
 
+describe("attendance page contrast, forced colors and touch contracts", () => {
+  it("uses AA-safe status tokens for worked and late tallies", () => {
+    const css = readCss("pages/AdminAttendancePage.module.css");
+    const surface = tokenValue("--color-surface-card");
+    const worked = ruleDeclarations(css, ".worked");
+    const late = ruleDeclarations(css, ".late");
+    expect(worked.color).toBe("var(--color-status-done-fg)");
+    expect(late.color).toBe("var(--color-status-warning-fg)");
+    expect(contrast(resolveColor(worked.color), surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(resolveColor(late.color), surface)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps selected chip and pager states visible in forced colors and print tables unclipped", () => {
+    const filterCss = readCss("features/admin/components/AttendanceFilterBar.module.css");
+    expect(
+      ruleDeclarations(filterCss, ".chipActive", { media: "@media (forced-colors: active)" })
+        .border,
+    ).toBe("2px solid Highlight");
+    const pagerCss = readCss("features/admin/components/AttendancePager.module.css");
+    expect(
+      ruleDeclarations(pagerCss, ".pagerActive", { media: "@media (forced-colors: active)" })
+        .border,
+    ).toBe("2px solid Highlight");
+    const pageCss = readCss("pages/AdminAttendancePage.module.css");
+    expect(ruleDeclarations(pageCss, ".tableWrap", { media: "@media print" }).overflow).toBe(
+      "visible",
+    );
+  });
+
+  it("gives attendance controls 44px coarse targets", () => {
+    const filterCss = readCss("features/admin/components/AttendanceFilterBar.module.css");
+    expect(
+      ruleDeclarations(filterCss, [".chip", ".chipActive", ".clearAll"], {
+        media: "@media (any-pointer: coarse)",
+      })["min-height"],
+    ).toBe("var(--touch-min)");
+    const pageCss = readCss("pages/AdminAttendancePage.module.css");
+    expect(
+      ruleDeclarations(pageCss, ".employeeLink", { media: "@media (any-pointer: coarse)" })[
+        "min-height"
+      ],
+    ).toBe("var(--touch-min)");
+    const exportCss = readCss("features/admin/components/AttendanceExport.module.css");
+    expect(
+      ruleDeclarations(exportCss, ".secondaryButton", { media: "@media (any-pointer: coarse)" })[
+        "min-height"
+      ],
+    ).toBe("var(--touch-min)");
+    const dropdownCss = readCss("features/admin/components/ConsoleFilterDropdown.module.css");
+    expect(
+      ruleDeclarations(
+        dropdownCss,
+        [".trigger", ".triggerOpen", ".search", ".option", ".reset", ".apply"],
+        { media: "@media (any-pointer: coarse)" },
+      )["min-height"],
+    ).toBe("var(--touch-min)");
+    const scopeCss = readCss("features/admin/components/ScopeMultiSelect.module.css");
+    expect(
+      ruleDeclarations(scopeCss, [".trigger", ".triggerOpen", ".search", ".option", ".done"], {
+        media: "@media (any-pointer: coarse)",
+      })["min-height"],
+    ).toBe("var(--touch-min)");
+    const scopeFocus = ruleDeclarations(scopeCss, [
+      ".trigger:focus-visible",
+      ".triggerOpen:focus-visible",
+      ".search:focus-visible",
+      ".option:focus-visible",
+      ".done:focus-visible",
+    ]);
+    expect(scopeFocus.outline).toBe("2px solid var(--color-border-focus)");
+    expect(scopeFocus["outline-offset"]).toBe("2px");
+    expect(
+      ruleDeclarations(scopeCss, ".checkOn", { media: "@media (forced-colors: active)" }).border,
+    ).toBe("2px solid Highlight");
+  });
+});
+
 describe("admin control focus rings", () => {
   const TARGETS: Array<{ file: string; selectorLists: string[][] }> = [
     {

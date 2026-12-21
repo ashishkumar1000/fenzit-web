@@ -73,6 +73,7 @@ export function ExportAttendanceButton({ rows }: { rows: MonthlyEmployeeRow[] })
         type="button"
         className={styles.secondaryButton}
         disabled={building || rows.length === 0}
+        title={rows.length === 0 ? "No attendance to export yet" : undefined}
         onClick={() => {
           setError(null);
           setBuilding(true);
@@ -84,6 +85,9 @@ export function ExportAttendanceButton({ rows }: { rows: MonthlyEmployeeRow[] })
         {building ? <Spinner size={14} /> : <DownloadIcon size={15} strokeWidth={2} />}
         {building ? "Preparing…" : "Export CSV"}
       </button>
+      <span className={styles.exportHint}>
+        {rows.length === 0 ? "No attendance to export yet" : "Exports all employees"}
+      </span>
       {error ? (
         <p className={styles.exportError} role="alert">
           {error}

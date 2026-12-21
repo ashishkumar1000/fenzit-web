@@ -4,11 +4,36 @@ import { StatusBadge } from "./components/Badge";
 import { FailedSplit } from "./components/FailedSplit";
 import { fmtDay, fmtWhen } from "./format";
 import type { Slice } from "./slice";
+import { messageForErrorCode } from "../../utils/errorMessages";
 import styles from "./ReportHistoryList.module.css";
 
 /** "16 Oct 2026 – 14 Nov 2026" — the report's window, as the owner reads it. */
 function rangeLabel(row: ReportHistoryRow): string {
+  if (row.range.startDate === null || row.range.endDate === null) return "—";
   return `${fmtDay(row.range.startDate)} – ${fmtDay(row.range.endDate)}`;
+}
+
+function rangeAriaLabel(row: ReportHistoryRow): string {
+  if (row.range.startDate === null || row.range.endDate === null) return "undated";
+  return rangeLabel(row);
+}
+
+function countLabel(count: number, singular: string, plural: string): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
+/** CAP-4: attendance history states the offices × employees scope; the job
+ *  report states its employee scope. */
+function scopeLabel(row: ReportHistoryRow, reportType: ReportTypeChoice): string {
+  const employees =
+    row.technicianCount === null
+      ? "All employees"
+      : countLabel(row.technicianCount, "Employee", "Employees");
+  if (reportType !== "attendance_report") return employees;
+  const officeCount = row.officeCount ?? null;
+  const offices =
+    officeCount === null ? "All offices" : countLabel(officeCount, "Office", "Offices");
+  return `${offices} · ${employees}`;
 }
 
 /** The chosen type's past generations, newest first: window, scope, outcome
@@ -20,6 +45,7 @@ export function ReportHistoryList({
   reportType,
   busyId,
   busyKind,
+  actionsDisabled = false,
   error,
   onDownload,
   onRetry,
@@ -29,6 +55,9 @@ export function ReportHistoryList({
   reportType: ReportTypeChoice;
   busyId: string | null;
   busyKind: "download" | "retry" | null;
+  /** True while the card's own generate flow is working — row actions stay
+   *  disabled so two report operations cannot overlap. */
+  actionsDisabled?: boolean;
   /** The parent's per-row action error (download or retry). */
   error: string | null;
   onDownload: (row: ReportHistoryRow) => void;
@@ -84,12 +113,16 @@ export function ReportHistoryList({
               <div className={styles.main}>
                 <span className={styles.range}>{rangeLabel(row)}</span>
                 <span className={styles.meta}>
-                  {row.technicianCount === null
-                    ? "All Employees"
-                    : `${row.technicianCount} ${row.technicianCount === 1 ? "Employee" : "Employees"}`}
+                  {scopeLabel(row, reportType)}
                   {" · "}
                   {`Created: ${fmtWhen(row.createdAt)}`}
                 </span>
+                {row.status === "failed" ? (
+                  <span className={styles.reason}>
+                    {messageForErrorCode(row.errorCode) ??
+                      "We could not create the report. Please try again."}
+                  </span>
+                ) : null}
               </div>
               <div className={styles.side}>
                 <StatusBadge status={row.status} />
@@ -98,9 +131,9 @@ export function ReportHistoryList({
                     type="button"
                     className={styles.action}
                     onClick={() => onDownload(row)}
-                    disabled={busyId !== null}
+                    disabled={busyId !== null || actionsDisabled}
                     aria-busy={busyId === row.id ? true : undefined}
-                    aria-label={`Download the ${rangeLabel(row)} ${label} report`}
+                    aria-label={`Download the ${rangeAriaLabel(row)} ${label} report`}
                   >
                     {busyId === row.id ? "Preparing…" : "Download"}
                   </button>
@@ -109,9 +142,9 @@ export function ReportHistoryList({
                     type="button"
                     className={styles.action}
                     onClick={() => onRetry(row)}
-                    disabled={busyId !== null}
+                    disabled={busyId !== null || actionsDisabled}
                     aria-busy={busyId === row.id && busyKind === "retry" ? true : undefined}
-                    aria-label={`Retry the ${rangeLabel(row)} ${label} report`}
+                    aria-label={`Retry the ${rangeAriaLabel(row)} ${label} report`}
                   >
                     {busyId === row.id && busyKind === "retry" ? "Trying Again…" : "Try Again"}
                   </button>

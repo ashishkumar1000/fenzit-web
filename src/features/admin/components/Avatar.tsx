@@ -1,3 +1,5 @@
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- resets image-failure state when the imageUrl prop changes; no data fetching
+import { useEffect, useState } from "react";
 import styles from "./Avatar.module.css";
 
 /** A person's photo when one is set; otherwise their initials on the
@@ -19,10 +21,20 @@ export function Avatar({
     .map((part: string) => part.charAt(0).toUpperCase())
     .join("");
   const large = size === "large";
+  const [imageFailed, setImageFailed] = useState(false);
+  useEffect(() => {
+    setImageFailed(false);
+  }, [imageUrl]);
+  const showImage = Boolean(imageUrl) && !imageFailed;
   return (
     <span className={`${styles.avatar}${large ? ` ${styles.avatarLarge}` : ""}`}>
-      {imageUrl ? (
-        <img src={imageUrl} alt="" className={styles.avatarImage} />
+      {showImage ? (
+        <img
+          src={imageUrl ?? undefined}
+          alt=""
+          className={styles.avatarImage}
+          onError={() => setImageFailed(true)}
+        />
       ) : (
         <span
           className={`${styles.avatarInitials} ${styles.avatarTile}${large ? ` ${styles.avatarInitialsLarge}` : ""}`}

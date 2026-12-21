@@ -120,9 +120,41 @@ function respondDefault(url: string): Response {
     return page([{ id: "j-1", jobNumber: "JB-1", status: "completed", scheduledStart: null }]);
   if (url.includes("/members")) return jsonResponse([memberRow()]);
   if (url.includes("/notifications")) return jsonResponse({ data: [] });
-  if (url.includes("/reports?limit=")) return page([]);
+  if (url.includes("/api/v1/reports")) return page([]);
   if (url.includes("/attendance/monthly")) {
     return jsonResponse({ from: "2026-11-01", to: "2026-11-14", employees: [] });
+  }
+  if (url.includes("/attendance/offices")) {
+    return jsonResponse([
+      { id: "o-1", name: "Andheri", archivedAt: null },
+      { id: "o-2", name: "Old Branch", archivedAt: "2026-01-01T00:00:00Z" },
+    ]);
+  }
+  if (url.includes("/attendance/enrolments")) {
+    return jsonResponse([
+      {
+        employeeId: "u-1",
+        employeeName: "Priya Nair",
+        employeeCode: "EMP-1",
+        phone: "+919876543210",
+        attendanceStartDate: "2026-01-01",
+        memberStatus: "active",
+        attendanceEnabled: true,
+        attendanceAccess: "active",
+        officeId: "o-1",
+        officeName: "Andheri",
+      },
+      {
+        employeeId: "u-2",
+        employeeName: "Not Enrolled",
+        attendanceStartDate: null,
+        memberStatus: "active",
+        attendanceEnabled: false,
+        attendanceAccess: "none",
+        officeId: null,
+        officeName: null,
+      },
+    ]);
   }
   if (url.includes("/country-codes")) {
     return jsonResponse([{ dialCode: "+91", countryName: "India", iso2: "IN" }]);
@@ -224,9 +256,28 @@ describe("adminJobsLoader: the address decides the owner's tab", () => {
     >;
     expect(data.tab).toBe("report");
     expect(callsTo("/jobs?scope=")).toBe(0);
-    expect(callsTo("/reports?limit=")).toBe(1);
+    expect(callsTo("/reports?reportType=technician_job_activity")).toBe(1);
     expect(callsTo("/members")).toBe(1);
     expect(callsTo("/job-reports/owner")).toBe(1);
+  });
+
+  it("the job report roster offers only active employees the backend accepts", async () => {
+    writeSession({ token: "tok-1", name: "Beta" });
+    setRespond((url) => {
+      if (url.includes("/members")) {
+        return jsonResponse([
+          memberRow(),
+          { ...memberRow(), userId: "u-admin", role: "company_admin", name: "Admin Person" },
+          { ...memberRow(), userId: "u-off", status: "deactivated", name: "Off Person" },
+        ]);
+      }
+      return respondDefault(url);
+    });
+    const data = (await adminJobsLoader(jobsArgs("/admin/company/jobs?tab=report"))) as Extract<
+      Awaited<ReturnType<typeof adminJobsLoader>>,
+      { state: "ok"; tab: "report"; role: "owner" }
+    >;
+    expect(data.employees.ok && data.employees.data.map((p) => p.id)).toEqual(["u-1"]);
   });
 
   it("the activity tab fetches the feed and the badge, never the jobs list", async () => {
@@ -558,7 +609,40 @@ describe("adminAttendanceLoader: two tabs, each fetching only its own data", () 
     )) as Extract<Awaited<ReturnType<typeof adminAttendanceLoader>>, { state: "ok" }>;
     expect(data.tab).toBe("report");
     expect(callsTo("/attendance/monthly")).toBe(0);
-    expect(callsTo("/reports?limit=")).toBe(1);
+    expect(callsTo("/reports?reportType=attendance_report")).toBe(1);
+    expect(callsTo("/attendance/offices?includeArchived=true")).toBe(1);
+    expect(callsTo("/attendance/enrolments?includeHistory=true")).toBe(1);
+    if (data.tab === "report") {
+      expect(data.offices).toEqual({
+        ok: true,
+        data: [
+          { id: "o-1", name: "Andheri", archived: false },
+          { id: "o-2", name: "Old Branch", archived: true },
+        ],
+      });
+      expect(data.employees).toEqual({
+        ok: true,
+        data: [{ id: "u-1", name: "Priya Nair", phone: "+919876543210", employeeCode: "EMP-1" }],
+      });
+    }
+  });
+
+  it("degrades dead scope lists without failing the report tab", async () => {
+    writeSession({ token: "tok-1", name: "Beta" });
+    setRespond((url) =>
+      url.includes("/attendance/offices") || url.includes("/attendance/enrolments")
+        ? jsonResponse({}, 500)
+        : respondDefault(url),
+    );
+    const data = (await adminAttendanceLoader(
+      attendanceArgs("/admin/company/attendance?tab=report"),
+    )) as Extract<Awaited<ReturnType<typeof adminAttendanceLoader>>, { state: "ok" }>;
+    expect(data.state).toBe("ok");
+    if (data.tab === "report") {
+      expect(data.offices).toEqual({ ok: false });
+      expect(data.employees).toEqual({ ok: false });
+      expect(data.history.ok).toBe(true);
+    }
   });
 
   it("a dead month table fails loudly, keeping the month tab for the retry", async () => {
@@ -574,7 +658,7 @@ describe("adminAttendanceLoader: two tabs, each fetching only its own data", () 
   it("a dead report history degrades to its own retry, still on the report tab", async () => {
     writeSession({ token: "tok-1", name: "Beta" });
     setRespond((url) =>
-      url.includes("/reports?limit=") ? jsonResponse({}, 500) : respondDefault(url),
+      url.includes("/api/v1/reports") ? jsonResponse({}, 500) : respondDefault(url),
     );
     const data = (await adminAttendanceLoader(
       attendanceArgs("/admin/company/attendance?tab=report"),

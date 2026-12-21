@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "react-router";
 import type { AttendanceFilters } from "../adminBrowseLoaders";
 import { ATTENDANCE_NO_OFFICE, attendanceUrl } from "../attendanceUrl";
-import { ATTENDANCE_SORT_WORDS } from "../attendanceLabels";
+import { ATTENDANCE_CHIP_WORDS, ATTENDANCE_SORT_WORDS } from "../attendanceLabels";
 import { ConsoleFilterDropdown, type DropdownOption } from "./ConsoleFilterDropdown";
 import styles from "./AttendanceFilterBar.module.css";
 
@@ -32,12 +32,14 @@ export function AttendanceChips({
   filters: AttendanceFilters;
   counts: { all: number; present: number; late: number; absent: number };
 }) {
-  const chips: Array<{ value: AttendanceFilters["chip"]; label: string; count: number }> = [
-    { value: "", label: "All", count: counts.all },
-    { value: "present", label: "Present", count: counts.present },
-    { value: "late", label: "Late", count: counts.late },
-    { value: "absent", label: "Absent", count: counts.absent },
-  ];
+  const chips: Array<{ value: AttendanceFilters["chip"]; label: string; count: number }> = (
+    [
+      { value: "", count: counts.all },
+      { value: "present", count: counts.present },
+      { value: "late", count: counts.late },
+      { value: "absent", count: counts.absent },
+    ] as const
+  ).map((chip) => ({ ...chip, label: ATTENDANCE_CHIP_WORDS[chip.value] }));
   return (
     <div className={styles.chips} role="group" aria-label="Filter employees by attendance">
       {chips.map((chip) => (
