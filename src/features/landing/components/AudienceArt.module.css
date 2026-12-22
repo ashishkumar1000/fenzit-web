@@ -1,5 +1,96 @@
-.mark {
-  display: block;
-  height: 36px;
-  width: auto;
+/* One hue only: shades of the brand blue, plus white. */
+.art {
+  flex-shrink: 0;
+  width: 9rem;
+  height: auto;
+}
+
+.journey {
+  display: none;
+  width: min(100%, 28rem);
+  height: auto;
+  margin-block-end: var(--space-6);
+}
+
+.light .top {
+  fill: var(--color-primary-soft);
+}
+
+.light .left {
+  fill: var(--palette-blue-200);
+}
+
+.light .right {
+  fill: var(--palette-blue-300);
+}
+
+.mid .top {
+  fill: var(--palette-blue-200);
+}
+
+.mid .left {
+  fill: var(--palette-blue-400);
+}
+
+.mid .right {
+  fill: var(--palette-blue-500);
+}
+
+.dark .top {
+  fill: var(--palette-blue-400);
+}
+
+.dark .left {
+  fill: var(--color-primary);
+}
+
+.dark .right {
+  fill: var(--palette-blue-800);
+}
+
+.roofNear {
+  fill: var(--color-primary);
+}
+
+.roofFar,
+.door {
+  fill: var(--palette-blue-800);
+}
+
+.gable {
+  fill: var(--palette-blue-500);
+}
+
+.screen {
+  fill: var(--color-surface-card);
+}
+
+.line {
+  fill: var(--palette-blue-300);
+}
+
+.badge {
+  fill: var(--color-primary);
+}
+
+.tick {
+  fill: none;
+  stroke: var(--color-on-primary);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.road {
+  fill: none;
+  stroke: var(--palette-blue-400);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 2 9;
+}
+
+@media (min-width: 900px) {
+  .journey {
+    display: block;
+  }
 }

@@ -5,32 +5,25 @@ import { Audience } from "./Audience";
 afterEach(cleanup);
 
 describe("Audience", () => {
-  it("renders both cards with a drawn mark beside the title, not a lucide glyph", () => {
+  it("renders the heading and one card each for owners and employees", () => {
     const { container } = render(<Audience />);
 
     expect(
-      screen.getByRole("heading", { name: "Built for owners and employees" }),
+      screen.getByRole("heading", { name: "You set the job. Watch it get done." }),
     ).toBeInTheDocument();
-    const heads = container.querySelectorAll("article > div");
-    expect(heads).toHaveLength(2);
-    for (const head of heads) {
-      expect(head.querySelectorAll("span > svg")).toHaveLength(1);
-      expect(head.querySelector("h3")?.textContent).toMatch(/^For (owners|employees)$/);
-    }
+    const cards = [...container.querySelectorAll("article h3")].map((h) => h.textContent);
+    expect(cards).toEqual(["For owners", "For employees"]);
   });
 
-  it("keeps the background texture decorative and the cards in a layer above it", () => {
+  it("keeps every illustration out of the accessibility tree", () => {
     const { container } = render(<Audience />);
 
-    const section = container.querySelector("section");
-    const pattern = section?.querySelector(":scope > svg");
-    expect(pattern?.getAttribute("aria-hidden")).toBe("true");
-    expect(section?.querySelector(":scope > svg circle")).not.toBeNull();
-    const content = section?.querySelector(":scope > div");
-    expect(content?.querySelector("article")).not.toBeNull();
+    const art = container.querySelectorAll('svg[viewBox]:not([role="img"])');
+    expect(art.length).toBeGreaterThan(0);
+    for (const svg of art) expect(svg.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("gives every bullet exactly one check icon with the text as the label", () => {
+  it("gives every bullet exactly one icon with the text as the label", () => {
     const { container } = render(<Audience />);
 
     const items = container.querySelectorAll("article li");
