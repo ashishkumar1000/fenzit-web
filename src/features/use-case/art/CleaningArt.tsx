@@ -2,23 +2,15 @@ import type { ReactNode } from "react";
 import styles from "./CleaningArt.module.css";
 
 /**
- * The hand-drawn scene for the cleaning page, in one colour: the primary blue, drawn as lines
- * on a pale tint, with a turbulence filter for the hand-drawn wobble (the house style of
- * NotFoundArt). The scene carries no information, so screen readers skip it. Colours come from
- * the design tokens (see CleaningArt.module.css). The filter id is unique to this scene: several
- * scenes could end up in one document through cross-links rendered as prerendered pages.
+ * The flat scene for the cleaning page, in one colour: the primary blue, drawn as lines on a pale
+ * tint. The scene carries no information, so screen readers skip it. Colours come from the design
+ * tokens (see CleaningArt.module.css).
  */
 
-function Sketch({ id, children }: { id: string; children: ReactNode }) {
+function Scene({ children }: { children: ReactNode }) {
   return (
     <svg className={styles.art} viewBox="0 0 420 360" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={id} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-      <g filter={`url(#${id})`}>{children}</g>
+      {children}
     </svg>
   );
 }
@@ -26,7 +18,7 @@ function Sketch({ id, children }: { id: string; children: ReactNode }) {
 /** Cleaning: the morning round card, the bucket with its cloth and bubbles, and the spray bottle at work on the door corner. */
 export function CleaningArt() {
   return (
-    <Sketch id="use-case-art-cleaning">
+    <Scene>
       <path className={styles.tint} d="M96 336q84-16 168-4t92 2q-72 20-146 14t-114-12z" />
       {/* The morning round card with its ticks */}
       <rect className={styles.tint} x="58" y="52" width="132" height="104" rx="8" />
@@ -76,6 +68,6 @@ export function CleaningArt() {
       <path className={styles.thin} d="M308 294l7 7" />
       <path className={styles.thin} d="M256 258v16" />
       <path className={styles.thin} d="M248 266h16" />
-    </Sketch>
+    </Scene>
   );
 }

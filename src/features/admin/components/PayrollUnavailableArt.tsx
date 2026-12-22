@@ -1,27 +1,16 @@
-import { useId } from "react";
 import styles from "./PayrollUnavailableArt.module.css";
 
 /**
- * Decorative scene for the payroll page's failed load, in the console's
- * one-colour sketch style: the round character sits with a calculator whose
- * screen is blank, its battery slipped out and resting on the floor. Nothing
- * says the money is gone — the tool that adds it up is out of power — so the
- * picture reads as "ask again", not "this month is lost". It carries no
- * information, so screen readers skip it.
+ * Decorative scene for the payroll page's failed load, in the console's one-colour flat style: the
+ * round character sits with a calculator whose screen is blank, its battery slipped out and resting
+ * on the floor. Nothing says the money is gone — the tool that adds it up is out of power — so the
+ * picture reads as "ask again", not "this month is lost". It carries no information, so screen
+ * readers skip it.
  */
 export function PayrollUnavailableArt() {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 340 300" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="3" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-
-      <g filter={`url(#${filterId})`}>
+      <g>
         {/* Ground shadow */}
         <path className={styles.tint} d="M12 278q64-12 146 0t138 0q-64 14-138 12t-146-12z" />
 

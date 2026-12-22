@@ -2,23 +2,15 @@ import type { ReactNode } from "react";
 import styles from "./UseCaseArt.module.css";
 
 /**
- * Hand-drawn scenes for the use-case pages, in one colour: the primary blue, drawn as lines on a
- * pale tint, with a turbulence filter for the hand-drawn wobble (the house style of NotFoundArt).
- * Each scene carries no information, so screen readers skip it. Colours come from the design
- * tokens (see UseCaseArt.module.css). Filter ids are unique per scene: several scenes could end
- * up in one document through cross-links rendered as prerendered pages.
+ * Flat scenes for the use-case pages, in one colour: the primary blue, drawn as lines on a pale
+ * tint. Each scene carries no information, so screen readers skip it. Colours come from the design
+ * tokens (see UseCaseArt.module.css).
  */
 
-function Sketch({ id, children }: { id: string; children: ReactNode }) {
+function Scene({ children }: { children: ReactNode }) {
   return (
     <svg className={styles.art} viewBox="0 0 420 360" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={id} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-      <g filter={`url(#${id})`}>{children}</g>
+      {children}
     </svg>
   );
 }
@@ -39,7 +31,7 @@ function Pin({ x, y }: { x: number; y: number }) {
 /** The USP pillar: a job card with its steps, and the route to the customer. */
 export function JobTrackingArt() {
   return (
-    <Sketch id="use-case-art-jobs">
+    <Scene>
       <GroundShadow />
       {/* Job card with three steps */}
       <rect className={styles.tint} x="84" y="66" width="180" height="240" rx="12" />
@@ -56,14 +48,14 @@ export function JobTrackingArt() {
       <rect className={styles.tint} x="296" y="182" width="72" height="58" rx="8" />
       <path className={styles.thin} d="M310 204h44M310 220h30" />
       <Pin x={332} y={158} />
-    </Sketch>
+    </Scene>
   );
 }
 
 /** AC and appliance service: the unit on the wall, the airflow, the finished-job tag. */
 export function AcServiceArt() {
   return (
-    <Sketch id="use-case-art-ac">
+    <Scene>
       <GroundShadow />
       {/* The split unit */}
       <rect className={styles.tint} x="84" y="64" width="252" height="76" rx="12" />
@@ -81,14 +73,14 @@ export function AcServiceArt() {
       <text className={styles.textSmall} x="230" y="279">
         Done
       </text>
-    </Sketch>
+    </Scene>
   );
 }
 
 /** Plumbers: the pipe with its flanges, a drop, and the wrench. */
 export function PlumberArt() {
   return (
-    <Sketch id="use-case-art-plumber">
+    <Scene>
       <GroundShadow />
       {/* The pipe run */}
       <rect className={styles.tint} x="64" y="148" width="160" height="42" rx="9" />
@@ -105,14 +97,14 @@ export function PlumberArt() {
         <circle className={styles.cut} cx="318" cy="146" r="12" />
         <rect className={styles.solid} x="309" y="168" width="18" height="110" rx="9" />
       </g>
-    </Sketch>
+    </Scene>
   );
 }
 
 /** Delivery: the parcel with its drop pin, and the customer's signature on the slip. */
 export function DeliveryArt() {
   return (
-    <Sketch id="use-case-art-delivery">
+    <Scene>
       <GroundShadow />
       {/* The parcel */}
       <rect className={styles.tint} x="110" y="140" width="156" height="134" rx="9" />
@@ -135,14 +127,14 @@ export function DeliveryArt() {
         transform="rotate(-4 311 262)"
       />
       <path className={styles.thin} d="M272 280h80" transform="rotate(-4 311 262)" />
-    </Sketch>
+    </Scene>
   );
 }
 
 /** Collection and field visits: the visit card with its address pin, and the verified shield. */
 export function CollectionArt() {
   return (
-    <Sketch id="use-case-art-collection">
+    <Scene>
       <GroundShadow />
       {/* The visit card */}
       <rect className={styles.tint} x="92" y="88" width="190" height="118" rx="10" />
@@ -153,6 +145,6 @@ export function CollectionArt() {
       {/* Verified-visit shield */}
       <path className={styles.solid} d="M300 192l44 16v38c0 29-21 45-44 51-23-6-44-22-44-51v-38z" />
       <path className={styles.cutLine} d="M281 250l15 15 27-31" />
-    </Sketch>
+    </Scene>
   );
 }

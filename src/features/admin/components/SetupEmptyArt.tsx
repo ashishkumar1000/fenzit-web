@@ -1,28 +1,17 @@
-import { useId } from "react";
 import styles from "./SetupEmptyArt.module.css";
 
 /**
- * The console's first-run scene, in the same one-colour sketch style as the
- * 404, access-check and employee-gone drawings: primary blue lines on a pale
- * blue tint. A calm register — a blank page clipped to a board on the desk,
- * nothing written on it yet, and the round character from the family resting
- * a hand on the desk beside it. It reads "nothing here yet, start with the
- * first line", which is what every surface that uses it is asking for. It
- * carries no information, so screen readers skip it.
+ * The console's first-run scene, in the same one-colour flat style as the 404, access-check and
+ * employee-gone drawings: primary blue lines on a pale blue tint. A calm register — a blank page
+ * clipped to a board on the desk, nothing written on it yet, and the round character from the
+ * family resting a hand on the desk beside it. It reads "nothing here yet, start with the first
+ * line", which is what every surface that uses it is asking for. It carries no information, so
+ * screen readers skip it.
  */
 export function SetupEmptyArt() {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 40 340 260" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="41" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-
-      <g filter={`url(#${filterId})`}>
+      <g>
         {/* Ground shadow */}
         <path className={styles.tint} d="M24 274q74-10 148 0t142 0q-64 14-146 12t-144-12z" />
 

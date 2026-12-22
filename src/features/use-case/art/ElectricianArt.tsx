@@ -2,23 +2,15 @@ import type { ReactNode } from "react";
 import styles from "./ElectricianArt.module.css";
 
 /**
- * The electrician scene, in one colour: the primary blue, drawn as lines on a pale tint, with a
- * turbulence filter for the hand-drawn wobble (the house style of NotFoundArt). The scene carries
- * no information, so screen readers skip it. Colours come from the design tokens (see
- * ElectricianArt.module.css). The filter id is unique to this scene: several scenes could end up
- * in one document through cross-links rendered as prerendered pages.
+ * The electrician scene, in one colour: the primary blue, drawn as lines on a pale tint. The scene
+ * carries no information, so screen readers skip it. Colours come from the design tokens (see
+ * ElectricianArt.module.css).
  */
 
-function Sketch({ id, children }: { id: string; children: ReactNode }) {
+function Scene({ children }: { children: ReactNode }) {
   return (
     <svg className={styles.art} viewBox="0 0 420 360" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={id} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-      <g filter={`url(#${id})`}>{children}</g>
+      {children}
     </svg>
   );
 }
@@ -30,7 +22,7 @@ function GroundShadow() {
 /** Electricians: the lit bulb on its wire, the switchboard, the two-pin plug, and the finished job card. */
 export function ElectricianArt() {
   return (
-    <Sketch id="use-case-art-electrician">
+    <Scene>
       <GroundShadow />
       {/* The lit bulb and the wire from the board */}
       <path className={styles.thin} d="M100 34v-12" />
@@ -71,6 +63,6 @@ export function ElectricianArt() {
       <path className={styles.cutLine} d="M274 284l7 7 13-15" />
       <path className={styles.thin} d="M306 276h54" />
       <path className={styles.thin} d="M306 296h40" />
-    </Sketch>
+    </Scene>
   );
 }

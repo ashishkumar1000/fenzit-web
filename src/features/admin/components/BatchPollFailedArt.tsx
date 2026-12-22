@@ -1,29 +1,17 @@
-import { useId } from "react";
 import styles from "./BatchPollFailedArt.module.css";
 
 /**
- * Decorative scene for the running import's lost poll, in the console's
- * one-colour sketch style: primary blue lines on a pale blue tint. The round
- * character from the family holds up its phone, the batch's progress bar on the
- * screen, and the signal it sends is broken at the top — the check went out and
- * did not land, with one small dot adrift above the gap. Nothing is wrong with
- * the import, only with hearing about it, so the face stays calm and the
- * picture says "ask again", not "this failed". It carries no information, so
- * screen readers skip it.
+ * Decorative scene for the running import's lost poll, in the console's one-colour flat style:
+ * primary blue lines on a pale blue tint. The round character from the family holds up its phone,
+ * the batch's progress bar on the screen, and the signal it sends is broken at the top — the check
+ * went out and did not land, with one small dot adrift above the gap. Nothing is wrong with the
+ * import, only with hearing about it, so the face stays calm and the picture says "ask again", not
+ * "this failed". It carries no information, so screen readers skip it.
  */
 export function BatchPollFailedArt() {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 340 300" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="11" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-
-      <g filter={`url(#${filterId})`}>
+      <g>
         {/* Ground shadow */}
         <path className={styles.tint} d="M22 272q70-10 148 0t150 0q-64 14-150 12t-148-12z" />
 

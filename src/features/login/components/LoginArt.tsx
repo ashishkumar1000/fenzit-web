@@ -1,26 +1,15 @@
-import { useId } from "react";
 import styles from "./LoginArt.module.css";
 
 /**
- * Decorative scene for the login page, in one colour: the primary blue, drawn as lines on a
- * pale blue tint. A field technician checks a job on a phone that shows a map and a route,
- * with a check bubble and a padlock. The sketch filter gives the lines a hand-drawn edge. It
- * carries no information, so screen readers skip it. Colours come from the design tokens
- * (see LoginArt.module.css).
+ * Decorative scene for the login page, in one colour: the primary blue, drawn as lines on a pale
+ * blue tint. A field technician checks a job on a phone that shows a map and a route, with a check
+ * bubble and a padlock. It carries no information, so screen readers skip it. Colours come from the
+ * design tokens (see LoginArt.module.css).
  */
 export function LoginArt() {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 440 440" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-
-      <g filter={`url(#${filterId})`}>
+      <g>
         {/* Clouds */}
         <path
           className={styles.tint}

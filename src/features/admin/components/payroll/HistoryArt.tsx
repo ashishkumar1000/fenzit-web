@@ -1,4 +1,3 @@
-import { useId } from "react";
 import styles from "./HistoryArt.module.css";
 
 /**
@@ -10,19 +9,10 @@ import styles from "./HistoryArt.module.css";
  * meaning.
  */
 export function HistoryArt() {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <span className={styles.art} aria-hidden="true">
       <svg viewBox="0 0 1200 100" focusable="false" preserveAspectRatio="xMidYMid meet">
-        <defs>
-          <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="4" />
-            <feDisplacementMap in="SourceGraphic" scale="3.5" />
-          </filter>
-        </defs>
-
-        <g filter={`url(#${filterId})`}>
+        <g>
           {/* Two slips, the front one ruled: where every row here began. */}
           <g transform="rotate(-7 56 52)">
             <rect className={styles.tint} x="12" y="14" width="62" height="76" rx="7" />

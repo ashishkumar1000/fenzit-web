@@ -1,29 +1,17 @@
-import { useId } from "react";
 import styles from "./ImportBatchGoneArt.module.css";
 
 /**
- * Decorative scene for the batch page's two dead ends — a batch that is not
- * there, or a read that failed — in the same one-colour sketch style as the
- * 404 scene: primary blue lines on a pale blue tint. The round character from
- * the family holds up the import sheet, its rows still listed, while one
- * page drifts free above it. The record is in hand, so the drawing calms the
- * worry that the employees were lost; the same scene serves a failed read,
- * where the batch is there but could not be fetched. It carries no
- * information, so screen readers skip it.
+ * Decorative scene for the batch page's two dead ends — a batch that is not there, or a read that
+ * failed — in the same one-colour flat style as the 404 scene: primary blue lines on a pale blue
+ * tint. The round character from the family holds up the import sheet, its rows still listed, while
+ * one page drifts free above it. The record is in hand, so the drawing calms the worry that the
+ * employees were lost; the same scene serves a failed read, where the batch is there but could not
+ * be fetched. It carries no information, so screen readers skip it.
  */
 export function ImportBatchGoneArt() {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 340 300" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="5" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-
-      <g filter={`url(#${filterId})`}>
+      <g>
         {/* Ground shadow */}
         <path className={styles.tint} d="M22 272q70-10 148 0t150 0q-64 14-150 12t-148-12z" />
 

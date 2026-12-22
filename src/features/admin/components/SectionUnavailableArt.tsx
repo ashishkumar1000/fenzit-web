@@ -1,28 +1,17 @@
-import { useId } from "react";
 import styles from "./SectionUnavailableArt.module.css";
 
 /**
- * Decorative scene for a console section whose data did not arrive, in the
- * same one-colour sketch style as the 404 and access-check scenes: primary
- * blue lines on a pale blue tint. The round character from the family stands
- * beside the section's own cabinet — the bottom drawer tried, its handle
- * pulled, and nothing given — so "this part will not open" reads before a
- * word is read. The tone stays calm: no alarm, no warning mark, no red. It
- * carries no information, so screen readers skip it.
+ * Decorative scene for a console section whose data did not arrive, in the same one-colour flat
+ * style as the 404 and access-check scenes: primary blue lines on a pale blue tint. The round
+ * character from the family stands beside the section's own cabinet — the bottom drawer tried, its
+ * handle pulled, and nothing given — so "this part will not open" reads before a word is read. The
+ * tone stays calm: no alarm, no warning mark, no red. It carries no information, so screen readers
+ * skip it.
  */
 export function SectionUnavailableArt() {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 48 320 228" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="41" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-
-      <g filter={`url(#${filterId})`}>
+      <g>
         {/* Ground shadow */}
         <path className={styles.tint} d="M26 244q70-10 136 0t132 0q-58 13-134 12t-134-12z" />
 

@@ -30,7 +30,7 @@ export type UseCaseSibling = {
 
 export type UseCaseContent = {
   meta: PageMeta;
-  /** The hand-drawn scene for this business type. Decorative; the component hides it. */
+  /** The illustration for this business type. Decorative; the component hides it. */
   art: ComponentType;
   /** The short label other pages use when they link here, e.g. "Cleaning teams". */
   shortLabel: string;

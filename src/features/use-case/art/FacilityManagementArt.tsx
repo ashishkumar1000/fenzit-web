@@ -2,23 +2,15 @@ import type { ReactNode } from "react";
 import styles from "./FacilityManagementArt.module.css";
 
 /**
- * The hand-drawn scene for the facility management page, in one colour: the primary blue, drawn as
- * lines on a pale tint, with a turbulence filter for the hand-drawn wobble (the house style of
- * NotFoundArt). The scene carries no information, so screen readers skip it. Colours come from the
- * design tokens (see FacilityManagementArt.module.css). The filter id is unique to this scene:
- * several scenes could end up in one document through cross-links rendered as prerendered pages.
+ * The flat scene for the facility management page, in one colour: the primary blue, drawn as lines
+ * on a pale tint. The scene carries no information, so screen readers skip it. Colours come from
+ * the design tokens (see FacilityManagementArt.module.css).
  */
 
-function Sketch({ id, children }: { id: string; children: ReactNode }) {
+function Scene({ children }: { children: ReactNode }) {
   return (
     <svg className={styles.art} viewBox="0 0 420 360" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={id} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-      <g filter={`url(#${id})`}>{children}</g>
+      {children}
     </svg>
   );
 }
@@ -30,7 +22,7 @@ function GroundShadow() {
 /** Facility management: the building inside its site boundary, the guard's shield, and the round board. */
 export function FacilityManagementArt() {
   return (
-    <Sketch id="use-case-art-facility">
+    <Scene>
       <GroundShadow />
       {/* The building with its rows of windows */}
       <rect className={styles.tint} x="70" y="60" width="120" height="240" rx="8" />
@@ -67,6 +59,6 @@ export function FacilityManagementArt() {
         <circle className={styles.thin} cx="270" cy="260" r="10" />
         <path className={styles.thin} d="M292 260h42" />
       </g>
-    </Sketch>
+    </Scene>
   );
 }

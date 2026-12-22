@@ -1,27 +1,16 @@
-import { useId } from "react";
 import styles from "./ConfigLockedArt.module.css";
 
 /**
- * Decorative scene for the staff-only App settings refusal, in the same
- * one-colour sketch style as the 404 art: primary blue lines on a pale blue
- * tint. The round character stands calmly outside a framed, closed door that
- * carries a staff badge and a padlock — the door is the explanation, and the
- * character says "not for me, and that is fine". Nothing here is information,
- * so screen readers skip it.
+ * Decorative scene for the staff-only App settings refusal, in the same one-colour flat style as
+ * the 404 art: primary blue lines on a pale blue tint. The round character stands calmly outside a
+ * framed, closed door that carries a staff badge and a padlock — the door is the explanation, and
+ * the character says "not for me, and that is fine". Nothing here is information, so screen readers
+ * skip it.
  */
 export function ConfigLockedArt() {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 340 300" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="5" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-
-      <g filter={`url(#${filterId})`}>
+      <g>
         {/* Ground shadow */}
         <path className={styles.tint} d="M24 266q76-10 146 0t146 0q-66 12-148 10t-144-10z" />
 

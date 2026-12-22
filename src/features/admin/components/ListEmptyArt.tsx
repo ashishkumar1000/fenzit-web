@@ -1,28 +1,16 @@
-import { useId } from "react";
 import styles from "./ListEmptyArt.module.css";
 
 /**
- * Decorative scene for a console list with nothing in it yet, drawn in the
- * same one-colour sketch style as the 404 and access-check arts: primary blue
- * lines on a pale blue tint. The round character from those scenes peeks over
- * a stack of blank list rows and rests one hand on its edge, as if about to
- * write the first entry. The rows carry only placeholder dots and strokes —
- * no words — so the idea reads at a glance. It carries no information, so
- * screen readers skip it.
+ * Decorative scene for a console list with nothing in it yet, drawn in the same one-colour flat
+ * style as the 404 and access-check arts: primary blue lines on a pale blue tint. The round
+ * character from those scenes peeks over a stack of blank list rows and rests one hand on its edge,
+ * as if about to write the first entry. The rows carry only placeholder dots and strokes — no words
+ * — so the idea reads at a glance. It carries no information, so screen readers skip it.
  */
 export function ListEmptyArt() {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 340 300" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="13" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-
-      <g filter={`url(#${filterId})`}>
+      <g>
         {/* Ground shadow */}
         <path className={styles.tint} d="M40 286q70-14 150 0t112 0q-60 15-132 13T40 286z" />
 

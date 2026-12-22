@@ -1,26 +1,15 @@
-import { useId } from "react";
 import styles from "./LookupFailedArt.module.css";
 
 /**
- * Decorative drawing for the shared "lookup failed" notice: a round character
- * peers through a magnifier at a record card that has nothing on it. Hand-drawn
- * on a 340×250 grid in the console's one-colour sketch style, primary blue on
- * the pale tint of the same hue. It carries no information, so screen readers
- * skip it; the sentence beside it does the work.
+ * Decorative drawing for the shared "lookup failed" notice: a round character peers through a
+ * magnifier at a record card that has nothing on it. Drawn on a 340×250 grid in the console's one-
+ * colour flat style, primary blue on the pale tint of the same hue. It carries no information, so
+ * screen readers skip it; the sentence beside it does the work.
  */
 export function LookupFailedArt() {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 340 250" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="11" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-
-      <g filter={`url(#${filterId})`}>
+      <g>
         {/* Ground shadow */}
         <path className={styles.tint} d="M32 210q70-12 140 0t112 0q-58 16-126 14t-126-14z" />
 

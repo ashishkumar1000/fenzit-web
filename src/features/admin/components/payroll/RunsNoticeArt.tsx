@@ -1,4 +1,3 @@
-import { useId } from "react";
 import type { ReactNode } from "react";
 import styles from "./RunsNoticeArt.module.css";
 
@@ -13,18 +12,10 @@ import styles from "./RunsNoticeArt.module.css";
 export type NoticeArtKind = "esi" | "skipped" | "messages";
 
 export function RunsNoticeArt({ kind }: { kind: NoticeArtKind }) {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <span className={styles.art} aria-hidden="true">
       <svg viewBox="0 0 240 56" focusable="false" preserveAspectRatio="xMaxYMid meet">
-        <defs>
-          <filter id={filterId} x="-5%" y="-10%" width="110%" height="120%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="5" />
-            <feDisplacementMap in="SourceGraphic" scale="3" />
-          </filter>
-        </defs>
-        <g filter={`url(#${filterId})`}>{SCENES[kind]}</g>
+        <g>{SCENES[kind]}</g>
       </svg>
     </span>
   );

@@ -1,29 +1,17 @@
-import { useId } from "react";
 import styles from "./EmployeeGoneArt.module.css";
 
 /**
- * Decorative scene for the employee profile's two dead ends — a stale id, or a
- * read that failed — in the same one-colour sketch style as the 404 scene:
- * primary blue lines on a pale blue tint. The round character from the family
- * stands beside the crew board on the wall, where the bottom slot holds
- * nothing but the dashed outline of the person who used to be on it. The
- * missing record reads before a word is read, and the same drawing serves a
- * failure, where the record is there but could not be fetched. It carries no
- * information, so screen readers skip it.
+ * Decorative scene for the employee profile's two dead ends — a stale id, or a read that failed —
+ * in the same one-colour flat style as the 404 scene: primary blue lines on a pale blue tint. The
+ * round character from the family stands beside the crew board on the wall, where the bottom slot
+ * holds nothing but the dashed outline of the person who used to be on it. The missing record reads
+ * before a word is read, and the same drawing serves a failure, where the record is there but could
+ * not be fetched. It carries no information, so screen readers skip it.
  */
 export function EmployeeGoneArt() {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 340 300" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="23" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-
-      <g filter={`url(#${filterId})`}>
+      <g>
         {/* Ground shadow */}
         <path className={styles.tint} d="M22 272q70-10 148 0t148 0q-62 14-148 12t-148-12z" />
 

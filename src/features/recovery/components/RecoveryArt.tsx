@@ -1,4 +1,3 @@
-import { useId } from "react";
 import styles from "./RecoveryArt.module.css";
 
 /**
@@ -28,18 +27,9 @@ import styles from "./RecoveryArt.module.css";
  * it: one sheet, in hand, nothing leaving the frame.
  */
 export function RecoveryArt() {
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const filterId = `recovery-sketch-${uid}`;
   return (
     <svg className={styles.art} viewBox="0 0 280 170" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="9" />
-          <feDisplacementMap in="SourceGraphic" scale="1.6" />
-        </filter>
-      </defs>
-
-      <g filter={`url(#${filterId})`}>
+      <g>
         {/* One ground for one scene. */}
         <path className={styles.thin} d="M46 152q56 7 112 0" />
 

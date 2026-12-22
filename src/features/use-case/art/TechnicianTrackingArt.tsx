@@ -2,23 +2,15 @@ import type { ReactNode } from "react";
 import styles from "./TechnicianTrackingArt.module.css";
 
 /**
- * The technician scene, in one colour: the primary blue, drawn as lines on a pale tint, with a
- * turbulence filter for the hand-drawn wobble (the house style of NotFoundArt). The scene carries
- * no information, so screen readers skip it. Colours come from the design tokens (see
- * TechnicianTrackingArt.module.css). The filter id is unique to this scene: several scenes could
- * end up in one document through cross-links rendered as prerendered pages.
+ * The technician scene, in one colour: the primary blue, drawn as lines on a pale tint. The scene
+ * carries no information, so screen readers skip it. Colours come from the design tokens (see
+ * TechnicianTrackingArt.module.css).
  */
 
-function Sketch({ id, children }: { id: string; children: ReactNode }) {
+function Scene({ children }: { children: ReactNode }) {
   return (
     <svg className={styles.art} viewBox="0 0 420 360" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={id} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-      <g filter={`url(#${id})`}>{children}</g>
+      {children}
     </svg>
   );
 }
@@ -30,7 +22,7 @@ function GroundShadow() {
 /** Technicians: the open toolbox with the wrench, today's job card with its ticked steps, and the pin at the site. */
 export function TechnicianTrackingArt() {
   return (
-    <Sketch id="use-case-art-technician">
+    <Scene>
       <GroundShadow />
       {/* The open lid, tipped back */}
       <rect
@@ -72,6 +64,6 @@ export function TechnicianTrackingArt() {
       <path className={styles.dashed} d="M312 128q16-24 34-14" />
       <path className={styles.solid} d="M346 104c-14-16-14-34 0-34 14 0 14 18 0 34z" />
       <circle className={styles.cut} cx="346" cy="80" r="6" />
-    </Sketch>
+    </Scene>
   );
 }

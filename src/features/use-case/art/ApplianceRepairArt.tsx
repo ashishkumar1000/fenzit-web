@@ -2,23 +2,15 @@ import type { ReactNode } from "react";
 import styles from "./ApplianceRepairArt.module.css";
 
 /**
- * The appliance-repair scene in the hand-drawn house style: one colour, the primary blue, drawn as
- * lines on a pale tint, with a turbulence filter for the hand-drawn wobble (the house style of
- * NotFoundArt). The scene carries no information, so screen readers skip it. Colours come from the
- * design tokens (see ApplianceRepairArt.module.css). The filter id is unique to this scene: several
- * scenes could end up in one document through cross-links rendered as prerendered pages.
+ * The appliance-repair scene in the flat house style: one colour, the primary blue, drawn as lines
+ * on a pale tint. The scene carries no information, so screen readers skip it. Colours come from
+ * the design tokens (see ApplianceRepairArt.module.css).
  */
 
-function Sketch({ id, children }: { id: string; children: ReactNode }) {
+function Scene({ children }: { children: ReactNode }) {
   return (
     <svg className={styles.art} viewBox="0 0 420 360" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={id} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-      <g filter={`url(#${id})`}>{children}</g>
+      {children}
     </svg>
   );
 }
@@ -30,7 +22,7 @@ function GroundShadow() {
 /** Appliance repair: the washing machine with its door open, the wrench, and the fixed tag. */
 export function ApplianceRepairArt() {
   return (
-    <Sketch id="use-case-art-appliance">
+    <Scene>
       <GroundShadow />
       {/* The washing machine */}
       <rect className={styles.tint} x="116" y="96" width="160" height="216" rx="14" />
@@ -64,6 +56,6 @@ export function ApplianceRepairArt() {
           Fixed
         </text>
       </g>
-    </Sketch>
+    </Scene>
   );
 }

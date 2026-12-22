@@ -38,23 +38,8 @@ describe("Empty state block", () => {
         description="Add one above."
       />,
     );
-    expect(container.querySelector('filter[id$="-sketch"]')).toBeTruthy();
+    expect(container.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
     expect(screen.getByRole("heading", { level: 3 })).toBeInTheDocument();
-  });
-
-  it("names each scene's filter per mount, so two scenes never share one", () => {
-    const { container } = render(
-      <>
-        <EmptyState art="list" title="No rows yet." description="Choose a file." />
-        <EmptyState art="extras" title="No extra payments." description="Add one above." />
-      </>,
-    );
-
-    const ids = [...container.querySelectorAll("filter")].map((filter) =>
-      filter.getAttribute("id"),
-    );
-    expect(ids).toHaveLength(2);
-    expect(ids[0]).not.toBe(ids[1]);
   });
 
   it("keeps the drawing out of the accessibility tree, in all three scenes", () => {

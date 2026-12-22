@@ -1,28 +1,16 @@
-import { useId } from "react";
 import styles from "./RunFailedArt.module.css";
 
 /**
- * Decorative scene for the failed salary calculation, in the console's
- * one-colour sketch style: the round character sits beside a calculator whose
- * receipt has stopped partway, one loose page lying on the floor beneath its
- * hand. Nothing on it is a figure — the printed lines carry no amounts and no
- * total is crossed out — so the picture says "this stopped", not "the pay is
- * wrong". The card above keeps the words and the retry; screen readers skip
- * the drawing.
+ * Decorative scene for the failed salary calculation, in the console's one-colour flat style: the
+ * round character sits beside a calculator whose receipt has stopped partway, one loose page lying
+ * on the floor beneath its hand. Nothing on it is a figure — the printed lines carry no amounts and
+ * no total is crossed out — so the picture says "this stopped", not "the pay is wrong". The card
+ * above keeps the words and the retry; screen readers skip the drawing.
  */
 export function RunFailedArt() {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 340 300" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="11" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-
-      <g filter={`url(#${filterId})`}>
+      <g>
         {/* Ground shadow */}
         <path className={styles.tint} d="M20 274q62-12 152 0t148 0q-64 14-148 12t-152-12z" />
 

@@ -2,23 +2,15 @@ import type { ReactNode } from "react";
 import styles from "./PestControlArt.module.css";
 
 /**
- * The hand-drawn scene for the pest control page, in one colour: the primary blue, drawn as lines
- * on a pale tint, with a turbulence filter for the hand-drawn wobble (the house style of
- * NotFoundArt). The scene carries no information, so screen readers skip it. Colours come from the
- * design tokens (see PestControlArt.module.css). The filter id is unique to this scene: several
- * scenes could end up in one document through cross-links rendered as prerendered pages.
+ * The flat scene for the pest control page, in one colour: the primary blue, drawn as lines on a
+ * pale tint. The scene carries no information, so screen readers skip it. Colours come from the
+ * design tokens (see PestControlArt.module.css).
  */
 
-function Sketch({ id, children }: { id: string; children: ReactNode }) {
+function Scene({ children }: { children: ReactNode }) {
   return (
     <svg className={styles.art} viewBox="0 0 420 360" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={id} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-      <g filter={`url(#${id})`}>{children}</g>
+      {children}
     </svg>
   );
 }
@@ -26,7 +18,7 @@ function Sketch({ id, children }: { id: string; children: ReactNode }) {
 /** Pest control: the hand sprayer and its hose, the bug on the floor edge, and the treated shield. */
 export function PestControlArt() {
   return (
-    <Sketch id="use-case-art-pest">
+    <Scene>
       <path className={styles.tint} d="M96 336q84-16 168-4t92 2q-72 20-146 14t-114-12z" />
       {/* The hand sprayer with its pump and hose */}
       <rect className={styles.tint} x="84" y="148" width="100" height="112" rx="18" />
@@ -57,6 +49,6 @@ export function PestControlArt() {
       {/* The treated shield */}
       <path className={styles.solid} d="M300 62l42 15v36c0 28-19 44-42 50-23-6-42-22-42-50V77z" />
       <path className={styles.cutLine} d="M281 118l14 14 25-29" />
-    </Sketch>
+    </Scene>
   );
 }

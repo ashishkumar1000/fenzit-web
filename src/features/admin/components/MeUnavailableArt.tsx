@@ -1,30 +1,18 @@
-import { useId } from "react";
 import styles from "./MeUnavailableArt.module.css";
 
 /**
- * Decorative scene for the Me section's whole-page failure, in the same
- * one-colour sketch style as the 404 scene: primary blue lines on a pale blue
- * tint. The round character from the family sits beside their phone, one hand
- * resting on its edge. The phone's own details — the portrait and the rows
- * that make it theirs — are still only dashed outlines, so the screen has not
- * opened to them yet. Nothing is crossed out, broken or dropped and the face
- * is settled, so the page reads as "not yet", not "gone": the way back is the
- * retry right above. The phone is the device most employees open this page on.
- * It carries no information, so screen readers skip it.
+ * Decorative scene for the Me section's whole-page failure, in the same one-colour flat style as
+ * the 404 scene: primary blue lines on a pale blue tint. The round character from the family sits
+ * beside their phone, one hand resting on its edge. The phone's own details — the portrait and the
+ * rows that make it theirs — are still only dashed outlines, so the screen has not opened to them
+ * yet. Nothing is crossed out, broken or dropped and the face is settled, so the page reads as "not
+ * yet", not "gone": the way back is the retry right above. The phone is the device most employees
+ * open this page on. It carries no information, so screen readers skip it.
  */
 export function MeUnavailableArt() {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 340 300" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="41" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-
-      <g filter={`url(#${filterId})`}>
+      <g>
         {/* Ground shadow */}
         <path className={styles.tint} d="M24 268q66-10 140 0t146 0q-60 14-146 12t-140-12z" />
 

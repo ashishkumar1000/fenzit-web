@@ -1,26 +1,15 @@
-import { useId } from "react";
 import styles from "./RerunArt.module.css";
 
 /**
- * Decorative scene for the re-run question, in the console's one-colour
- * sketch style: a salary slip with a fresh sheet already sliding over it, and
- * a calculator at hand. The refresh badge on the slip says "calculated again"
- * without printing any figure — nothing here should read as a real amount.
- * Screen readers skip the drawing; the dialog's words carry the meaning.
+ * Decorative scene for the re-run question, in the console's one-colour flat style: a salary slip
+ * with a fresh sheet already sliding over it, and a calculator at hand. The refresh badge on the
+ * slip says "calculated again" without printing any figure — nothing here should read as a real
+ * amount. Screen readers skip the drawing; the dialog's words carry the meaning.
  */
 export function RerunArt() {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 340 300" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-
-      <g filter={`url(#${filterId})`}>
+      <g>
         {/* Ground shadow */}
         <path className={styles.tint} d="M18 276q76-14 155 0t149 0q-66 14-150 12t-154-12z" />
 

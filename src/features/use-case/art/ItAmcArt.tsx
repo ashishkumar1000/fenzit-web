@@ -2,23 +2,15 @@ import type { ReactNode } from "react";
 import styles from "./ItAmcArt.module.css";
 
 /**
- * Hand-drawn scene for the IT AMC page, in one colour: the primary blue, drawn as lines on a pale
- * tint, with a turbulence filter for the hand-drawn wobble (the house style of NotFoundArt). The
- * scene carries no information, so screen readers skip it. Colours come from the design tokens
- * (see ItAmcArt.module.css). The filter id is unique to this scene: several scenes could end up
- * in one document through cross-links rendered as prerendered pages.
+ * Flat scene for the IT AMC page, in one colour: the primary blue, drawn as lines on a pale tint.
+ * The scene carries no information, so screen readers skip it. Colours come from the design tokens
+ * (see ItAmcArt.module.css).
  */
 
-function Sketch({ id, children }: { id: string; children: ReactNode }) {
+function Scene({ children }: { children: ReactNode }) {
   return (
     <svg className={styles.art} viewBox="0 0 420 360" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={id} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-      <g filter={`url(#${id})`}>{children}</g>
+      {children}
     </svg>
   );
 }
@@ -30,7 +22,7 @@ function GroundShadow() {
 /** IT and computer AMC: the open laptop and its screwdriver, the engineer's service tag, and the signed-off badge. */
 export function ItAmcArt() {
   return (
-    <Sketch id="use-case-art-itamc">
+    <Scene>
       <GroundShadow />
       {/* The service tag on its lanyard */}
       <path className={styles.thin} d="M52 44q-4 74 40 146" />
@@ -61,6 +53,6 @@ export function ItAmcArt() {
         <path className={styles.thin} d="M347 218v40" />
         <rect className={styles.solid} x="336" y="258" width="22" height="52" rx="10" />
       </g>
-    </Sketch>
+    </Scene>
   );
 }

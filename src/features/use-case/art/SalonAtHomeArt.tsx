@@ -2,23 +2,15 @@ import type { ReactNode } from "react";
 import styles from "./SalonAtHomeArt.module.css";
 
 /**
- * Hand-drawn scene for the salon-at-home page, in one colour: the primary blue, drawn as lines on
- * a pale tint, with a turbulence filter for the hand-drawn wobble (the house style of NotFoundArt).
- * The scene carries no information, so screen readers skip it. Colours come from the design
- * tokens (see SalonAtHomeArt.module.css). The filter id is unique to this scene: several scenes
- * could end up in one document through cross-links rendered as prerendered pages.
+ * Flat scene for the salon-at-home page, in one colour: the primary blue, drawn as lines on a pale
+ * tint. The scene carries no information, so screen readers skip it. Colours come from the design
+ * tokens (see SalonAtHomeArt.module.css).
  */
 
-function Sketch({ id, children }: { id: string; children: ReactNode }) {
+function Scene({ children }: { children: ReactNode }) {
   return (
     <svg className={styles.art} viewBox="0 0 420 360" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={id} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-      <g filter={`url(#${id})`}>{children}</g>
+      {children}
     </svg>
   );
 }
@@ -30,7 +22,7 @@ function GroundShadow() {
 /** Salon at home: the hand mirror, the dryer at work, the kit bag, and today's appointment card. */
 export function SalonAtHomeArt() {
   return (
-    <Sketch id="use-case-art-salon">
+    <Scene>
       <GroundShadow />
       {/* The hand mirror */}
       <circle className={styles.tint} cx="118" cy="106" r="46" />
@@ -62,6 +54,6 @@ export function SalonAtHomeArt() {
           Today
         </text>
       </g>
-    </Sketch>
+    </Scene>
   );
 }

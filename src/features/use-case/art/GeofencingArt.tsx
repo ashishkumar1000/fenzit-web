@@ -3,23 +3,15 @@ import styles from "./GeofencingArt.module.css";
 
 /**
  * Decorative scene for the geofencing page, in one colour: the primary blue, drawn as lines on a
- * pale tint, with a turbulence filter for the hand-drawn wobble (the house style of NotFoundArt).
- * The office and the checking-in phone sit inside a dashed check-in boundary, and a pin marks the
- * boundary line. It carries no information, so screen readers skip it. Colours come from the
- * design tokens (see GeofencingArt.module.css). The filter id is unique to this scene: several
- * scenes could end up in one document through cross-links rendered as prerendered pages.
+ * pale tint. The office and the checking-in phone sit inside a dashed check-in boundary, and a pin
+ * marks the boundary line. It carries no information, so screen readers skip it. Colours come from
+ * the design tokens (see GeofencingArt.module.css).
  */
 
-function Sketch({ id, children }: { id: string; children: ReactNode }) {
+function Scene({ children }: { children: ReactNode }) {
   return (
     <svg className={styles.art} viewBox="0 0 420 360" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={id} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-      <g filter={`url(#${id})`}>{children}</g>
+      {children}
     </svg>
   );
 }
@@ -27,7 +19,7 @@ function Sketch({ id, children }: { id: string; children: ReactNode }) {
 /** Geofenced attendance: the office and the check-in phone inside the boundary, a pin on its line. */
 export function GeofencingArt() {
   return (
-    <Sketch id="use-case-art-geofence">
+    <Scene>
       {/* Ground shadow */}
       <path className={styles.tint} d="M96 336q84-16 168-4t92 2q-72 20-146 14t-114-12z" />
       {/* The check-in boundary */}
@@ -45,6 +37,6 @@ export function GeofencingArt() {
       {/* The pin on the boundary line */}
       <path className={styles.solid} d="M111 81c-14-16-14-34 0-34 14 0 14 18 0 34z" />
       <circle className={styles.cut} cx="111" cy="57" r="6" />
-    </Sketch>
+    </Scene>
   );
 }

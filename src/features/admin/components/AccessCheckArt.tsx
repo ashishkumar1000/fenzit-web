@@ -1,27 +1,16 @@
-import { useId } from "react";
 import styles from "./AccessCheckArt.module.css";
 
 /**
- * Decorative scene for the console's "access check failed" state, in the
- * same one-colour sketch style as the 404 art: primary blue lines on a pale
- * blue tint. The round character from the 404 scene sits with a phone whose
- * signal is gone — a loose plug on the floor, no-signal arcs, and a crossed
- * -out cloud in a thought bubble — so the cause reads instantly without a
- * single word. It carries no information, so screen readers skip it.
+ * Decorative scene for the console's "access check failed" state, in the same one-colour flat style
+ * as the 404 art: primary blue lines on a pale blue tint. The round character from the 404 scene
+ * sits with a phone whose signal is gone — a loose plug on the floor, no-signal arcs, and a crossed
+ * -out cloud in a thought bubble — so the cause reads instantly without a single word. It carries
+ * no information, so screen readers skip it.
  */
 export function AccessCheckArt() {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="70 20 340 330" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-
-      <g filter={`url(#${filterId})`}>
+      <g>
         {/* Ground shadow */}
         <path className={styles.tint} d="M90 332q70-14 160 0t130 0q-70 16-140 14t-150-14z" />
 

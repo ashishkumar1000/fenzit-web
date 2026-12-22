@@ -2,23 +2,15 @@ import type { ReactNode } from "react";
 import styles from "./LeaveManagementArt.module.css";
 
 /**
- * The hand-drawn scene for the leave-management page, in one colour: the primary blue, drawn as
- * lines on a pale tint, with a turbulence filter for the hand-drawn wobble (the house style of
- * NotFoundArt). The scene carries no information, so screen readers skip it. Colours come from
- * the design tokens (see LeaveManagementArt.module.css). The filter id is unique to this scene:
- * several scenes could end up in one document through cross-links rendered as prerendered pages.
+ * The flat scene for the leave-management page, in one colour: the primary blue, drawn as lines on
+ * a pale tint. The scene carries no information, so screen readers skip it. Colours come from the
+ * design tokens (see LeaveManagementArt.module.css).
  */
 
-function Sketch({ id, children }: { id: string; children: ReactNode }) {
+function Scene({ children }: { children: ReactNode }) {
   return (
     <svg className={styles.art} viewBox="0 0 420 360" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={id} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-      <g filter={`url(#${id})`}>{children}</g>
+      {children}
     </svg>
   );
 }
@@ -30,7 +22,7 @@ function GroundShadow() {
 /** Leave next to attendance: the month with the approved day, the request card, and the phone. */
 export function LeaveManagementArt() {
   return (
-    <Sketch id="use-case-art-leave">
+    <Scene>
       <GroundShadow />
       {/* The month, with the approved day marked */}
       <rect className={styles.tint} x="48" y="64" width="196" height="164" rx="12" />
@@ -61,6 +53,6 @@ export function LeaveManagementArt() {
       <circle className={styles.solid} cx="340" cy="196" r="17" />
       <path className={styles.cutLine} d="M331 196l6 6 13-15" />
       <path className={styles.thin} d="M326 282h28" />
-    </Sketch>
+    </Scene>
   );
 }

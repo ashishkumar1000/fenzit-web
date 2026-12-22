@@ -1,27 +1,16 @@
-import { useId } from "react";
 import styles from "./ExtrasEmptyArt.module.css";
 
 /**
- * Decorative scene for the Extra Payments tab's empty month, in the console's
- * one-colour sketch style: primary blue lines on a pale blue tint. The round
- * character sits at a desk with an open ledger whose last line is still
- * unwritten, a calculator, and a jar holding only the dashed outline of the
- * coin that is yet to go in. An empty month, ready for its first entry. It
- * carries no information, so screen readers skip it.
+ * Decorative scene for the Extra Payments tab's empty month, in the console's one-colour flat
+ * style: primary blue lines on a pale blue tint. The round character sits at a desk with an open
+ * ledger whose last line is still unwritten, a calculator, and a jar holding only the dashed
+ * outline of the coin that is yet to go in. An empty month, ready for its first entry. It carries
+ * no information, so screen readers skip it.
  */
 export function ExtrasEmptyArt() {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 340 300" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="13" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-
-      <g filter={`url(#${filterId})`} transform="translate(0 -22)">
+      <g transform="translate(0 -22)">
         {/* Ground shadow */}
         <path className={styles.tint} d="M14 286q70-12 156 0t158 0q-70 14-158 12t-156-12z" />
 

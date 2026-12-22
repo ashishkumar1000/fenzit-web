@@ -30,7 +30,6 @@ describe("FailedSplit", () => {
     );
 
     expect(container.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
-    expect(container.querySelector('filter[id$="-sketch"]')).toBeTruthy();
   });
 
   it("takes the scene a surface passes instead", () => {

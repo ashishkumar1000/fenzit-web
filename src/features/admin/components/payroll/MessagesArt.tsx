@@ -1,25 +1,14 @@
-import { useId } from "react";
 import styles from "./MessagesArt.module.css";
 
 /**
- * Decorative scene for the run-messages dialog: two speech bubbles, the front
- * one ruled like a memo, with the info badge that says "a note, not an
- * error". One colour, hand-drawn, no text — it supports the heading, it never
- * competes with the sentences. Screen readers skip it.
+ * Decorative scene for the run-messages dialog: two speech bubbles, the front one ruled like a
+ * memo, with the info badge that says "a note, not an error". One colour, no text — it supports the
+ * heading, it never competes with the sentences. Screen readers skip it.
  */
 export function MessagesArt() {
-  const uid = useId();
-  const filterId = `${uid}-sketch`;
   return (
     <svg className={styles.art} viewBox="0 0 260 200" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id={filterId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="9" />
-          <feDisplacementMap in="SourceGraphic" scale="4" />
-        </filter>
-      </defs>
-
-      <g filter={`url(#${filterId})`}>
+      <g>
         {/* The bubble behind, peeking over the shoulder */}
         <path
           className={styles.tint}
