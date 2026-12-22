@@ -1,7 +1,6 @@
-// Hand-drawn banner art for the staff console pages. Each was made by its own
-// research agent from a "soul" brief, one shared style: stroke line art, round
-// caps, currentColor only (the banner sets the tint). Decorative: aria-hidden
-// by the banner wrapper.
+// Line art for the staff console banners, in one style: round caps, currentColor
+// only (the banner sets the tint). Decorative: aria-hidden by the banner wrapper.
+// These are older hand-drawn pieces; replace them when their pages next change.
 import type { ReactNode } from "react";
 import styles from "./BannerArt.module.css";
 
@@ -19,47 +18,6 @@ function Art({ children }: { children: ReactNode }) {
     >
       {children}
     </svg>
-  );
-}
-
-export function InspectArt() {
-  return (
-    <Art>
-      <path
-        d="M92 46 q-1 -5 4 -5 h32 q4 0 4 5 l1 83 q0 6 -5 6 h-31 q-5 0 -5 -6 z"
-        fill="currentColor"
-        fillOpacity="0.15"
-      />
-      <path d="M107 48 h12" />
-      <path d="M108 127 h9" />
-      <path d="M133 72 C150 70 158 50 173 42" />
-      <path d="M133 74 C170 80 215 68 252 56" />
-      <path d="M133 77 C148 90 168 100 188 100" />
-      <path d="M133 81 C170 118 215 126 245 112" />
-      <path
-        d="M174 16 l50 -1 q4 0 4 4 l-1 30 q0 4 -4 4 l-48 1 q-4 0 -4 -4 z"
-        fill="currentColor"
-        fillOpacity="0.2"
-      />
-      <path d="M190 28 a5 5 0 1 0 0.1 0" />
-      <path d="M201 26 h18" />
-      <path d="M201 34 h12" />
-      <path d="M182 44 h36" />
-      <path d="M254 30 l50 1 l-1 38 l-50 -1 z" fill="currentColor" fillOpacity="0.15" />
-      <path d="M254 42 h50" />
-      <path d="M265 26 v7" />
-      <path d="M292 27 v7" />
-      <path d="M268 57 l7 6 l14 -13" />
-      <path
-        d="M196 87 c-9 0 -12 8 -9 14 l9 13 l9 -13 c3 -6 0 -14 -9 -14 z"
-        fill="currentColor"
-        fillOpacity="0.25"
-      />
-      <path d="M196 96 a2.5 2.5 0 1 0 0.1 0" />
-      <path d="M246 86 l58 -1 l1 40 l-59 1 z" />
-      <path d="M248 121 l16 -16 l10 10 l8 -8 l20 14" />
-      <path d="M290 96 a4 4 0 1 0 0.1 0" fill="currentColor" fillOpacity="0.3" />
-    </Art>
   );
 }
 
@@ -121,31 +79,6 @@ export function DeletionArt() {
       />
       <path d="M225 101 L233 109 L248 92" />
       <path d="M96 130 Q200 134 304 129" />
-    </Art>
-  );
-}
-
-export function AccountArt() {
-  return (
-    <Art>
-      <path d="M12 131 C80 129 200 132 312 130" />
-      <path d="M176 130 L173 21 Q222 14 268 22 L270 130" />
-      <path d="M270 22 L297 31 L299 121 L270 130 Z" fill="currentColor" fillOpacity="0.2" />
-      <path d="M290 76 L284 78" />
-      <path d="M222 47 C228 47 232 52 231 57 C230 63 224 65 219 64 C214 62 213 55 216 50 C217 48 219 47 222 47 Z" />
-      <path d="M222 66 L221 100" />
-      <path d="M221 74 L210 96" />
-      <path d="M221 74 L241 86" />
-      <path d="M221 100 L211 126" />
-      <path d="M221 100 L233 127" />
-      <path d="M214 66 L221 82 L229 66" />
-      <path d="M216 82 L227 83 L226 95 L216 94 Z" fill="currentColor" fillOpacity="0.3" />
-      <path d="M193 128 L249 127 L254 135 L189 135 Z" fill="currentColor" fillOpacity="0.15" />
-      <path d="M200 131 L240 131" />
-      <path d="M146 81 C146 76 152 73 157 75 C162 77 163 84 159 88 C154 91 147 87 146 81 Z" />
-      <path d="M153 81 L141 63" />
-      <path d="M135 55 Q124 63 126 77" />
-      <path d="M126 77 L124 70 M126 77 L132 73" />
     </Art>
   );
 }

@@ -205,3 +205,54 @@ describe("AdminAccountPage: lookup outcomes", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Account details" })).toBeInTheDocument();
   });
 });
+
+/** Every picture on the page must be hidden from screen readers. */
+function expectDrawingsHidden(): void {
+  const drawings = document.querySelectorAll("header svg, section svg");
+  expect(drawings.length).toBeGreaterThan(0);
+  for (const svg of drawings) expect(svg.closest('[aria-hidden="true"]')).not.toBeNull();
+}
+
+/** The big drawing in the blue band (440×320). */
+function heroArt(): Element | null {
+  return document.querySelector('svg[viewBox="0 0 440 320"]');
+}
+
+describe("AdminAccountPage: before and after a search", () => {
+  const actions = ["Promote to staff", "Disable sign-in", "Enable sign-in", "Demote from staff"];
+
+  it("does not offer the four actions as buttons before a person is found", async () => {
+    writeSession({ token: "tok-1", name: "Gita" });
+    render(
+      <RouterProvider
+        router={createMemoryRouter(routes, { initialEntries: ["/admin/account"] })}
+      />,
+    );
+    expect(await screen.findByRole("search")).toBeTruthy();
+    for (const name of actions) {
+      expect(screen.getByText(name, { selector: "li" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+    expect(heroArt()).not.toBeNull();
+    expectDrawingsHidden();
+  });
+
+  it("drops the explanation and keeps the search when no one has the number", async () => {
+    writeSession({ token: "tok-1", name: "Gita" });
+    serveLookup(404, { error_code: "RESOURCE_NOT_FOUND", message: "no user" });
+    renderAccount();
+    expect(await screen.findByText("No one has this number")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Change what a person can do" })).toBeNull();
+    expect(screen.getByRole("search")).toBeTruthy();
+    expect(heroArt()).toBeNull();
+  });
+
+  it("drops the drawing and the four rows when a person is found", async () => {
+    writeSession({ token: "tok-1", name: "Gita" });
+    serveLookup(200, dossier());
+    renderAccount();
+    expect(await screen.findByRole("heading", { level: 2, name: "No Name" })).toBeTruthy();
+    for (const name of actions) expect(screen.queryByText(name, { selector: "li" })).toBeNull();
+    expect(heroArt()).toBeNull();
+  });
+});

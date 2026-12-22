@@ -713,10 +713,10 @@ describe("Console: section gating", () => {
       screen.getByRole("heading", { name: "Change what a person can do", level: 2 }),
     ).toBeInTheDocument();
     for (const action of [
-      "Make someone staff",
-      "Stop an account from signing in",
-      "Let an account sign in again",
-      "Remove someone from staff",
+      "Promote to staff",
+      "Disable sign-in",
+      "Enable sign-in",
+      "Demote from staff",
     ]) {
       expect(screen.getByText(action, { selector: "li" })).toBeInTheDocument();
     }

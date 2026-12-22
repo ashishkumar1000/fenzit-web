@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { cleanup, render, screen } from "@testing-library/react";
-import { LookupFacts } from "./LookupScene";
+import { LookupFacts } from "./LookupFacts";
 
 afterEach(cleanup);
 

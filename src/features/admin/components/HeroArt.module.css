@@ -1,0 +1,113 @@
+/* Colours come from the design tokens, so the artwork follows the theme. */
+
+.art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.halo {
+  fill: var(--color-primary-soft);
+}
+
+.ring {
+  fill: none;
+  stroke: var(--color-border-subtle);
+  stroke-width: 2;
+}
+
+.card {
+  fill: var(--color-surface-card);
+  stroke: var(--color-border-subtle);
+  stroke-width: 2;
+}
+
+.solid {
+  fill: var(--color-primary);
+}
+
+.soft {
+  fill: var(--color-primary-soft);
+}
+
+.ink {
+  fill: var(--color-text-strong);
+}
+
+.good {
+  fill: var(--color-success);
+}
+
+.warn {
+  fill: var(--color-warning);
+}
+
+.line,
+.handle,
+.bell,
+.grip,
+.tick,
+.lens {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.line {
+  stroke: var(--color-border-default);
+  stroke-width: 6;
+}
+
+.handle {
+  stroke: var(--color-primary);
+  stroke-width: 4;
+}
+
+.bell {
+  stroke: var(--color-on-primary);
+  stroke-width: 3;
+}
+
+.grip {
+  stroke: var(--color-text-strong);
+  stroke-width: 16;
+}
+
+.lens {
+  fill: var(--color-surface-card);
+  stroke: var(--color-text-strong);
+  stroke-width: 8;
+}
+
+.tick {
+  stroke: var(--color-primary);
+  stroke-width: 8;
+}
+
+.knob {
+  fill: var(--color-surface-card);
+}
+
+.off {
+  fill: var(--color-border-default);
+}
+
+/* Fills the positioned parent, behind its content. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.dots {
+  stroke-width: 8;
+}

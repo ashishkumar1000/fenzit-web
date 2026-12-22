@@ -284,3 +284,33 @@ describe("AdminInspectPage: lookup miss and malformed states", () => {
     expect(screen.queryByRole("heading", { name: "Subscription" })).toBeNull();
   });
 });
+
+/** Every picture on the page must be hidden from screen readers. */
+function expectDrawingsHidden(): void {
+  const drawings = document.querySelectorAll("header svg, section svg");
+  expect(drawings.length).toBeGreaterThan(0);
+  for (const svg of drawings) expect(svg.closest('[aria-hidden="true"]')).not.toBeNull();
+}
+
+/** The big drawing in the blue band (440×320). */
+function heroArt(): Element | null {
+  return document.querySelector('svg[viewBox="0 0 440 320"]');
+}
+
+describe("AdminInspectPage: before and after a search", () => {
+  it("shows what a search gives before one, and drops it once a result shows", async () => {
+    writeSession({ token: "tok-1", name: "Gita" });
+    renderInspect("/admin/inspect");
+    expect(await screen.findByRole("heading", { name: "What you will see" })).toBeTruthy();
+    expect(screen.getByRole("search")).toBeTruthy();
+    expect(heroArt()).not.toBeNull();
+    expectDrawingsHidden();
+    cleanup();
+
+    renderInspect();
+    expect(await screen.findByText("Attendance")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "What you will see" })).toBeNull();
+    expect(screen.getByRole("search")).toBeTruthy();
+    expect(heroArt()).toBeNull();
+  });
+});

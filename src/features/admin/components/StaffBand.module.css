@@ -1,0 +1,73 @@
+/* The blue band: title and search, with the drawing beside them on wide screens. */
+.stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  gap: var(--space-5);
+  align-items: center;
+  min-width: 0;
+  padding: var(--space-5) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, #0c66e4, #09326c);
+}
+
+/* The backdrop takes its tint from here, so the form keeps its own colours. */
+.stage > svg {
+  color: var(--color-text-on-color);
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.eyebrow,
+.title,
+.subtitle {
+  margin: 0;
+  color: var(--color-text-on-color);
+}
+
+.eyebrow {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.title {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+.subtitle {
+  font-size: var(--font-size-sm);
+}
+
+.art {
+  display: none;
+  justify-self: center;
+  width: 100%;
+  max-width: 360px;
+}
+
+@media (min-width: 768px) {
+  .title {
+    font-size: var(--font-size-3xl);
+  }
+}
+
+@media (min-width: 1100px) {
+  .stage {
+    padding: var(--space-6);
+  }
+
+  /* Two columns only with a drawing, so a result never leaves one empty. */
+  .stage:has(> .art) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  .art {
+    display: block;
+  }
+}
