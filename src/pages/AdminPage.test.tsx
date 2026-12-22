@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { routes } from "../app/routes";
 import { AdminChecking } from "./AdminPage";
@@ -514,7 +514,9 @@ describe("Console: the sidebar's captions and the Leave badge", () => {
     expect(menu.getAttribute("aria-expanded")).toBe("false");
     expect(menu.getAttribute("aria-controls")).toBe("console-nav");
 
-    menu.click();
+    // Let the first render settle: a tap before its effects have run is dropped by the harness.
+    await act(async () => {});
+    fireEvent.click(menu);
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Menu" }).getAttribute("aria-expanded")).toBe(
         "true",
@@ -552,7 +554,9 @@ describe("Console: the sidebar's captions and the Leave badge", () => {
     renderAdmin();
 
     const menu = await screen.findByRole("button", { name: "Menu" });
-    menu.click();
+    // Let the first render settle: a tap before its effects have run is dropped by the harness.
+    await act(async () => {});
+    fireEvent.click(menu);
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Menu" }).getAttribute("aria-expanded")).toBe(
         "true",
